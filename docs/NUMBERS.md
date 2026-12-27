@@ -25,7 +25,7 @@ Finding a leak is the easier half. Random shoppers do it as well as Ferret, once
 | Normal orders the run had never seen that cost more afterward, on the 42 stores Ferret changed | 6 of 36,240 | 1,846 of 36,240 |
 
 - All 16 stores with nothing to find were left alone.
-- **What went wrong:** one store called "fixed" (`beauty-2022`) still had an $11.40 leak. Of the 10 stores handed to the owner, 7 still leak with the other rules on.
+- **What went wrong:** one store called "fixed" (`beauty-2022`) still had an $11.40 leak. Of the 10 stores handed to the owner, 9 still leak until the owner decides.
 - 8 of the 36,240 normal orders cost less afterward.
 - A middle run took 2.0 seconds and the slowest 7.6, with four running at once.
 
