@@ -8,152 +8,255 @@
  *
  * When an order does lose money, it comes back as the plan that shows it.
  */
-import { play, type Outcome } from './engine.ts';
-import { judge, withoutCards } from './promises.ts';
-import { giftCards } from './shelf.ts';
-import type { Basket, Cents, Guard, Intent, Plan, Product, Step, Store } from './types.ts';
+import { priceBasket, type Priced } from './engine.ts';
+import type { Basket, Bound, Cents, Guard, Hole, Intent, Plan, Proven, Step, Store } from './types.ts';
 
-export interface Bound { items: number; pair: Cents }
-export interface Hole { plan: Plan; lost: Cents; why: string }
-export interface Proof {
-  proven: boolean;
-  /** What has to be true of the whole store, and isn't. */
-  missing: string[];
-  holes: Hole[];
-  bound: Bound;
-  baskets: number;
-  /** Single orders with every way to send things back. */
-  orders: number;
-  /** The most that rounding can give away on one order. */
-  rounding: Cents;
-}
+/** Losses this small come from rounding to whole cents. */
+export const ROUNDING: Cents = 2;
+export const BOUND: Bound = { items: 4, pair: 50_000 };
 
 const has = (s: Store, type: Guard['type']) => s.guards.some((g) => g.type === type);
 
-/** Every basket of up to `items` things, and every pair of products up to `pair` each. */
-export function* everyBasket(store: Store, { items, pair }: Bound): Generator<Basket> {
+/** Every basket of up to `items` things, and any amount of any two products, up to `pair` for each. In catalog order, as counts. */
+export function* everyBasket(store: Store, { items, pair }: Bound): Generator<number[]> {
   const p = store.products;
-  function* fill(i: number, left: number, b: Basket): Generator<Basket> {
-    if (i === p.length) { if (left < items) yield { ...b }; return; }
-    for (let n = 0; n <= left; n++) { if (n) b[p[i]!.id] = n; yield* fill(i + 1, left - n, b); }
-    delete b[p[i]!.id];
+  const b = p.map(() => 0);
+  function* fill(i: number, left: number): Generator<number[]> {
+    if (i === p.length) { if (left < items) yield [...b]; return; }
+    for (let n = 0; n <= left; n++) { b[i] = n; yield* fill(i + 1, left - n); }
+    b[i] = 0;
   }
-  yield* fill(0, items, {});
-  const most = (x: Product) => Math.floor(pair / x.price);
+  yield* fill(0, items);
+  const most = p.map((x) => Math.floor(pair / Math.max(1, x.price)));
+  const only = (i: number, n: number, j = -1, m = 0) => p.map((_, k) => (k === i ? n : k === j ? m : 0));
   for (let i = 0; i < p.length; i++) {
-    for (let n = items + 1; n <= most(p[i]!); n++) yield { [p[i]!.id]: n };
-    for (let j = i + 1; j < p.length; j++) for (let n = 1; n <= most(p[i]!); n++) for (let m = Math.max(1, items + 1 - n); m <= most(p[j]!); m++) yield { [p[i]!.id]: n, [p[j]!.id]: m };
+    for (let n = items + 1; n <= most[i]!; n++) yield only(i, n);
+    for (let j = i + 1; j < p.length; j++) for (let n = 1; n <= most[i]!; n++) for (let m = Math.max(1, items + 1 - n); m <= most[j]!; m++) yield only(i, n, j, m);
   }
 }
 
-const subsets = <T,>(xs: T[]): T[][] => xs.reduce<T[][]>((all, x) => [...all, ...all.map((s) => [...s, x])], [[]]);
-
-/** The parts of the argument that are about the store as a whole. */
+/** The parts of the argument that are about the store as a whole. Each one that is missing is a way for orders to touch each other. */
 export function wholeStore(store: Store, intent: Intent): string[] {
   const out: string[] = [];
-  if (store.rules.some((r) => r.oncePerShopper && !r.code)) out.push('a deal that works once per shopper has no code, so nobody can choose to leave it out');
-  if (store.points && !has(store, 'points_settle')) out.push('points that are already spent are not taken out of a refund');
-  if ((store.reward || store.referral) && !has(store, 'thanks_settle')) out.push('reward cards that are already spent are not taken out of a refund');
-  if (intent.promises.some((p) => p.type === 'one_each') && (store.referral || store.rules.some((r) => r.oncePerShopper)) && !has(store, 'one_card_one_shopper')) out.push('a second account counts as a second person');
+  const keep = intent.promises.find((p) => p.type === 'earned_after_return');
+  if (store.rules.some((r) => r.oncePerShopper && !r.code)) out.push('A deal that works once per shopper has no code, so an honest shopper can’t save it for later.');
+  if (store.points && !Number.isInteger(store.points.centsPerPoint)) out.push('A point is worth a fraction of a cent, so rounding adds up.');
+  if (store.points && !has(store, 'points_settle')) out.push('Points that are already spent don’t come out of a refund.');
+  if ((store.reward || store.referral) && !has(store, 'thanks_settle')) out.push('Reward cards that are already spent don’t come out of a refund.');
+  if (intent.promises.some((p) => p.type === 'one_each') && (store.referral || store.rules.some((r) => r.oncePerShopper)) && !has(store, 'one_card_one_shopper')) out.push('A second account counts as a second person.');
+  if (keep?.type === 'earned_after_return' && keep.except.length && has(store, 'refund_must_cover')) out.push('Some deals may be kept after a return, and other returns can be refused. The proof doesn’t cover both together.');
   return out;
 }
 
-export function* prove(store: Store, intent: Intent, bound: Bound = { items: 4, pair: 30_000 }): Generator<number, Proof> {
-  const proof: Proof = { proven: false, missing: wholeStore(store, intent), holes: [], bound, baskets: 0, orders: 0, rounding: 0 };
-  const { reward: _r, referral: _f, ...rest } = store;
-  const core: Store = rest;
-  const codes = [...new Set(store.rules.flatMap((r) => (r.code ? [r.code] : [])))];
-  const once = new Set(store.rules.filter((r) => r.oncePerShopper).map((r) => r.id));
-  const cards = giftCards(store);
-  const noThanks = has(store, 'gift_cards_no_thanks');
-  const wants = (t: string) => intent.promises.find((p) => p.type === t);
-  const keep = wants('earned_after_return'), free = wants('no_free_money'), limit = wants('max_off');
-  const except = keep?.type === 'earned_after_return' ? keep.except : [];
-  const judged: Store = except.length ? { ...core, guards: [...core.guards, ...except.map((rule) => ({ type: 'recheck' as const, rule }))] } : core;
-  const linked = has(store, 'one_card_one_shopper');
+/** One basket at one set of codes, as the store prices it. */
+interface Row {
+  p: Priced;
+  /** Which rule of the store each discount belongs to. */
+  rule: number[];
+  /** Discount per rule of the store, over the whole basket. */
+  off: Map<number, Cents>;
+  /** Goods and cards that earn points. */
+  base: Cents;
+  earned: number;
+  /** What it costs in the end: money paid, less gift cards and points in hand. */
+  net: Cents;
+}
 
-  const buy = (items: Basket, c: string[]): Step => ({ do: 'buy', items, codes: c, usePoints: false, useGiftCard: false });
-  const key = (b: Basket) => { let s = ''; for (const p of store.products) if (b[p.id]) s += `${p.id}*${b[p.id]},`; return s; };
-  const memo = new Map<string, Outcome>();
-  const fresh = (items: Basket, c: string[]) => {
-    const k = `${key(items)}|${c.join()}`;
-    let o = memo.get(k);
-    if (!o) { if (memo.size > 300_000) memo.clear(); memo.set(k, o = play(judged, [buy(items, c)])); }
-    return o;
-  };
-  const worst = new Map<string, Hole>();
-  const hole = (why: string, plan: Plan, lost: Cents) => {
-    if (lost <= 2) { proof.rounding = Math.max(proof.rounding, lost); return; }
-    const old = worst.get(why);
-    if (!old || lost > old.lost) worst.set(why, { why, plan, lost });
-  };
-  /** Goods in one order that count toward a reward or an invitation. */
-  const counted = (o: Outcome) => { const x = o.books.orders[0]!; return x.priced.lines.reduce((n, l, i) => n + (noThanks && l.product.giftCard ? 0 : l.off.reduce((m, off) => m - Math.round((off * x.kept[i]!) / l.qty), l.product.price * x.kept[i]!)), 0); };
+/** Money the store holds and points the shopper has, once an order has come down to one of its leftovers. */
+interface Spot { s: number; held: Cents; pts: number; from: Spot | null }
 
-  const look = (plan: Plan, o: Outcome) => {
-    proof.orders++;
-    const x = o.books.orders[0]!;
-    if (free) {
-      const spent = store.reward || store.referral ? counted(o) : 0;
-      const thanks = (store.reward ? (spent * store.reward.card) / store.reward.every : 0) + (store.referral && !linked && spent >= store.referral.min ? store.referral.card : 0);
-      hole('free', plan, Math.floor(thanks - o.net));
-    }
-    if (limit?.type === 'max_off') {
-      const f = judge(store, { words: '', promises: [limit] }, plan, 1);
-      if (f) hole('limit', plan, f.amount);
-    }
-    const typed = x.codes.filter((c) => store.rules.some((r) => r.code === c && (!once.has(r.id) || x.priced.applied.some((a) => a.id === r.id))));
-    if (plan.length > 1 && keep) {
-      const honest = Object.keys(o.kept).length ? Math.min(...subsets(typed).map((c) => fresh(o.kept, c).net)) : 0;
-      hole('return', plan, honest - o.net);
-    }
-    if (plan.length === 1 && free && cards.length && cards.some((c) => o.kept[c.id])) {
-      const bare = withoutCards(store, plan)[0];
-      const all = bare ? subsets(typed).map((c) => fresh(bare.items, c)) : [];
-      hole('cards', plan, (all.length ? Math.min(...all.map((a) => a.net)) : 0) - o.net);
-      if (store.reward && counted(o) > (all.length ? Math.max(...all.map(counted)) : 0) + 2) hole('cards count', plan, Math.ceil((counted(o) * store.reward.card) / store.reward.every));
-    }
-  };
+export function* prove(store: Store, intent: Intent, bound: Bound = BOUND): Generator<number, Proven> {
+  const out: Proven = { proven: false, missing: wholeStore(store, intent), holes: [], bound, baskets: 0, orders: 0, rounding: 0 };
+  const { products, rules, points, reward, referral } = store;
+  const returns = intent.promises.find((p) => p.type === 'earned_after_return');
+  const free = intent.promises.some((p) => p.type === 'no_free_money');
+  const limit = intent.promises.find((p) => p.type === 'max_off')?.percent ?? null;
+  const except = returns?.type === 'earned_after_return' ? returns.except : [];
+  const guards: Guard[] = [...store.guards, ...except.map((rule) => ({ type: 'recheck' as const, rule }))];
+  const priced: Store = { ...store, guards };
+  const on = (t: Guard['type']) => guards.some((g) => g.type === t);
+  const settles = on('points_settle'), noCardPoints = on('gift_cards_no_points'), noCardThanks = on('gift_cards_no_thanks'), cardsFinal = on('gift_cards_final'), linked = on('one_card_one_shopper');
+  const cap = guards.find((g) => g.type === 'cap')?.percent ?? null;
+  const cpp = points?.centsPerPoint ?? 0;
+  const at = new Map(rules.map((r, i) => [r.id, i]));
+  const checks = guards.flatMap((g) => (g.type === 'recheck' || g.type === 'refund_must_cover' ? [{ must: g.type === 'refund_must_cover', rule: at.get(g.rule)! }] : []));
+  const codes = [...new Set(rules.flatMap((r) => (r.code ? [r.code] : [])))];
+  const masks = 1 << codes.length;
+  const typed = Array.from({ length: masks }, (_, m) => codes.filter((_, i) => m & (1 << i)));
 
-  let ticks = 0;
-  for (const items of everyBasket(store, bound)) {
-    proof.baskets++;
-    const ids = Object.keys(items);
-    const size = ids.reduce((n, id) => n + items[id]!, 0);
-    for (const c of subsets(codes)) {
-      const first = [buy(items, c)];
-      const o = play(judged, first);
-      // Codes that do nothing here make the same order as leaving them out.
-      if (c.some((code) => !o.books.orders[0]!.priced.applied.some((r) => r.code === code))) continue;
-      look(first, o);
-      if (++ticks % 200 === 0) yield proof.orders;
-      if (!o.rulesUsed.length && !store.points) continue;
+  // 1. Price every basket at every set of codes. Whatever is left after a return is one of these baskets too.
+  const all = [...everyBasket(store, bound)];
+  const weight = products.map((_, i) => Math.floor((Math.abs(Math.sin(i * 12.9898 + 78.233) * 43758.5453) % 1) * 2 ** 42) + i + 1);
+  const spot = new Map(products.map((p, i) => [p.id, weight[i]!]));
+  const place = new Map<number, number>();
+  const rows: Row[][] = [];
+  /** The least an honest shopper pays for a basket, free to leave out any of these codes. */
+  const honest: Cents[][] = [];
+  for (const b of all) {
+    let id = 0, face = 0;
+    const items: Basket = {};
+    b.forEach((n, i) => { if (n) { items[products[i]!.id] = n; id += n * weight[i]!; if (products[i]!.giftCard) face += n * products[i]!.price; } });
+    if (place.has(id)) throw new Error('Two baskets share a number.');
+    place.set(id, rows.length);
+    const mine = typed.map((c): Row => {
+      const p = priceBasket(priced, items, c, new Set());
+      const rule = p.applied.map((r) => at.get(r.id)!);
+      const off = new Map(rule.map((r, i) => [r, p.lines.reduce((n, l) => n + l.off[i]!, 0)]));
+      const base = p.lines.reduce((n, l) => n + (noCardPoints && l.product.giftCard ? 0 : l.off.reduce((x, o) => x - o, l.list)), 0);
+      const earned = points && p.goods > 0 ? Math.floor((base * points.perDollar) / 100) : 0;
+      return { p, rule, off, base, earned, net: p.goods + p.shipping - face - earned * cpp };
+    });
+    rows.push(mine);
+    const least = mine.map((r) => r.net);
+    for (let i = 0; i < codes.length; i++) for (let m = 0; m < masks; m++) if (m & (1 << i)) least[m] = Math.min(least[m]!, least[m ^ (1 << i)]!);
+    honest.push(least);
+    if (rows.length % 400 === 0) yield out.orders;
+  }
+  out.baskets = all.length;
+
+  const worst = new Map<Hole['kind'], Hole>();
+  const hole = (kind: Hole['kind'], lost: Cents, plan: () => Plan) => {
+    if (lost <= 0) return;
+    if (lost <= ROUNDING) { out.rounding = Math.max(out.rounding, lost); return; }
+    if (lost > (worst.get(kind)?.lost ?? 0)) worst.set(kind, { kind, lost, plan: plan() });
+  };
+  const thanksFor = (counted: Cents) => (reward ? (counted * reward.card) / reward.every : 0) + (referral && !linked && counted >= referral.min ? referral.card : 0);
+  const allowed = (list: Cents) => Math.ceil((list * (100 - limit!)) / 100);
+
+  // 2. Every order, and everything that can be left of it after any returns.
+  for (const [index, mine] of rows.entries()) for (let m = 0; m < masks; m++) {
+    const row = mine[m]!;
+    const { lines } = row.p;
+    // A code that does nothing here makes the same order as leaving it out.
+    if (typed[m]!.some((c) => !row.p.applied.some((r) => r.code === c))) continue;
+    const kinds = lines.length;
+    const qty = lines.map((l) => l.qty);
+    const step: number[] = [];
+    let total = 1;
+    for (const q of qty) { step.push(total); total *= q + 1; }
+    const full = total - 1;
+    out.orders += total;
+    const w = lines.map((l) => spot.get(l.product.id)!);
+    const buy: Step = { do: 'buy', items: Object.fromEntries(lines.map((l) => [l.product.id, l.qty])), codes: typed[m]!, usePoints: false, useGiftCard: false };
+
+    // For each leftover: what the shopper still owes for it. That depends on the leftover alone, not on how it came about.
+    const owed = new Float64Array(total), paidFor = new Float64Array(total), breaks = new Float64Array(total), left = new Float64Array(total), face = new Float64Array(total);
+    const counted = new Float64Array(total), fair = new Float64Array(total), list = new Float64Array(total), aside = new Float64Array(total);
+    const k = qty.map(() => 0);
+    for (let s = 0; s < total; s++) {
+      let kept = 0, goods = 0, cardPaid = 0, id = 0;
+      for (let i = 0; i < kinds; i++) {
+        const n = k[i]!;
+        if (n === 0) continue;
+        const l = lines[i]!;
+        const price = l.product.price * n;
+        let net = price;
+        for (let r = 0; r < l.off.length; r++) net -= Math.round((l.off[r]! * n) / l.qty);
+        kept += net;
+        id += n * w[i]!;
+        if (l.product.giftCard) { face[s]! += price; cardPaid += net; } else { goods += net; list[s]! += price; }
+      }
+      const which = s === 0 ? -1 : place.get(id)!;
+      const again = s === 0 ? null : rows[which]![m]!;
+      const anyGoods = list[s]! > 0;
+      let short = 0, shipping = 0, most = 0;
+      if (again) for (const c of checks) {
+        const was = row.rule.indexOf(c.rule);
+        if (was < 0) continue;
+        let before = 0;
+        for (let i = 0; i < kinds; i++) before += Math.round((lines[i]!.off[was]! * k[i]!) / qty[i]!);
+        const lost = Math.max(0, before - (again.off.get(c.rule) ?? 0));
+        const ship = row.p.freeShippingBy === rules[c.rule]!.id ? again.p.shipping : 0;
+        if (c.must) most = Math.max(most, lost + ship); else { short += lost; shipping += ship; }
+      }
+      const lostGoods = again ? Math.min(short, Math.max(0, again.p.goods - kept)) : 0;
+      const under = cap === null ? 0 : Math.max(0, list[s]! - Math.floor((list[s]! * cap) / 100) - goods);
+      const ship = anyGoods ? row.p.shipping + shipping : 0;
+      owed[s] = kept + Math.max(lostGoods, under) + ship;
+      paidFor[s] = kept + (anyGoods ? row.p.shipping : 0);
+      // The refund has to cover the worst broken deal, and all of them together.
+      breaks[s] = most > 0 ? Math.max(most, lostGoods + shipping) : 0;
+      aside[s] = cardPaid + ship;
+      counted[s] = goods + (noCardThanks ? 0 : cardPaid);
+      fair[s] = again ? honest[which]![m]! : 0;
+      let pts = row.earned;
+      if (points && (points.takenBackOnReturn || settles)) {
+        pts = row.base > 0 ? Math.floor((row.earned * (goods + (noCardPoints ? 0 : cardPaid))) / row.base) : 0;
+        if (!points.takenBackOnReturn && cpp > 0) {
+          const over = Math.max(0, owed[s]! - ship - (again?.p.goods ?? 0));
+          if (over > 0 && row.base > 0) pts = Math.min(pts, Math.floor((row.earned * (again?.base ?? 0)) / row.base));
+          pts += Math.floor(over / cpp);
+        }
+      }
+      left[s] = Math.min(row.earned, pts);
+      for (let i = 0; i < kinds; i++) { if (++k[i]! <= qty[i]!) break; k[i] = 0; }
+    }
+    const start = row.p.goods + row.p.shipping;
+
+    /** What is lost with this much money held and this many points left. */
+    const free_ = (s: number, held: Cents, pts: number) => (free ? Math.floor(thanksFor(counted[s]!) - (held - face[s]! - pts * cpp)) : 0);
+    const limit_ = (s: number, held: Cents) => (limit === null ? 0 : allowed(list[s]!) - (held - aside[s]!));
+    const return_ = (s: number, held: Cents, pts: number) => (returns ? fair[s]! - (held - face[s]! - pts * cpp) : 0);
+
+    hole('free', free_(full, start, row.earned), () => [buy]);
+    hole('limit', limit_(full, start), () => [buy]);
+    if (free && face[full]! > 0) {
+      // The same goods without the cards have to cost no more, and count for no less toward a reward.
+      let id = 0;
+      for (let i = 0; i < kinds; i++) if (!lines[i]!.product.giftCard) id += qty[i]! * w[i]!;
+      const bare = id ? rows[place.get(id)!]! : null;
+      let lost = Infinity;
+      for (let x = 0; x < masks; x++) if ((x & m) === x) {
+        const o = bare?.[x];
+        const more = reward || referral ? Math.max(0, counted[full]! - (o?.p.goods ?? 0)) : 0;
+        lost = Math.min(lost, (o?.net ?? 0) - row.net + (more > 0 ? Math.max(ROUNDING + 1, Math.ceil(thanksFor(more))) : 0));
+      }
+      hole('cards', lost, () => [buy]);
+    }
+
+    // The least the store can be holding for a leftover is the least it held for anything bigger. If that is enough, no path matters.
+    const lowest = Float64Array.from(owed);
+    lowest[full] = start;
+    for (let i = 0; i < kinds; i++) for (let s = full; s >= 0; s--) if (Math.floor(s / step[i]!) % (qty[i]! + 1) < qty[i]!) lowest[s] = Math.min(lowest[s]!, lowest[s + step[i]!]!);
+    let sure = true;
+    for (let s = 0; s < full && sure; s++) sure = free_(s, lowest[s]!, left[s]!) <= 0 && limit_(s, lowest[s]!) <= 0 && return_(s, lowest[s]!, left[s]!) <= 0;
+    if (!sure) {
+      // Now the paths count, so walk them all. What came before only matters through the money held and the points left.
+      const digits = (s: number) => qty.map((q, i) => Math.floor(s / step[i]!) % (q + 1));
+      const path = (to: Spot) => (): Plan => {
+        const back: Plan = [];
+        for (let x = to; x.from; x = x.from) {
+          const a = digits(x.from.s), c = digits(x.s);
+          back.unshift({ do: 'return', order: 0, items: Object.fromEntries(lines.flatMap((l, i) => (a[i]! > c[i]! ? [[l.product.id, a[i]! - c[i]!] as const] : []))) });
+        }
+        return [buy, ...back];
+      };
+      const parts = Array.from({ length: total }, (_, s) => digits(s));
       const seen = new Set<string>();
-      const open: { plan: Plan; o: Outcome }[] = [{ plan: first, o }];
+      const open: Spot[] = [{ s: full, held: start, pts: row.earned, from: null }];
       while (open.length) {
-        const at = open.pop()!;
-        const have = at.o.kept;
-        const back = Object.keys(have);
-        // Small baskets go back in every way. Large ones: any number of either product, or all of both.
-        let ways: Basket[] = [{}];
-        for (const id of back) ways = ways.flatMap((w) => Array.from({ length: have[id]! + 1 }, (_, n) => (n ? { ...w, [id]: n } : w)));
-        if (size > bound.items) { if (at.plan.length > 1) continue; ways = ways.filter((w) => Object.keys(w).length === 1 || back.every((id) => w[id] === have[id])); }
-        for (const w of ways) {
-          if (!Object.keys(w).length) continue;
-          const plan: Plan = [...at.plan, { do: 'return', order: 0, items: w }];
-          const next = play(judged, plan);
-          if (next.refused) continue;
-          const b = next.books.orders[0]!;
-          const name = `${b.kept.join()}|${b.held}|${b.earnedLeft}`;
+        const from = open.pop()!;
+        const have = parts[from.s]!;
+        for (let s = 0; s < from.s; s++) {
+          if (breaks[s]! > 0 && breaks[s]! > from.held - paidFor[s]!) continue;
+          const n = parts[s]!;
+          let inside = true;
+          for (let i = 0; i < kinds && inside; i++) inside = n[i]! <= have[i]! && !(cardsFinal && n[i]! < have[i]! && lines[i]!.product.giftCard);
+          if (!inside) continue;
+          const next: Spot = { s, held: Math.min(from.held, owed[s]!), pts: Math.min(from.pts, left[s]!), from };
+          const name = `${s}|${next.held}|${next.pts}`;
           if (seen.has(name)) continue;
           seen.add(name);
-          look(plan, next);
-          open.push({ plan, o: next });
+          hole('free', free_(s, next.held, next.pts), path(next));
+          hole('limit', limit_(s, next.held), path(next));
+          hole('return', return_(s, next.held, next.pts), path(next));
+          open.push(next);
         }
       }
     }
+    if (index % 100 === 0) yield out.orders;
   }
-  proof.holes = [...worst.values()].sort((a, b) => b.lost - a.lost);
-  proof.proven = proof.missing.length === 0 && proof.holes.length === 0;
-  return proof;
+  out.holes = [...worst.values()].sort((a, b) => b.lost - a.lost);
+  out.proven = out.missing.length === 0 && out.holes.length === 0;
+  return out;
 }

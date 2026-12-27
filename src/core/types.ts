@@ -277,6 +277,24 @@ export interface Proof {
   needs: { rule: string; trick: string; loses: Cents }[];
 }
 
+/** Which baskets a proof covers: every one of up to `items` things, and any amount of any two products, up to `pair` cents of each. */
+export interface Bound { items: number; pair: Cents }
+/** One order that loses money, and what for: a return, free money, a gift card in the basket, or the owner's limit. */
+export interface Hole { kind: 'return' | 'free' | 'cards' | 'limit'; plan: Plan; lost: Cents }
+export interface Proven {
+  /** No plan made of these baskets takes anything, however many orders and accounts it has, apart from rounding and the change a refund may forgive. */
+  proven: boolean;
+  /** Ways orders can still touch each other. */
+  missing: string[];
+  holes: Hole[];
+  bound: Bound;
+  baskets: number;
+  /** Every order and everything that can be left of it after returns. */
+  orders: number;
+  /** The most cents that rounding gives away on one order. */
+  rounding: Cents;
+}
+
 export interface Report {
   status: 'no_leak' | 'fixed' | 'needs_choice' | 'stopped';
   storeBefore: Store;
