@@ -243,7 +243,9 @@ class Run {
       const alone = await new Toolbelt(role, store, { words: '', promises: [p] }, this.as(role, 'search'), this.o.signal)
         .search({ budget: Math.round((budget / 4 + 5000) * this.effort), seed: this.seed + this.round * 101 + 29, seeds: first.leaks.map((l) => l.plan), mutate: 0.3 });
       this.tried += alone.tried;
-      first.leaks.push(...alone.leaks);
+      // The very same order told a second way is not a second leak.
+      const told = new Set(first.leaks.map((l) => JSON.stringify(l.plan)));
+      first.leaks.push(...alone.leaks.filter((l) => !told.has(JSON.stringify(l.plan))));
     }
     first.leaks.sort((a, b) => b.amount - a.amount);
     if (!this.model?.usable || quiet) return first.leaks;

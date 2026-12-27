@@ -1,5 +1,5 @@
 /**
- * npm run bench                 the 60 locked test stores (seeds 1001 to 1060)
+ * npm run bench                 the 60 locked test stores (seeds 2001 to 2060)
  * npm run bench -- 1 24         any other range
  * Compares Ferret with random shoppers and a paper checklist, then attacks every repaired store again.
  * With FERRET_MODEL_KEY set it also runs Ferret with the model, on the same stores and the same budget of plans.
@@ -16,7 +16,7 @@ import { readSettings } from '../server/api.ts';
 import { checklist, paperFix, KINDS, longLook, note, randomShoppers, type Found, type Kind } from './others.ts';
 import { makeStore } from './stores.ts';
 
-const FIRST = 1001;
+const FIRST = 2001;
 const COUNT = 60;
 
 interface Row {

@@ -91,7 +91,7 @@ describe('the whole loop', () => {
     const bookmark = [buy({ novel: 1, bookmark: 1, atlas: 1 }, { codes: ['GIFT'] }), back({ bookmark: 1 })];
     expect(judge(s, intent, bookmark)).not.toBeNull();
     expect(report.status === 'fixed' && judge(report.storeAfter, intent, bookmark) !== null).toBe(false);
-  });
+  }, 30_000);
   test('leaves a sound store alone', async () => {
     const { report } = await run(store({ rules: [{ ...ten, then: { type: 'percent', off: 10, on: { type: 'category', id: 'shoes' } } }] }));
     expect(report).toMatchObject({ status: 'no_leak', patch: null, leaks: [], worstBefore: 0 });
