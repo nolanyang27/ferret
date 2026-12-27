@@ -37,6 +37,25 @@ export function codeChoices(store: Store, max = 3): string[][] {
   return sets;
 }
 
+/**
+ * The least an honest shopper pays for this: at each checkout they may leave out a code they typed, or keep their points.
+ * Goes through the orders one by one and keeps whatever is cheapest so far.
+ */
+function honestNet(store: Store, clean: Plan): Cents {
+  let best = clean;
+  let least = play(store, clean).net;
+  clean.forEach((step, i) => {
+    if (step.do !== 'buy') return;
+    const codes = step.codes.reduce<string[][]>((sets, c) => [...sets, ...sets.map((s) => [...s, c])], [[]]);
+    for (const usePoints of step.usePoints && store.points ? [true, false] : [step.usePoints]) for (const typed of codes) {
+      const other = best.map((s, j) => (j === i ? { ...step, codes: typed, usePoints } : s));
+      const o = play(store, other);
+      if (!o.refused && o.net < least) { least = o.net; best = other; }
+    }
+  });
+  return least;
+}
+
 /** The same plan with no gift cards in any basket. They hold their value, so this should change nothing. */
 function withoutCards(store: Store, plan: Plan): Plan {
   const card = new Set(store.products.filter((p) => p.giftCard).map((p) => p.id));
@@ -68,7 +87,8 @@ export function judge(store: Store, intent: Intent, plan: Plan, smallest = SMALL
         const lenient = { ...store, guards: [...store.guards, ...p.except.map((rule) => ({ type: 'recheck' as const, rule }))] };
         net = Math.max(net, play(lenient, plan).net);
       }
-      consider(p.type, net, cleanNet);
+      // The honest price is slow to work out and can only be lower, so it waits until there is something to doubt.
+      if (cleanNet - net >= smallest) consider(p.type, net, honestNet(store, clean));
     } else if (p.type === 'no_free_money') {
       consider(p.type, outcome.net, 0);
       if (store.products.some((x) => x.giftCard && clean.some((s) => (s.items[x.id] ?? 0) > 0))) {

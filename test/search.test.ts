@@ -49,6 +49,20 @@ describe('judging a plan against the promises', () => {
 });
 
 describe('hunting', () => {
+  test('a code used up on something sent back is not a leak when skipping that code was cheaper anyway', () => {
+    const off15: Rule = { id: 'w', name: 'WELCOME', code: 'WELCOME', when: [], then: { type: 'percent', off: 15, on: { type: 'any' } }, oncePerShopper: true };
+    const big25: Rule = { id: 'b', name: 'BIG', code: 'BIG', when: [{ type: 'spend', min: 12000, on: { type: 'any' } }], then: { type: 'amount', off: 2500 } };
+    const s = store({ rules: [off15, big25] });
+    // With WELCOME the basket falls under $120 and BIG is lost. Without it, BIG alone is the better price, honestly.
+    expect(judge(s, wants, [buy({ socks: 1 }, { codes: ['WELCOME'] }), back({ socks: 1 }), buy({ boots: 1 }, { codes: ['WELCOME', 'BIG'] })])).toBeNull();
+  });
+  test('holding points instead of spending them is not a leak', () => {
+    const s = store({ points: { perDollar: 10, centsPerPoint: 1, takenBackOnReturn: true }, guards: [{ type: 'points_settle' }] });
+    const spend = { usePoints: true };
+    // The return moves the points to a later order, which then earns on more cash. Paying cash there would earn the same.
+    const plan = [buy({ boots: 5 }), buy({ boots: 1 }, spend), buy({ boots: 1 }, spend), back({ boots: 1 }, 1)];
+    expect(judge(s, wants, plan)).toBeNull();
+  });
   test('finds the socks for nothing, in the shortest form', () => {
     const { leaks } = run(store({ rules: [bootsSocks] }));
     expect(leaks[0]).toMatchObject({ amount: 1800, headline: 'Keep 1 Wool Socks for $0.00', rules: ['bs'], contradiction: false });

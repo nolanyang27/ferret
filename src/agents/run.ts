@@ -178,7 +178,9 @@ class Run {
   /** Every plan is kept for retesting. The report lists each kind of leak once, as first found. */
   private remember(leaks: Leak[]) {
     for (const l of leaks) {
-      if (!this.known.some((k) => k.id === l.id && k.amount >= l.amount)) this.known.push(l);
+      // Two tricks of one kind can need different rules, so a smaller one is kept too.
+      const plan = JSON.stringify(l.plan);
+      if (!this.known.some((k) => JSON.stringify(k.plan) === plan)) this.known.push(l);
       if (!this.listed.some((k) => k.id === l.id)) this.listed.push(l);
     }
   }
@@ -213,6 +215,15 @@ class Run {
     );
     this.tried += first.tried;
     if (!quiet) say({ type: 'search.progress', tried: first.tried, leaking: first.leaking, worst: first.worst });
+    // A plan is filed under the promise it breaks most, which can hide a second broken promise. Look for each of those by itself.
+    if (first.leaks.length) for (const p of this.o.intent.promises) {
+      if (first.leaks.some((l) => l.promise === p.type)) continue;
+      const alone = await new Toolbelt(role, store, { words: '', promises: [p] }, this.as(role, 'search'), this.o.signal)
+        .search({ budget: Math.round((budget / 5) * this.effort), seed: this.seed + this.round * 101 + 29, seeds: first.leaks.map((l) => l.plan), mutate: 0.3 });
+      this.tried += alone.tried;
+      first.leaks.push(...alone.leaks);
+    }
+    first.leaks.sort((a, b) => b.amount - a.amount);
     if (!this.model?.usable || quiet) return first.leaks;
 
     const ideas = await this.askForPlans(role, store, first.leaks);
