@@ -56,6 +56,9 @@ export interface ScreenProps {
   onUseModel: (on: boolean) => void;
 }
 
+/** The rest of the Cashier's sentence (orders already past the limit) is in the strip right below the wall. */
+const firstSentence = (text: string) => text.split(/(?<=\.)\s+(?=\d|[A-Z])/)[0] ?? text;
+
 export function Screen(p: ScreenProps) {
   const play = usePlayback(p.events, p.runKey);
   const { view } = play;
@@ -74,8 +77,8 @@ export function Screen(p: ScreenProps) {
   const after = leak && replayOf(leak, report);
   const showOrders = canShowOrders && !(finished && tab === 'shop');
 
-  const normal = finished && report ? { orders: report.normal.orders, same: report.normal.same }
-    : normalCheck ? { orders: normalCheck.tried, same: normalCheck.counts?.same ?? normalCheck.tried } : undefined;
+  const normal = finished && report ? report.normal
+    : normalCheck ? normalCheck.counts : undefined;
   const closed = finished && !p.declined;
   const worst = view.phase === 'idle' ? undefined
     : closed ? report?.worstAfter
@@ -131,7 +134,7 @@ export function Screen(p: ScreenProps) {
             )}
             {after && closed && !showOrders && report?.replay?.refused && <Notice title="The store refuses the return.">{tidy(report.replay.refused)}</Notice>}
             {showOrders
-              ? <OrdersWall orders={ordersOf(normalCheck, report)} total={normal?.orders ?? 0} title={tidy(normalCheck?.detail ?? '')} />
+              ? <OrdersWall orders={ordersOf(normalCheck, report)} total={normal?.orders ?? 0} title={firstSentence(tidy(normalCheck?.detail ?? ''))} />
               : after && closed ? <PlayedStage products={p.store?.products ?? []} leak={after} />
               : <ShopStage products={p.store?.products ?? PLACEHOLDER} loading={!p.store} hunting={view.phase === 'hunting' && !play.paused}
                   leak={view.phase === 'theft' || (inFix && !normalCheck) ? working : undefined} step={view.phase === 'theft' ? play.step : 99} />}

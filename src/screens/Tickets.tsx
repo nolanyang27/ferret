@@ -56,7 +56,7 @@ export function RuleRail({ store, used = [], approved = [], onAdd, onRemove }: R
       {store.rules.map((r) => (
         <Ticket key={r.id} title={r.code ? `Code ${r.code}` : r.name} text={ruleText(r, store)}
           state={used.includes(r.id) ? 'used' : 'live'}
-          note={used.includes(r.id) ? 'Used in this trick' : r.oncePerShopper ? 'Once per shopper' : undefined}
+          note={used.includes(r.id) ? 'Used in this trick' : r.oncePerShopper ? 'Once per shopper' : r.oncePerOrder ? 'Once per order' : undefined}
           onRemove={onRemove && (() => onRemove(r.id))} />
       ))}
       {onAdd && <button type="button" className="ticket ticket-add" onClick={onAdd}><strong>Add a rule</strong><span>and see if it gets robbed</span></button>}

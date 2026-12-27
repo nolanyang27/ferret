@@ -29,7 +29,8 @@ function useCount(value: number, ms = 1100): number {
 interface Props {
   /** Left out until the store has been attacked. */
   worst?: Cents;
-  normal?: { orders: number; same: number };
+  /** `overLimit`: plain orders already past the owner's limit, which now cost more. They count in the total. */
+  normal?: { orders: number; same: number; more: number; overLimit: number };
   /** The numbers describe the proposed rule, not the store as it runs today. */
   proposed?: boolean;
   /** A rule is being checked: only the normal orders describe it so far. */
@@ -43,12 +44,13 @@ export function Score({ worst, normal, proposed, trying, noChange }: Props) {
   return (
     <dl className="score">
       <div className={worst ? 'is-bad' : ''}>
-        <dt>Most a shopper can walk out with{proposed ? ', with the new rules' : ''}</dt>
+        <dt>{proposed ? 'With the new rules, a shopper can walk out with' : 'A shopper can walk out with'}</dt>
         <dd>{worst === undefined ? <span className="unknown">Not tested yet</span> : <Price cents={shown} />}</dd>
       </div>
-      <div className={normal && normal.same < normal.orders ? 'is-bad' : ''}>
+      <div className={normal && normal.more > 0 ? 'is-bad' : ''}>
         <dt>Normal orders that cost the same{proposed || (trying && normal) ? ', with the new rules' : ''}</dt>
-        <dd>{normal ? <>{normal.same}<small> of {normal.orders}</small></> : <span className="unknown">{noChange ? 'All of them, nothing changed' : 'Not tested yet'}</span>}</dd>
+        <dd>{normal ? <>{normal.same}<small> of {normal.orders + normal.overLimit}</small>
+          {normal.overLimit > 0 && <span className="why">{normal.overLimit} {normal.overLimit === 1 ? 'was' : 'were'} already past your limit, so {normal.overLimit === 1 ? 'it costs' : 'they cost'} more now</span>}</> : <span className="unknown">{noChange ? 'All of them, nothing changed' : 'Not tested yet'}</span>}</dd>
       </div>
     </dl>
   );

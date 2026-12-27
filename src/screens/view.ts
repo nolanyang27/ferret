@@ -39,7 +39,7 @@ export function viewOf(events: RunEvent[]): RunView {
       case 'run.started': v.phase = 'hunting'; v.model = e.model; v.note = e.note; break;
       case 'memory.replayed': v.memory = { total: e.total, stillWork: e.stillWork }; break;
       case 'search.progress':
-        if (e.agent === 'shopper') { v.tried = e.tried; v.leaking = e.leaking; v.worst = Math.max(v.worst, e.worst); }
+        if (e.agent === 'shopper') { v.tried = e.tried; v.leaking = e.leaking; v.worst = e.worst; }
         if (e.agent === 'auditor' && v.phase !== 'theft') { v.phase = 'auditing'; v.audit = { tried: e.tried, leaking: e.leaking }; }
         break;
       case 'agent.started': if (e.agent === 'auditor') v.phase = 'auditing'; break;
@@ -111,6 +111,7 @@ export function turnsOf(events: RunEvent[]): Turn[] {
   const turns: Turn[] = [];
   let tried = 0;
   let found = 0;
+  let attack: Turn | undefined;
   const put = (e: RunEvent, did: string, mood: Turn['mood'] = 'plain') => {
     const last = turns.at(-1);
     if (last && last.agent === e.agent && last.mood === mood && mood !== 'bad') {
@@ -124,7 +125,15 @@ export function turnsOf(events: RunEvent[]): Turn[] {
       case 'search.progress': {
         const n = e.tried.toLocaleString('en-US');
         if (e.agent === 'shopper') { tried = e.tried; put(e, `Tried ${n} orders`); }
-        if (e.agent === 'auditor') put(e, `Attacked the repaired store ${n} times. ${e.leaking ? `${e.leaking.toLocaleString('en-US')} worked` : 'Nothing worked'}`, e.leaking ? 'bad' : 'good');
+        if (e.agent === 'auditor') {
+          // One long attack is one card, updated as it goes, even when it keeps finding leaks.
+          if (!attack || turns.at(-1) !== attack) {
+            attack = { key: `${e.seq}`, agent: e.agent, via: e.via, did: '', mood: 'good' };
+            turns.push(attack);
+          }
+          attack.did = `Attacked the repaired store ${n} times. ${e.leaking ? `${e.leaking.toLocaleString('en-US')} worked` : 'Nothing worked'}`;
+          attack.mood = e.leaking ? 'bad' : 'good';
+        }
         break;
       }
       case 'leak.found':
@@ -132,7 +141,11 @@ export function turnsOf(events: RunEvent[]): Turn[] {
         put(e, `Tried ${tried.toLocaleString('en-US')} orders and found ${found === 1 ? 'a leak' : `${found} leaks`}`);
         break;
       case 'fix.proposed': put(e, e.fix.text.map(tidy).join('. ')); break;
-      case 'check.result': put(e, e.result.detail, e.result.pass ? 'good' : 'bad'); break;
+      case 'check.result': {
+        const c = e.result.counts;
+        put(e, e.result.pass && c?.overLimit ? `All ${c.same.toLocaleString('en-US')} normal orders cost the same. ${c.overLimit.toLocaleString('en-US')} already past your limit cost more.` : e.result.detail, e.result.pass ? 'good' : 'bad');
+        break;
+      }
       default: break;
     }
   }

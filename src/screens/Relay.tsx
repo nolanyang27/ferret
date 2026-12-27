@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Actor, RunEvent } from './core-types';
 import { AGENT_NAME, VIA_TEXT, logText, turnsOf } from './view';
 
@@ -10,6 +10,9 @@ const LANES: { id: Actor; job: string }[] = [
   { id: 'person', job: 'Has the last word' },
 ];
 
+/** Space between two columns, the same as in ferret.css. */
+const GAP = 22;
+
 interface Props { events: RunEvent[]; waitingForPerson?: boolean; approved?: boolean }
 
 /** Who did what, in order, and who they passed it to. One lane per agent, time runs to the right. */
@@ -18,9 +21,21 @@ export function Relay({ events, waitingForPerson, approved }: Props) {
   if (waitingForPerson || approved) {
     turns.push({ key: 'you', agent: 'person', via: 'person', did: approved ? 'Approved the change' : 'Your turn: approve it or turn it down', mood: approved ? 'good' : 'plain' });
   }
-  // Keep the newest turn in view as the run goes on.
   const track = useRef<HTMLOListElement>(null);
-  useEffect(() => { track.current?.scrollTo({ left: track.current.scrollWidth }); }, [turns.length]);
+  const [view, setView] = useState({ from: 1, to: 1 });
+  // Columns always fit a whole number of times, so no card is ever cut in half.
+  const read = useCallback(() => {
+    const el = track.current;
+    const first = el?.querySelector<HTMLElement>('.turn');
+    if (!el || !first) return;
+    const col = first.offsetWidth + GAP;
+    const from = Math.round(el.scrollLeft / col) + 1;
+    setView({ from, to: Math.min(turns.length, from + Math.round((el.clientWidth + GAP) / col) - 1) });
+  }, [turns.length]);
+  // Keep the newest turn in view as the run goes on.
+  useEffect(() => { track.current?.scrollTo({ left: track.current.scrollWidth }); read(); }, [turns.length, read]);
+  useEffect(() => { addEventListener('resize', read); return () => removeEventListener('resize', read); }, [read]);
+  const move = (by: 1 | -1) => track.current?.scrollBy({ left: by * (track.current.clientWidth + GAP) });
   const row = (a: Actor) => LANES.findIndex((l) => l.id === a) + 1;
   return (
     <section className="relay" aria-labelledby="relay-h">
@@ -32,8 +47,8 @@ export function Relay({ events, waitingForPerson, approved }: Props) {
         <div className="lane-names">
           {LANES.map((l) => <div key={l.id}><strong>{AGENT_NAME[l.id]}</strong><span>{l.job}</span></div>)}
         </div>
-        <ol ref={track} tabIndex={0} aria-label="What each agent did, in order" style={{ gridTemplateColumns: `repeat(${Math.max(turns.length, 4)}, minmax(158px, 1fr))` }}>
-          {LANES.map((l, i) => <li key={l.id} className="lane-line" aria-hidden="true" style={{ gridRow: i + 1 }} />)}
+        <ol ref={track} tabIndex={0} aria-label="What each agent did, in order" onScroll={read}>
+          {LANES.map((l, i) => <li key={l.id} className="lane-line" aria-hidden="true" style={{ gridRow: i + 1, gridColumn: `1 / span ${Math.max(turns.length, 6)}` }} />)}
           {turns.map((t, i) => {
             const prev = turns[i - 1];
             const a = prev ? row(prev.agent) : 0;
@@ -50,6 +65,13 @@ export function Relay({ events, waitingForPerson, approved }: Props) {
         </ol>
         {turns.length === 0 && <p className="lanes-empty">Run the store and this fills in as the agents work.</p>}
       </div>
+      {(view.from > 1 || view.to < turns.length) && (
+        <div className="lane-nav">
+          <button type="button" className="quiet" onClick={() => move(-1)} disabled={view.from <= 1}>Earlier</button>
+          <button type="button" className="quiet" onClick={() => move(1)} disabled={view.to >= turns.length}>Later</button>
+          <span>Steps {view.from} to {view.to} of {turns.length}</span>
+        </div>
+      )}
       {events.length > 0 && (
         <details className="log">
           <summary>Read the full log, {events.length} entries</summary>
