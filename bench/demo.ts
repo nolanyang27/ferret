@@ -1,0 +1,28 @@
+/** npm run demo-numbers: every number the app shows for its sample stores, from the same runs the app makes. */
+import { runFerret } from '../src/agents/run.ts';
+import { money, parseRules } from '../src/core/language.ts';
+import { samples } from '../src/core/samples.ts';
+import type { Store } from '../src/core/types.ts';
+
+const plainfield = samples.find((s) => s.id === 'plainfield')!;
+const added = parseRules('sale "Boots bring socks": buy 1 Work Boots, get 1 Thermal Socks free', plainfield.store).rules;
+const all: { name: string; store: Store; intent: (typeof samples)[0]['intent'] }[] = [
+  ...samples.map((s) => ({ name: s.title, store: s.store, intent: s.intent })),
+  { name: 'Plainfield Goods, with "Boots bring socks" added', store: { ...plainfield.store, rules: [...plainfield.store.rules, ...added] }, intent: plainfield.intent },
+];
+for (const { name, store, intent } of all) {
+  const turnedDown: string[] = [];
+  for await (const e of runFerret({ store, intent, seed: 1 })) {
+    if (e.type === 'fix.rejected') turnedDown.push(e.reason);
+    if (e.type !== 'run.finished') continue;
+    const { report: r } = e;
+    const n = r.normal;
+    console.log(`\n${name}: ${r.status}`);
+    console.log(`  leaks: ${r.leaks.length ? r.leaks.map((l) => `${l.headline} (${money(l.amount)})`).join('; ') : 'none'}`);
+    console.log(`  plans tried: ${r.plansTried.toLocaleString('en-US')}   worst loss before: ${money(r.worstBefore)}   after: ${money(r.worstAfter)}`);
+    console.log(`  normal orders: ${n.same} of ${n.orders} the same, ${n.more} more, ${n.less} less. Already past the limit and now dearer: ${n.overLimit}`);
+    for (const t of turnedDown) console.log(`  turned down: ${t}`);
+    for (const t of r.patch?.text ?? []) console.log(`  new rule: ${t}`);
+    if (r.choice) console.log(`  asks the owner: ${r.choice.reason}`);
+  }
+}

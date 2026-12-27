@@ -16,7 +16,9 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "ferret": "node cli/ferret.ts",
-    "bench": "node bench/run.ts"
+    "bench": "node bench/run.ts",
+    "bench:catalog": "node bench/catalog.ts",
+    "demo-numbers": "node bench/demo.ts"
   },
   "dependencies": {
     "react": "19.3.1",

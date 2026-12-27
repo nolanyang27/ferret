@@ -7,6 +7,7 @@
 import { matches, play } from './engine.ts';
 import { describeLeak, perUnit } from './leak.ts';
 import { codeChoices, judge, type Finding } from './promises.ts';
+import { giftCards } from './shelf.ts';
 import type { Basket, Cents, Intent, Leak, Plan, Product, Step, Store } from './types.ts';
 
 export interface HuntOptions {
@@ -164,7 +165,7 @@ export function* hunt(store: Store, intent: Intent, opts: HuntOptions): Generato
     const found = judge(store, intent, plan);
     if (!found) return null;
     at.leaking++;
-    const cards = store.products.some((p) => p.giftCard && plan.some((s) => (s.items[p.id] ?? 0) > 0));
+    const cards = giftCards(store).some((p) => plan.some((s) => (s.items[p.id] ?? 0) > 0));
     const key = [found.promise, ...[...found.outcome.rulesUsed].sort(), cards, plan.some((s) => s.do === 'buy' && s.usePoints)].join('|');
     const old = best.get(key);
     const gain = perUnit(plan, found.amount) - (old ? perUnit(old.plan, old.found.amount) : 0);
@@ -227,7 +228,7 @@ export function* hunt(store: Store, intent: Intent, opts: HuntOptions): Generato
   }
 
   // 3. Follow the most promising shoppers into more orders.
-  const canCarryOver = store.products.some((p) => p.giftCard) || !!store.points;
+  const canCarryOver = giftCards(store).length > 0 || !!store.points;
   for (let depth = 0; canCarryOver && depth < 2 && at.tried < systematic; depth++) {
     const beam: typeof frontier = [];
     const keys = new Set<string>();

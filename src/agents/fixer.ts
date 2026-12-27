@@ -4,6 +4,7 @@
  * and the Cashier to say.
  */
 import { judge } from '../core/promises.ts';
+import { giftCards } from '../core/shelf.ts';
 import type { Guard, Intent, Leak, Store } from '../core/types.ts';
 
 export interface Candidate { guards: Guard[]; why: string }
@@ -14,7 +15,7 @@ export function candidateFixes(store: Store, intent: Intent, leak: Pick<Leak, 'p
   const { plan, rules } = leak;
   const buys = plan.filter((s) => s.do === 'buy');
   const returns = plan.some((s) => s.do === 'return');
-  const cards = buys.some((s) => store.products.some((p) => p.giftCard && (s.items[p.id] ?? 0) > 0));
+  const cards = buys.some((s) => giftCards(store).some((p) => (s.items[p.id] ?? 0) > 0));
   const limit = intent.promises.find((p) => p.type === 'max_off');
 
   const singles: Guard[] = [];

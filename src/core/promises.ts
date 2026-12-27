@@ -4,6 +4,7 @@
  * the basket held no gift cards. Whatever the shopper saved over that clean run is money the store lost.
  */
 import { play, type Outcome } from './engine.ts';
+import { giftCards } from './shelf.ts';
 import type { Basket, Cents, Intent, Plan, Promise_, Store } from './types.ts';
 
 /** Smaller differences are rounding, not leaks. */
@@ -60,7 +61,7 @@ function honestNet(store: Store, clean: Plan): Cents {
 
 /** The same plan with no gift cards in any basket. They hold their value, so this should change nothing. */
 function withoutCards(store: Store, plan: Plan): Plan {
-  const card = new Set(store.products.filter((p) => p.giftCard).map((p) => p.id));
+  const card = new Set(giftCards(store).map((p) => p.id));
   return plan
     .map((s) => ({ ...s, items: Object.fromEntries(Object.entries(s.items).filter(([id]) => !card.has(id))) }))
     .filter((s) => Object.keys(s.items).length > 0);
@@ -93,7 +94,7 @@ export function judge(store: Store, intent: Intent, plan: Plan, smallest = SMALL
       if (cleanNet - net >= smallest) consider(p.type, net, honestNet(store, clean));
     } else if (p.type === 'no_free_money') {
       consider(p.type, outcome.net, 0);
-      if (store.products.some((x) => x.giftCard && clean.some((s) => (s.items[x.id] ?? 0) > 0))) {
+      if (giftCards(store).some((x) => clean.some((s) => (s.items[x.id] ?? 0) > 0))) {
         consider(p.type, cleanNet, play(store, withoutCards(store, clean)).net);
       }
     } else {

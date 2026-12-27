@@ -2,6 +2,7 @@
 import { play } from './engine.ts';
 import { money } from './language.ts';
 import { judge, type Finding } from './promises.ts';
+import { giftCards, inBasket } from './shelf.ts';
 import type { Basket, Intent, Leak, Plan, Store } from './types.ts';
 
 const units = (plan: Plan) => plan.reduce((n, s) => n + (s.do === 'buy' ? Object.values(s.items).reduce((a, b) => a + b, 0) : 0), 0);
@@ -65,12 +66,12 @@ export function blame(store: Store, intent: Intent, plan: Plan, found: Finding):
 }
 
 const names = (b: Basket, store: Store, cards: boolean) =>
-  store.products.filter((p) => (b[p.id] ?? 0) > 0 && !!p.giftCard === cards).map((p) => `${b[p.id]} ${p.name}`).join(' and ');
+  inBasket(store, b).filter((p) => !!p.giftCard === cards).map((p) => `${b[p.id]} ${p.name}`).join(' and ');
 
 function sentence(store: Store, f: Finding, plan: Plan): string {
   const goods = names(f.outcome.kept, store, false);
   if (f.promise === 'no_free_money') {
-    const face = store.products.reduce((n, p) => n + (p.giftCard ? (f.outcome.kept[p.id] ?? 0) * p.price : 0), 0);
+    const face = giftCards(store).reduce((n, p) => n + (f.outcome.kept[p.id] ?? 0) * p.price, 0);
     if (face > 0 && plan.length === 1) return `Get ${money(face)} in gift cards for ${money(face - f.amount)}${goods ? ` by adding them to ${goods}` : ''}`;
     return `Walk out ${money(f.amount)} richer${goods ? `, with ${goods}` : ''}`;
   }
@@ -82,7 +83,7 @@ function sentence(store: Store, f: Finding, plan: Plan): string {
 export function describeLeak(store: Store, intent: Intent, rawPlan: Plan, raw: Finding, foundBy: Leak['foundBy']): Leak {
   const { plan, found } = shrink(store, intent, rawPlan, raw);
   const rules = blame(store, intent, plan, found);
-  const cards = plan.some((s) => s.do === 'buy' && store.products.some((p) => p.giftCard && (s.items[p.id] ?? 0) > 0));
+  const cards = plan.some((s) => s.do === 'buy' && giftCards(store).some((p) => (s.items[p.id] ?? 0) > 0));
   const points = plan.some((s) => s.do === 'buy' && s.usePoints);
   return {
     id: [found.promise, ...[...rules].sort(), cards ? 'cards' : '', points ? 'points' : ''].filter(Boolean).join('+'),

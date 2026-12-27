@@ -4,7 +4,8 @@
     "on return, take back \"Big basket\" if it is no longer earned",
     "on return, take back \"SAVE25\" if it is no longer earned",
     "on return, take back \"Boots bring socks\" if it is no longer earned",
-    "refuse a return that breaks \"Big basket\" if the refund can't cover it"
+    "refuse a return that breaks \"Big basket\" if the refund can't cover it",
+    "refuse a return that breaks \"SAVE25\" if the refund can't cover it"
   ],
   "leaks": [
     {

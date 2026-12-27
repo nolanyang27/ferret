@@ -2,6 +2,7 @@
  * The store itself: prices a basket, takes a return, and plays a whole shopper plan.
  * Pure functions, whole cents, no clock and no randomness, so every result can be replayed.
  */
+import { inBasket } from './shelf.ts';
 import type { Basket, Cents, Guard, Plan, ReceiptLine, Rule, Selector, Store, Product } from './types.ts';
 
 interface Line {
@@ -75,9 +76,9 @@ const lineNet = (l: Line) => l.off.reduce((n, o) => n - o, l.list);
 /** What a basket costs. `used` holds once-per-shopper rules already spent. */
 export function priceBasket(store: Store, items: Basket, codes: string[], used: Set<string>): Priced {
   const lines: Line[] = [];
-  for (const product of store.products) {
-    const qty = items[product.id] ?? 0;
-    if (qty > 0) lines.push({ product, qty, list: product.price * qty, off: [] });
+  for (const product of inBasket(store, items)) {
+    const qty = items[product.id]!;
+    lines.push({ product, qty, list: product.price * qty, off: [] });
   }
   const applied: Rule[] = [];
   let freeShippingBy: string | null = null;
@@ -230,7 +231,7 @@ function lostDeals(store: Store, order: Order, kept: number[]): { goods: Cents; 
 }
 
 const list = (items: Basket, store: Store) =>
-  store.products.filter((p) => (items[p.id] ?? 0) > 0).map((p) => `${items[p.id]} ${p.name}`).join(', ');
+  inBasket(store, items).map((p) => `${items[p.id]} ${p.name}`).join(', ');
 
 /** Play a plan from the first purchase to the last return. */
 export function play(store: Store, plan: Plan, withReceipt = false): Outcome {
