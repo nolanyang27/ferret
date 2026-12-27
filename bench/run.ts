@@ -40,6 +40,8 @@ interface Row {
   overLimit: { orders: number; ferret: number; blanket: number; paper: number };
   /** Ordinary shoppers who send one item back: how many get less, or are refused. */
   returns: Record<'ferret' | 'blanket', { tried: number; less: number; refused: number }>;
+  /** When Ferret asks the owner: each answer on its card is picked in turn, Ferret runs again, and the result is attacked as hard as any other. */
+  answers: { pick: string; status: Report['status']; stillLeaks: Found; rules: number }[];
   model: { found: Kind[]; calls: number; extraLeaks: number; ms: number } | null;
 }
 
@@ -82,6 +84,15 @@ async function measure(seed: number): Promise<Row> {
   const overLimit = { orders: past.length, ferret: dearer(report.storeAfter), blanket: dearer(blanketStore), paper: dearer(paperStore) };
   const back = (after: Store) => { const { tried, less, refused } = ordinaryReturns(store, after, seed + 99); return { tried, less, refused }; };
   const returns = { ferret: back(report.storeAfter), blanket: back(blanketStore) };
+  const answers: Row['answers'] = [];
+  for (const { pick } of report.choice?.options ?? []) {
+    if (!pick || pick.kind === 'leave') continue;
+    const next = pick.kind === 'guards' ? { ...store, guards: [...store.guards, ...pick.guards] } : store;
+    const wants = pick.kind === 'limit' ? { ...intent, promises: intent.promises.map((p) => (p.type === 'max_off' ? { ...p, percent: pick.percent } : p)) } : intent;
+    let then!: Report;
+    for await (const e of runFerret({ store: next, intent: wants, seed: 1 })) if (e.type === 'run.finished') then = e.report;
+    answers.push({ pick: pick.kind === 'limit' ? `raise the limit to ${pick.percent}%` : 'keep the limit', status: then.status, stillLeaks: longLook(then.storeAfter, wants, seed + 70_000).found, rules: then.storeAfter.guards.length - store.guards.length });
+  }
   let model: Row['model'] = null;
   if (readSettings(process.env).model) {
     const r = await ferret(seed, true);
@@ -93,7 +104,7 @@ async function measure(seed: number): Promise<Row> {
     id, seed, truth, looked: long.plans,
     ferret: { found: kinds(found), status: report.status, worst: report.worstBefore, plans: report.plansTried, ms: report.ms, guards: report.patch?.text ?? [], choice: report.choice?.reason ?? null, smaller: report.proof?.smaller ?? null, exact: report.proof?.complete ?? null },
     heist: { before: report.heist?.before.loss ?? 0, afterFerret, afterBlanket: blanketAgain?.most ?? 0 },
-    random: kinds(chance), checklist: KINDS.filter((k) => list[k]), repaired, paper, blanket, overLimit, returns, model,
+    random: kinds(chance), checklist: KINDS.filter((k) => list[k]), repaired, paper, blanket, overLimit, returns, answers, model,
   };
 }
 
@@ -140,6 +151,11 @@ if (process.send) {
     ended: { fixed: fixed.length, needsOwner: rows.filter((r) => r.ferret.status === 'needs_choice').length, noLeak: rows.filter((r) => r.ferret.status === 'no_leak').length },
     fixedStoresThatHeld: fixed.filter((r) => kinds(r.repaired!.stillLeaks).length === 0).length,
     leakyStoresClosed: { ferret: leaky.filter((r) => r.ferret.status === 'fixed' && kinds(r.repaired!.stillLeaks).length === 0).length, blanket: leaky.filter((r) => r.blanket.stillLeaks.length === 0).length, of: leaky.length },
+    /** Ferret's question is answered one way, then the other. */
+    afterTheOwnerAnswers: Object.fromEntries((['keep the limit', 'raise the limit'] as const).map((a) => {
+      const of = rows.flatMap((r) => r.answers.filter((x) => x.pick.startsWith(a)));
+      return [a, { closed: of.filter((x) => kinds(x.stillLeaks).length === 0).length, of: of.length }];
+    })),
     smallestSet: { shownToBeSmallest: fixed.filter((r) => r.ferret.exact).length, of: fixed.length, smallerSetsRuledOut: fixed.reduce((n, r) => n + (r.ferret.smaller ?? 0), 0) },
     longGame: {
       storesRobbed: rows.filter((r) => r.heist.before > 0).length, taken: sum((r) => r.heist.before), most: Math.max(...rows.map((r) => r.heist.before)),
