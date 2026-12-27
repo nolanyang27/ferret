@@ -8,6 +8,8 @@ import { formatGuard, formatRule, money, parseGuards } from '../core/language.ts
 import { describeLeak, perUnit } from '../core/leak.ts';
 import { judge } from '../core/promises.ts';
 import { hasLongGame, plainLook } from '../core/heist.ts';
+import { trainedLook } from '../core/nose.ts';
+import { nose } from '../core/trained.ts';
 import { mutate, random, usesAccounts } from '../core/search.ts';
 import type { Actor, AgentName, CheckResult, EventBody, Fix, Guard, Heist, Intent, Leak, MemoryEntry, Plan, Report, RunEvent, Store, Via } from '../core/types.ts';
 import { patchHash } from './approve.ts';
@@ -29,6 +31,8 @@ export interface RunOptions {
   /** The most times one run may ask the model. */
   modelCalls?: number;
   memory?: MemoryEntry[];
+  /** Who picks where the long game looks next. Only the tests change this, to see what the network is worth. */
+  guide?: 'network' | 'plain';
   signal?: AbortSignal;
   maxRounds?: number;
   now?: () => number;
@@ -40,7 +44,7 @@ export const LONG_GAME = { wallet: 50_000, steps: 8, tries: 20_000 };
 /** Turns the Shopper and the Auditor each get with the model, for every hunt. */
 const HUNT_TURNS = 4;
 
-export const NO_MODEL = 'No AI model is connected. Plain search and the built-in fixer are running.';
+export const NO_MODEL = 'No language model is connected. Ferret’s own trained network, plain search and the built-in fixer are running.';
 
 export async function* runFerret(options: RunOptions): AsyncGenerator<RunEvent> {
   const queue: RunEvent[] = [];
@@ -361,12 +365,17 @@ class Run {
     if (!hasLongGame(store)) return [];
     const { intent } = this.o;
     const { wallet, steps } = LONG_GAME;
-    const { best, tried } = await this.belt(role, store).longGame({ wallet, steps, tries: Math.round(LONG_GAME.tries * this.effort), look: plainLook(store) }, this.seed + this.round * 13);
+    const by = this.o.guide ?? 'network';
+    const { best, tried } = await this.belt(role, store).longGame({ wallet, steps, tries: Math.round(LONG_GAME.tries * this.effort), look: by === 'plain' ? plainLook(store) : trainedLook(nose, store, intent, wallet) }, this.seed + this.round * 13);
     this.tried += tried;
-    const heist: Heist | null = best && { wallet, steps, tried, loss: best.loss, plan: best.plan, receipt: play(store, best.plan, true).receipt, by: 'plain' };
+    const heist: Heist | null = best && { wallet, steps, tried, loss: best.loss, plan: best.plan, receipt: play(store, best.plan, true).receipt, by };
+    this.as(role, by === 'network' ? 'network' : 'search')({
+      type: 'tool.called', tool: 'long_game',
+      text: `One shopper with ${money(wallet)} and ${steps} steps: ${best ? `takes ${money(best.loss)}` : 'takes nothing'}. ${tried.toLocaleString('en-US')} plans tried.`,
+    });
     if (role === 'shopper') this.before = heist; else this.afterwards = heist;
     const f = best && judge(store, intent, best.plan);
-    return f ? [describeLeak(store, intent, best.plan, f, 'search')] : [];
+    return f ? [describeLeak(store, intent, best.plan, f, by === 'network' ? 'network' : 'search')] : [];
   }
 
   private async askForPlans(role: 'shopper' | 'auditor', store: Store, leaks: Leak[]): Promise<Plan[]> {

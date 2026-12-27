@@ -96,9 +96,9 @@ function reason(g: Guard): string {
     case 'cap': return 'Deals may stack, but only down to the limit the owner set.';
     case 'gift_cards_final': return 'A gift card that can be returned can be used to reach a deal and then handed back.';
     case 'gift_cards_no_points': return 'Points are earned when the card is spent, not twice.';
-    case 'points_settle': return 'Points spent before a return were never really earned.';
+    case 'points_settle': return 'Points spent before a return were never really earned. If the refund is too small to cover them, the return waits for the rest.';
     case 'cards_cost_money': return 'Turning points into a gift card lets the same money earn twice.';
-    case 'thanks_settle': return 'A thank-you for spending should go back when the spending does.';
+    case 'thanks_settle': return 'A thank-you for spending should go back when the spending does, out of the refund if it is already spent.';
     case 'thanks_wait': return 'A thank-you that can be spent at once can be gone before the return arrives.';
     case 'gift_cards_no_thanks': return 'Buying store money is not spending it.';
     case 'one_card_one_shopper': return 'Two accounts with one bank card are one person.';

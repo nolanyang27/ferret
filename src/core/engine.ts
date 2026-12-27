@@ -5,6 +5,9 @@
 import { inBasket } from './shelf.ts';
 import type { Basket, Cents, Guard, Plan, ReceiptLine, Rule, Selector, Store, Product } from './types.ts';
 
+/** A store doesn't hold up a return over less than this. */
+const FORGIVEN: Cents = 100;
+
 interface Line {
   product: Product;
   qty: number;
@@ -48,6 +51,8 @@ export interface Account {
   spent: Cents;
   /** Reward cards given out so far. */
   thanked: number;
+  /** What refunds were too small to take back so far. A store lets a few cents go, but not again and again. */
+  forgiven: Cents;
 }
 
 export interface Outcome {
@@ -264,7 +269,7 @@ export function play(store: Store, plan: Plan, withReceipt = false): Outcome {
   const noCardThanks = hasGuard(store.guards, 'gift_cards_no_thanks');
   const account = (n: number): Account => {
     let a = accounts.get(n);
-    if (!a) accounts.set(n, a = { used: new Set(), points: 0, orders: 0, spent: 0, thanked: 0 });
+    if (!a) accounts.set(n, a = { used: new Set(), points: 0, orders: 0, spent: 0, thanked: 0, forgiven: 0 });
     return a;
   };
   /** Gift cards earned as thanks that can't be spent yet. */
@@ -406,7 +411,7 @@ export function play(store: Store, plan: Plan, withReceipt = false): Outcome {
       order.account.points -= order.earnedLeft - keep;
       order.earnedLeft = keep;
       if (order.account.points < 0) {
-        if (mustSettle) settle = Math.min(back, Math.ceil(-order.account.points * cpp));
+        if (mustSettle) settle = Math.ceil(-order.account.points * cpp);
         order.account.points = 0;
       }
     }
@@ -432,7 +437,13 @@ export function play(store: Store, plan: Plan, withReceipt = false): Outcome {
       const left = unearned - held;
       const fromBalance = Math.min(gift, left);
       gift -= fromBalance;
-      if (settles) settle = Math.min(back, settle + left - fromBalance);
+      if (settles) settle += left - fromBalance;
+    }
+    // Thanks that were already spent come out of this refund. If it is too small for that, the return has to wait for the rest.
+    if (settle > back) {
+      order.account.forgiven += settle - back;
+      if (order.account.forgiven >= FORGIVEN) return 'The points or reward cards from this order are already spent, and the refund can\'t cover them. Send more back.';
+      settle = back;
     }
 
     // Money goes back the way it came, in proportion, until each part is used up.

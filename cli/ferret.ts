@@ -2,27 +2,41 @@
  * ferret check store.ferret            exits 1 if the store leaks, so a promotion can't go live by accident
  * ferret fix store.ferret --out new    writes a copy with the checked guards added, for a person to review.
  *                                      exits 1 if a leak is still open in it
+ * ferret record ferret-approvals.json  checks every signature in a downloaded approval record. Exits 1 if a line was changed
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
+import { check, type Signed } from '../src/agents/approvals.ts';
 import { learn } from '../src/agents/memory.ts';
 import { runFerret } from '../src/agents/run.ts';
 import { formatStore, money, parseStore } from '../src/core/language.ts';
 import type { Intent, MemoryEntry, Report } from '../src/core/types.ts';
 
-const usage = `ferret check <store file> [--max-off 60] [--memory file] [--json]
-ferret fix   <store file> --out <new file> [--max-off 60] [--memory file]`;
+const usage = `ferret check <store file> [--max-off 60] [--one-each] [--memory file] [--json]
+ferret fix   <store file> --out <new file> [--max-off 60] [--one-each] [--memory file]
+ferret record <approval record>`;
+
+/** Who approved what, and whether anyone has touched the record since. */
+async function record(path: string): Promise<number> {
+  const lines = JSON.parse(readFileSync(path, 'utf8')) as Signed[];
+  if (!Array.isArray(lines)) { console.error('That file is not an approval record.'); return 2; }
+  const { ok, lines: wrong } = await check(lines);
+  lines.forEach((l, i) => console.log(`${wrong[i] ? `BAD   ${wrong[i]}` : 'sound'}  ${l?.at} ${l?.who?.name} ${l?.did}: ${l?.rules?.join('; ')}`));
+  console.log(ok ? `All ${lines.length} lines are as they were signed.` : 'This record was changed after it was signed.');
+  return ok ? 0 : 1;
+}
 
 async function main(): Promise<number> {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: { 'max-off': { type: 'string', default: '60' }, memory: { type: 'string' }, out: { type: 'string' }, json: { type: 'boolean', default: false }, help: { type: 'boolean', short: 'h', default: false } },
+    options: { 'max-off': { type: 'string', default: '60' }, 'one-each': { type: 'boolean', default: false }, memory: { type: 'string' }, out: { type: 'string' }, json: { type: 'boolean', default: false }, help: { type: 'boolean', short: 'h', default: false } },
   });
   const [command, path] = positionals;
   if (values.help) {
     console.log(usage);
     return 0;
   }
+  if (command === 'record' && path) return record(path);
   const percent = Number(values['max-off']);
   if (!path || !['check', 'fix'].includes(command ?? '') || (command === 'fix' && !values.out) || !(percent > 0 && percent <= 100)) {
     console.error(usage);
@@ -34,7 +48,7 @@ async function main(): Promise<number> {
     if (store.products.length === 0) console.error('The file has no products.');
     return 2;
   }
-  const intent: Intent = { words: '', promises: [{ type: 'earned_after_return', except: [] }, { type: 'no_free_money' }, { type: 'max_off', percent }] };
+  const intent: Intent = { words: '', promises: [{ type: 'earned_after_return', except: [] }, { type: 'no_free_money' }, { type: 'max_off', percent }, ...(values['one-each'] ? [{ type: 'one_each' as const }] : [])] };
   const memory: MemoryEntry[] = values.memory && existsSync(values.memory) ? JSON.parse(readFileSync(values.memory, 'utf8')) : [];
 
   let report: Report | null = null;

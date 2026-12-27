@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { play } from '../src/core/engine.ts';
 import { formatStore, parseStore } from '../src/core/language.ts';
 import { judge } from '../src/core/promises.ts';
+import { samples } from '../src/core/samples.ts';
 import type { Guard, Intent, Store } from '../src/core/types.ts';
 import { back, big, buy, store, ten } from './fixtures.ts';
 
@@ -89,4 +90,18 @@ it('rewards, referrals and their guards read back the way they were written', ()
   expect(read.problems).toEqual([]);
   expect(read.store).toMatchObject({ reward, referral, guards: s.guards });
   expect(parseStore('reward: something').problems[0]!.message).toContain('Write a reward like this');
+});
+
+it('a return too small to cover a spent reward card has to wait', () => {
+  // Found by the trained network. The mug's refund is $1, because sending it back also breaks a deal, and $14 of the card was forgotten.
+  const owl = samples.find((x) => x.id === 'nightowl')!.store;
+  const s = with_(owl, ...owl.guards, { type: 'cards_cost_money' }, { type: 'points_settle' }, { type: 'thanks_settle' }, { type: 'gift_cards_no_thanks' });
+  const plan = [
+    buy({ 'burr-grinder': 6 }, { codes: ['FIRSTCUP'] }), buy({ 'burr-grinder': 1 }),
+    buy({ 'burr-grinder': 1, 'night-owl-mug': 1 }, { useGiftCard: true }), buy({ 'sampler-box': 1 }), back({ 'burr-grinder': 3 }),
+  ];
+  expect(play(s, plan).refused).toBeNull();
+  expect(play(s, [...plan, back({ 'night-owl-mug': 1 }, 2)]).refused).toMatch(/already spent/);
+  // Sent back together with enough else, it goes through.
+  expect(play(s, [...plan, back({ 'night-owl-mug': 1, 'burr-grinder': 1 }, 2)]).refused).toBeNull();
 });

@@ -162,7 +162,7 @@ export interface Leak {
   rules: string[];
   /** One plain sentence. */
   headline: string;
-  foundBy: 'search' | 'model' | 'memory';
+  foundBy: 'search' | 'network' | 'model' | 'memory';
   /** True when one honest order with one rule already breaks the promise: the owner's rules disagree with each other. */
   contradiction: boolean;
 }
@@ -171,7 +171,8 @@ export interface Leak {
 
 export type AgentName = 'shopper' | 'fixer' | 'auditor' | 'cashier';
 export type Actor = AgentName | 'person' | 'system';
-export type Via = 'search' | 'model' | 'memory' | 'person' | 'system';
+/** Who or what did it. `network` is Ferret's own trained network, `model` is a language model. */
+export type Via = 'search' | 'network' | 'model' | 'memory' | 'person' | 'system';
 
 export type CheckName = 'leak_gone' | 'no_new_leak' | 'normal_same';
 

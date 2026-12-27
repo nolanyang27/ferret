@@ -101,7 +101,7 @@ export const AGENT_NAME: Record<Actor, string> = {
 };
 
 export const VIA_TEXT: Record<Via, string> = {
-  search: 'plain code', model: 'AI model', memory: 'memory', person: 'a person', system: 'the system',
+  search: 'plain code', network: 'Ferret’s network', model: 'AI model', memory: 'memory', person: 'a person', system: 'the system',
 };
 
 /** One stretch of work by one agent, and what it handed on. */
