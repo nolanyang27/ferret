@@ -1,6 +1,7 @@
 /**
  * ferret check store.ferret            exits 1 if the store leaks, so a promotion can't go live by accident
- * ferret fix store.ferret --out new    writes a copy with the checked guards added, for a person to review
+ * ferret fix store.ferret --out new    writes a copy with the checked guards added, for a person to review.
+ *                                      exits 1 if a leak is still open in it
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
@@ -47,6 +48,7 @@ async function main(): Promise<number> {
     writeFileSync(values.out!, formatStore(report.storeAfter), { flag: 'wx' });
     console.log(`\nWrote ${values.out}. Nothing in ${path} changed. Read the new guard lines before you use it.`);
   }
+  if (command === 'fix' && report.status === 'fixed') return 0;
   return report.leaks.length ? 1 : 0;
 }
 

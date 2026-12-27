@@ -1,0 +1,9 @@
+store "Trailhead Outfitters"
+product "Trail Boots" $120 shoes
+product "Wool Socks" $18 basics
+product "Rain Jacket" $95 clothing
+product "Field Cap" $28 clothing
+product "Camp Mug" $16 gear
+sale "Boots bring socks": buy 1 Trail Boots, get 1 Wool Socks free
+sale "Big basket": spend $100, get $20 off
+code WELCOME15: 15% off everything, once per shopper

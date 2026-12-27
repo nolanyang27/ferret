@@ -27,6 +27,8 @@ describe('command line', () => {
     const path = file(leaky);
     const out = path.replace('shop', 'fixed');
     const r = await run('fix', path, '--out', out);
+    // The new file is safe, so npm and scripts should see a success.
+    expect(r.code).toBe(0);
     expect(r.out).toMatch(/Nothing in .* changed/);
     expect(readFileSync(path, 'utf8')).toBe(leaky);
     expect(readFileSync(out, 'utf8')).toMatch(/guard: on return, take back "Pair"/);

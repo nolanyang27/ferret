@@ -1,0 +1,8 @@
+store "Plainfield Goods"
+product "Work Boots" $135 shoes
+product "Thermal Socks" $14 basics
+product "Barn Jacket" $110 clothing
+product "Knit Hat" $24 clothing
+shipping: $5
+sale "Jacket week": 20% off Barn Jacket
+code HELLO10: 10% off everything, once per shopper
