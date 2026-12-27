@@ -43,6 +43,11 @@ export function formatGuard(g: Guard, store: Store): string {
     case 'gift_cards_final': return "gift cards can't be returned";
     case 'gift_cards_no_points': return 'gift cards earn no points';
     case 'points_settle': return 'points already spent come out of the refund';
+    case 'cards_cost_money': return "gift cards can't be bought with points or other gift cards";
+    case 'thanks_settle': return 'reward cards go back when the spending behind them does';
+    case 'thanks_wait': return "reward cards can't be spent until the return window closes";
+    case 'gift_cards_no_thanks': return 'gift cards earn no reward cards';
+    case 'one_card_one_shopper': return 'accounts that pay with the same card count as one shopper';
   }
 }
 
@@ -52,6 +57,8 @@ export function formatStore(s: Store): string {
     ...s.products.map((p) => `product "${p.name}" ${short(p.price)} ${p.giftCard ? 'gift card' : p.category}`),
     ...(s.shipping ? [`shipping: ${short(s.shipping)}`] : []),
     ...(s.points ? [`points: earn ${s.points.perDollar} per $1, worth ${s.points.centsPerPoint} cents each, ${s.points.takenBackOnReturn ? 'taken back' : 'kept'} on return`] : []),
+    ...(s.reward ? [`reward "${s.reward.name}": every ${short(s.reward.every)} spent, get a ${short(s.reward.card)} gift card, ${s.reward.takenBackOnReturn ? 'taken back' : 'kept'} on return`] : []),
+    ...(s.referral ? [`referral: a new shopper spends ${short(s.referral.min)}, whoever invited them gets a ${short(s.referral.card)} gift card, ${s.referral.takenBackOnReturn ? 'taken back' : 'kept'} on return`] : []),
     ...s.rules.map((r) => formatRule(r, s)),
     ...s.guards.map((g) => `guard: ${formatGuard(g, s)}`),
   ].join('\n') + '\n';
@@ -143,6 +150,11 @@ function readGuard(text: string, store: Store): Guard {
   if (/^gift cards can't be returned$/i.test(text)) return { type: 'gift_cards_final' };
   if (/^gift cards earn no points$/i.test(text)) return { type: 'gift_cards_no_points' };
   if (/^points already spent come out of the refund$/i.test(text)) return { type: 'points_settle' };
+  if (/^gift cards can't be bought with points or other gift cards$/i.test(text)) return { type: 'cards_cost_money' };
+  if (/^reward cards go back when the spending behind them does$/i.test(text)) return { type: 'thanks_settle' };
+  if (/^reward cards can't be spent until the return window closes$/i.test(text)) return { type: 'thanks_wait' };
+  if (/^gift cards earn no reward cards$/i.test(text)) return { type: 'gift_cards_no_thanks' };
+  if (/^accounts that pay with the same card count as one shopper$/i.test(text)) return { type: 'one_card_one_shopper' };
   return fail("I don't know that guard.");
 }
 
@@ -195,11 +207,18 @@ export function parseStore(text: string): { store: Store; problems: Problem[] } 
     } else if ((m = /^shipping\s*:\s*(.+)$/i.exec(line))) store.shipping = readMoney(m[1]!);
     else if ((m = /^points\s*:\s*earn ([\d.]+) per \$1, worth ([\d.]+) cents? each, (taken back|kept) on return$/i.exec(line))) {
       store.points = { perDollar: Number(m[1]), centsPerPoint: Number(m[2]), takenBackOnReturn: m[3]!.toLowerCase() === 'taken back' };
+    } else if ((m = /^reward\s+"([^"]{1,60})"\s*:\s*every (\$?[\d.,]+) spent, get an? (\$?[\d.]+) gift card, (taken back|kept) on return$/i.exec(line))) {
+      if (store.reward) fail('One reward program is enough. Change the one above.');
+      store.reward = { name: m[1]!, every: readMoney(m[2]!), card: readMoney(m[3]!), takenBackOnReturn: m[4]!.toLowerCase() === 'taken back' };
+    } else if ((m = /^referral\s*:\s*a new shopper spends (\$?[\d.,]+), whoever invited them gets an? (\$?[\d.]+) gift card, (taken back|kept) on return$/i.exec(line))) {
+      store.referral = { min: readMoney(m[1]!), card: readMoney(m[2]!), takenBackOnReturn: m[3]!.toLowerCase() === 'taken back' };
     } else if ((m = /^guard\s*:\s*(.+)$/i.exec(line))) store.guards.push(readGuard(m[1]!, store));
     else if (/^store\b/i.test(line)) fail('Write the name like this:  store "Your store"');
     else if (/^product\b/i.test(line)) fail('Write a product like this:  product "Trail Boots" $120 shoes');
     else if (/^shipping\b/i.test(line)) fail('Write shipping like this:  shipping: $5');
     else if (/^points\b/i.test(line)) fail('Write points like this:  points: earn 1 per $1, worth 2 cents each, taken back on return');
+    else if (/^reward\b/i.test(line)) fail('Write a reward like this:  reward "Regulars": every $100 spent, get a $10 gift card, kept on return');
+    else if (/^referral\b/i.test(line)) fail('Write it like this:  referral: a new shopper spends $50, whoever invited them gets a $15 gift card, kept on return');
     else store.rules.push(readRule(line, store, taken));
   });
   return { store, problems };

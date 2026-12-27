@@ -60,12 +60,22 @@ function honestNet(store: Store, clean: Plan): Cents {
 }
 
 /** The same plan with no gift cards in any basket. They hold their value, so this should change nothing. */
-function withoutCards(store: Store, plan: Plan): Plan {
+export function withoutCards(store: Store, plan: Plan): Plan {
   const card = new Set(giftCards(store).map((p) => p.id));
   return plan
     .map((s) => ({ ...s, items: Object.fromEntries(Object.entries(s.items).filter(([id]) => !card.has(id))) }))
     .filter((s) => Object.keys(s.items).length > 0);
 }
+
+/** The same shopping done by one person with one account, as an honest shopper would. */
+function withOneAccount(plan: Plan): Plan {
+  return plan.map((s) => {
+    if (s.do !== 'buy' || s.friend) return s;
+    const { as: _as, invitedBy: _by, ...rest } = s;
+    return rest;
+  });
+}
+const twoAccounts = (plan: Plan) => plan.some((s) => s.do === 'buy' && !s.friend && (s.as ?? 0) > 0);
 
 /** `smallest` is the least worth calling a leak. The Cashier passes 1 cent, to be strict about who counts as normal. */
 export function judge(store: Store, intent: Intent, plan: Plan, smallest = SMALLEST_LEAK): Finding | null {
@@ -79,7 +89,10 @@ export function judge(store: Store, intent: Intent, plan: Plan, smallest = SMALL
 
   const returned = plan.some((s) => s.do === 'return');
   const clean = returned ? withoutReturned(plan) : plan;
-  const cleanNet = returned ? play(store, clean).net : outcome.net;
+  const cleaned = returned ? play(store, clean) : outcome;
+  const cleanNet = cleaned.net;
+  // A reward for money the store really kept is earned, even when buying only this would have cost a little less and just missed it.
+  const earned = Math.max(0, outcome.thanks - cleaned.thanks);
 
   // Deals the owner lets shoppers keep after a return count as if they had been paid for.
   const kept = returned ? intent.promises.flatMap((p) => (p.type === 'earned_after_return' ? p.except : [])) : [];
@@ -88,7 +101,7 @@ export function judge(store: Store, intent: Intent, plan: Plan, smallest = SMALL
   for (const p of intent.promises) {
     if (p.type === 'earned_after_return') {
       if (!returned) continue;
-      const net = Math.max(outcome.net, excused?.net ?? -Infinity);
+      const net = Math.max(outcome.net, excused?.net ?? -Infinity) + earned;
       // The honest price is slow to work out and can only be lower, so it waits until there is something to doubt.
       if (cleanNet - net >= smallest) consider(p.type, net, honestNet(store, clean));
     } else if (p.type === 'no_free_money') {
@@ -96,6 +109,10 @@ export function judge(store: Store, intent: Intent, plan: Plan, smallest = SMALL
       if (giftCards(store).some((x) => clean.some((s) => (s.items[x.id] ?? 0) > 0))) {
         consider(p.type, cleanNet, play(store, withoutCards(store, clean)).net);
       }
+    } else if (p.type === 'one_each') {
+      if (!twoAccounts(clean)) continue;
+      const alone = withOneAccount(clean);
+      if (play(store, alone).net - cleanNet >= smallest) consider(p.type, cleanNet, honestNet(store, alone));
     } else {
       const least = (list: Cents) => Math.ceil((list * (100 - p.percent)) / 100);
       for (const [i, o] of outcome.orders.entries()) {

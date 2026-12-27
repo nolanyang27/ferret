@@ -7,15 +7,17 @@ import { play } from '../core/engine.ts';
 import { formatGuard, formatRule, money, parseGuards } from '../core/language.ts';
 import { describeLeak, perUnit } from '../core/leak.ts';
 import { judge } from '../core/promises.ts';
+import { hasLongGame, plainLook } from '../core/heist.ts';
 import { mutate, random } from '../core/search.ts';
-import type { Actor, CheckResult, EventBody, Fix, Guard, Intent, Leak, MemoryEntry, Plan, Report, RunEvent, Store, Via } from '../core/types.ts';
+import type { Actor, AgentName, CheckResult, EventBody, Fix, Guard, Heist, Intent, Leak, MemoryEntry, Plan, Report, RunEvent, Store, Via } from '../core/types.ts';
 import { patchHash } from './approve.ts';
 import { compareNormal, normalPlans, ordinaryReturns, type NormalPlans } from './cashier.ts';
-import { candidateFixes, everySafeguard, just } from './fixer.ts';
+import { candidateFixes, just } from './fixer.ts';
 import { converse, Guarded, type Model } from './model.ts';
 import { readPlan, TRY_PLAN } from './plans.ts';
 import { auditorSystem, fixerSystem, fixTask, huntTask, PROPOSE_RULE, shopperSystem } from './prompts.ts';
-import { breathe, Stopped, Toolbelt, type Emit } from './tools.ts';
+import { choicesFor, type Answer } from './smallest.ts';
+import { breathe, issue, Ledger, Stopped, Toolbelt, type Emit } from './tools.ts';
 
 export interface RunOptions {
   store: Store;
@@ -31,6 +33,9 @@ export interface RunOptions {
   maxRounds?: number;
   now?: () => number;
 }
+
+/** What the shopper in the long game has to spend, and how far it goes. */
+export const LONG_GAME = { wallet: 50_000, steps: 8, tries: 20_000 };
 
 /** Turns the Shopper and the Auditor each get with the model, for every hunt. */
 const HUNT_TURNS = 4;
@@ -89,8 +94,10 @@ class Run {
     return (body: EventBody) => this.send({ seq: this.seq++, t: Math.round(this.clock() - this.began), agent, via, round: this.round, ...body });
   }
 
-  private belt(role: 'shopper' | 'fixer' | 'auditor' | 'cashier', store: Store, via: Via = 'search') {
-    return new Toolbelt(role, store, this.o.intent, this.as(role, via), this.o.signal);
+  private readonly ledger = new Ledger();
+  private readonly passes = { shopper: issue('shopper'), fixer: issue('fixer'), auditor: issue('auditor'), cashier: issue('cashier') };
+  private belt(role: AgentName, store: Store, via: Via = 'search', intent = this.o.intent) {
+    return new Toolbelt(this.passes[role], store, intent, this.as(role, via), this.o.signal, this.ledger);
   }
 
   async go() {
@@ -117,7 +124,7 @@ class Run {
     const remembered = this.replayMemory();
 
     const old = new Set(remembered.map((plan) => ({ plan, f: judge(store, intent, plan) })).flatMap(({ plan, f }) => (f ? [describeLeak(store, intent, plan, f, 'memory').id] : [])));
-    let open = (await this.huntAs('shopper', store, remembered, 20000)).map((l) => (old.has(l.id) ? { ...l, foundBy: 'memory' as const } : l));
+    let open = (await this.huntAs('shopper', store, remembered, 20000, true)).map((l) => (old.has(l.id) ? { ...l, foundBy: 'memory' as const } : l));
     this.remember(open);
     this.first = open[0];
     for (const leak of open) this.as('shopper', viaOf(leak))({ type: 'leak.found', leak });
@@ -137,24 +144,8 @@ class Run {
       if (seen.size >= 2) setAside.add(l.id);
     };
     let progressed = false;
-    let swept = false;
-    let rounds = this.o.maxRounds ?? 20;
-    /** One rule at a time has run out. Before handing it to the owner, see if every safeguard together is safe. */
-    const lastResort = async () => {
-      const left = this.stillOpen([]).filter((l) => !this.owners.some((o) => leansOn(l, o)));
-      if (swept || !left[0]) return false;
-      swept = true;
-      const together = await this.sweep(left[0]);
-      if (!together) return false;
-      this.current = together.store;
-      rounds = this.round + 8;
-      progressed = true;
-      failures.clear();
-      for (const l of left) setAside.delete(l.id);
-      open = this.stillOpen(together.next);
-      return true;
-    };
-    while (this.round < rounds || await lastResort()) {
+    const rounds = this.o.maxRounds ?? 20;
+    while (this.round < rounds) {
       const own = open.find((l) => l.contradiction && !setAside.has(l.id));
       if (own) {
         // Any trick that leans on the same rule waits for the same decision.
@@ -187,41 +178,95 @@ class Run {
         open = retry;
         continue;
       }
-      this.round++;
-      const found = await this.huntAs('auditor', this.current, this.known.map((l) => l.plan), 40000);
-      // Everything it finds counts against calling the store fixed, even a kind that was already given up on.
-      this.remember(found);
-      const late = found.filter((l) => !waiting(l));
-      if (late.length === 0) {
-        if (await lastResort()) continue;
-        break;
-      }
-      for (const l of late) this.as('auditor', viaOf(l))({ type: 'leak.found', leak: l });
-      open = late;
+      break;
     }
-    await this.dropSpareGuards();
-    const left = this.stillOpen([]);
-    if (left[0]) {
-      const same = stuck.find((c) => left.some((l) => l.id === c.leak.id));
-      choice ??= same ?? this.stuckOn(left[0]);
+    const left = await this.settle(rounds + 10);
+    if (left) {
+      const same = stuck.find((c) => c.leak.id === left.id);
+      choice ??= same ?? this.stuckOn(left);
     }
     return choice ? { status: 'needs_choice', choice } : { status: 'fixed' };
   }
 
-  /** Starts again from the store as it came, because a rule written for one trick can be what opens another. */
-  private async sweep(leak: Leak): Promise<Verdict | null> {
+  /** A trick that only works because of a rule the owner has to decide on. */
+  private ownersOwn = (l: Leak) => l.contradiction || this.owners.some((o) => leansOn(l, o));
+
+  /** The last word on the smallest set, and which safeguards it was picked from. */
+  private answer: Answer | null = null;
+
+  /**
+   * Rules written one trick at a time can be more than the store needs, or leave something open that only shows when they are put
+   * together. So the Fixer starts over from the store as it came and looks for the fewest rules that stop every trick found so far.
+   * The Auditor attacks the result, and whatever it finds joins the list, until it finds nothing. Returns what no set of rules could stop.
+   */
+  private async settle(rounds: number): Promise<Leak | null> {
     const { store, intent } = this.o;
-    const has = store.guards.map((g) => JSON.stringify(g));
+    /** Tricks that no fair set of rules stops. The owner hears about the worst one. */
+    const beyond: Leak[] = [];
+    const open = () => this.known.filter((l) => !beyond.includes(l) && !this.ownersOwn(l) && judge(store, intent, l.plan) !== null && !this.sharedWithOwner(l));
+    for (;;) {
+      const tricks = open();
+      let answer = await this.fewest(tricks.map((l) => l.plan));
+      if (!answer.guards) {
+        // Leave out the tricks that can't be stopped fairly even alone, and solve the rest.
+        const hopeless: Leak[] = [];
+        for (const l of tricks) if (!(await this.fewest([l.plan])).guards) hopeless.push(l);
+        // Each can be stopped, but not all together: the smallest one is what the owner has to weigh.
+        beyond.push(...(hopeless.length ? hopeless : tricks.slice(-1)));
+        if (tricks.length === 0) break;
+        continue;
+      }
+      const now = this.current.guards.slice(store.guards.length);
+      if (!sameSet(now, answer.guards)) {
+        this.round++;
+        const worst = [...tricks].sort((a, b) => b.amount - a.amount)[0];
+        if (!worst) this.current = store;
+        else {
+          this.as('shopper', 'system')({ type: 'agent.handoff', to: 'fixer', text: `${worst.headline}. Loses ${money(worst.amount)}.`, leak: worst });
+          const count = answer.guards.length;
+          const why = `${count === 1 ? 'This one rule stops' : `These ${count} rules together stop`} every trick found so far. ${answer.smaller > 1 ? `None of the ${answer.smaller.toLocaleString('en-US')} smaller sets does.` : ''}`.trim();
+          const v = await this.tryFix(worst, answer.guards, why, 'search', store);
+          // What gave it away is remembered, so the next answer has to stop that too.
+          if (!v.passed) { if (this.round >= rounds) return worst; continue; }
+          this.current = v.store;
+        }
+      }
+      this.answer = answer;
+      this.round++;
+      const before = this.known.length;
+      const found = (await this.huntAs('auditor', this.current, this.known.map((l) => l.plan), 40000)).filter((l) => !this.ownersOwn(l));
+      this.remember(found);
+      const fresh = this.known.slice(before).filter((l) => !this.sharedWithOwner(l));
+      if (fresh.length === 0) break;
+      for (const l of fresh) this.as('auditor', viaOf(l))({ type: 'leak.found', leak: l });
+      if (this.round >= rounds) return fresh[0]!;
+    }
+    return beyond.filter((l) => judge(this.current, intent, l.plan)).sort((a, b) => b.amount - a.amount)[0] ?? null;
+  }
+
+  /** The same order with no trick in it is already the owner's question. */
+  private sharedWithOwner(l: Leak): boolean {
+    if (this.owners.length === 0 || l.promise !== 'max_off') return false;
+    return this.owners.some((o) => l.rules.some((r) => o.rules.includes(r)));
+  }
+
+  private async fewest(tricks: Plan[]): Promise<Answer> {
+    const { store, intent } = this.o;
+    const { gentle, firm } = choicesFor(store, intent, tricks);
     // What would settle the owner's own question stays out.
-    const guards = everySafeguard(store, intent).filter((g) => !has.includes(JSON.stringify(g)) && !this.forOwner([g], store));
-    if (guards.length === 0) return null;
-    this.as('shopper', 'system')({ type: 'agent.handoff', to: 'fixer', text: `${leak.headline}. Loses ${money(leak.amount)}.`, leak });
-    const v = await this.tryFix(leak, guards, 'One rule at a time wasn’t enough. This starts over with every safeguard together, and drops the ones it can do without at the end.', 'search', store);
-    return v.passed ? v : null;
+    const allowed = (gs: Guard[]) => gs.filter((g) => !this.forOwner([g], store));
+    const first = allowed(gentle);
+    const more = allowed(firm);
+    let answer!: Answer;
+    for (const choices of more.length ? [first, [...first, ...more]] : [first]) {
+      answer = await this.belt('fixer', store).smallest({ store, intent, tricks, normal: this.normal.plans, choices });
+      if (answer.guards) break;
+    }
+    return answer;
   }
 
   private replayMemory(): Plan[] {
-    const mine = (this.o.memory ?? []).filter((m) => m.storeId === this.o.store.id);
+    const mine = this.belt('shopper', this.o.store, 'memory').readMemory(this.o.memory ?? []);
     if (mine.length === 0) return [];
     const work = mine.filter((m) => judge(this.o.store, this.o.intent, m.plan));
     this.as('shopper', 'memory')({ type: 'memory.replayed', total: mine.length, stillWork: work.length });
@@ -258,28 +303,29 @@ class Run {
   }
 
   /** Search first, then let the model look for what search missed, then search around its ideas. */
-  private async huntAs(role: 'shopper' | 'auditor', store: Store, seeds: Plan[], budget: number, quiet = false): Promise<Leak[]> {
+  private async huntAs(role: 'shopper' | 'auditor', store: Store, seeds: Plan[], budget: number, opening = false): Promise<Leak[]> {
     const say = this.as(role, 'search');
-    if (!quiet) say({ type: 'agent.started', text: role === 'shopper' ? 'Looking for an order that walks out with the money.' : 'Attacking the repaired store again.' });
+    say({ type: 'agent.started', text: role === 'shopper' ? 'Looking for an order that walks out with the money.' : 'Attacking the repaired store again.' });
     const belt = this.belt(role, store);
-    const first = await belt.search(
-      { budget: Math.round(budget * this.effort), seed: this.seed + this.round * 101 + (role === 'auditor' ? 7 : 0), seeds, mutate: role === 'auditor' ? 0.35 : 0.1 },
-      quiet ? undefined : (p) => say({ type: 'search.progress', ...p }),
-    );
+    const progress = (p: { tried: number; leaking: number; worst: number }) => say({ type: 'search.progress', ...p });
+    const first = opening
+      ? await belt.firstSearch({ seed: this.seed, effort: this.effort, seeds }, progress)
+      : await belt.search({ budget: Math.round(budget * this.effort), seed: this.seed + this.round * 101 + 7, seeds, mutate: 0.35 }, progress);
     this.tried += first.tried;
-    if (!quiet) say({ type: 'search.progress', tried: first.tried, leaking: first.leaking, worst: first.worst });
+    say({ type: 'search.progress', tried: first.tried, leaking: first.leaking, worst: first.worst });
     // A plan is filed under the promise it breaks most, which can hide a second broken promise. Look for each of those by itself.
     if (first.leaks.length) for (const p of this.o.intent.promises) {
       if (first.leaks.some((l) => l.promise === p.type)) continue;
-      const alone = await new Toolbelt(role, store, { words: '', promises: [p] }, this.as(role, 'search'), this.o.signal)
+      const alone = await this.belt(role, store, 'search', { words: '', promises: [p] })
         .search({ budget: Math.round((budget / 4 + 5000) * this.effort), seed: this.seed + this.round * 101 + 29, seeds: first.leaks.map((l) => l.plan), mutate: 0.3 });
       this.tried += alone.tried;
       // The very same order told a second way is not a second leak.
       const told = new Set(first.leaks.map((l) => JSON.stringify(l.plan)));
       first.leaks.push(...alone.leaks.filter((l) => !told.has(JSON.stringify(l.plan))));
     }
+    for (const l of await this.longGame(role, store)) if (!first.leaks.some((x) => x.id === l.id)) first.leaks.push(l);
     first.leaks.sort((a, b) => b.amount - a.amount);
-    if (!this.model?.usable || quiet) return first.leaks;
+    if (!this.model?.usable) return first.leaks;
 
     const ideas = await this.askForPlans(role, store, first.leaks);
     if (ideas.length === 0) return first.leaks;
@@ -294,6 +340,22 @@ class Run {
     }
     for (const l of second.leaks) if (!leaks.has(l.id)) leaks.set(l.id, l);
     return [...leaks.values()].sort((a, b) => b.amount - a.amount);
+  }
+
+  private before: Heist | null = null;
+  private afterwards: Heist | null = null;
+
+  /** Many steps, one wallet. Finds the thefts that need several orders, and shows how bad the worst one gets. */
+  private async longGame(role: 'shopper' | 'auditor', store: Store): Promise<Leak[]> {
+    if (!hasLongGame(store)) return [];
+    const { intent } = this.o;
+    const { wallet, steps } = LONG_GAME;
+    const { best, tried } = await this.belt(role, store).longGame({ wallet, steps, tries: Math.round(LONG_GAME.tries * this.effort), look: plainLook(store) }, this.seed + this.round * 13);
+    this.tried += tried;
+    const heist: Heist | null = best && { wallet, steps, tried, loss: best.loss, plan: best.plan, receipt: play(store, best.plan, true).receipt, by: 'plain' };
+    if (role === 'shopper') this.before = heist; else this.afterwards = heist;
+    const f = best && judge(store, intent, best.plan);
+    return f ? [describeLeak(store, intent, best.plan, f, 'search')] : [];
   }
 
   private async askForPlans(role: 'shopper' | 'auditor', store: Store, leaks: Leak[]): Promise<Plan[]> {
@@ -375,7 +437,7 @@ class Run {
     if (gone.leak) this.remember([gone.leak]);
     if (!report('auditor', gone)) return reject(gone.detail);
 
-    const same = this.belt('cashier', copy).ringUp(() => compareNormal(original, copy, this.normal.plans));
+    const same = this.belt('cashier', copy).ringUp(this.normal.plans.length, () => compareNormal(original, copy, this.normal.plans));
     const moved = this.normal.overLimit.length ? compareNormal(original, copy, this.normal.overLimit).more : 0;
     const samePass = same.more === 0;
     const n = (x: number) => x.toLocaleString('en-US');
@@ -388,9 +450,10 @@ class Run {
     const again = await this.belt('auditor', copy).search({ budget: Math.round(8000 * this.effort), seed: this.seed + this.fixes.length * 17, seeds: this.known.map((l) => l.plan), mutate: 0.4 });
     this.tried += again.tried;
     // New means new: not a leak we already know about turning up in another basket.
-    const open = this.stillOpen([]);
-    const opened = again.leaks.find((l) => l.amount > (judge(this.current, intent, l.plan)?.amount ?? 0) && !open.some((k) => k.id === l.id && k.amount >= l.amount));
+    const open = this.stillOpen([], base);
+    const opened = again.leaks.find((l) => l.amount > (judge(base, intent, l.plan)?.amount ?? 0) && !open.some((k) => k.id === l.id && k.amount >= l.amount));
     const detail = opened ? `This opens a new leak: ${opened.headline}.` : `${again.tried.toLocaleString('en-US')} new attacks opened nothing new.`;
+    if (opened) this.remember([opened]);
     if (!report('auditor', { check: 'no_new_leak', pass: !opened, detail, tried: again.tried, ...(opened ? { leak: opened } : {}) })) return reject(detail);
 
     fix.status = 'passed';
@@ -466,18 +529,19 @@ class Run {
     return this.fixes.filter((f) => f.forLeak === leak.id && Number.isFinite(cost(f))).sort((a, b) => cost(a) - cost(b))[0];
   }
 
-  /** A later rule can make an earlier one pointless. Drop a guard only if a fresh hunt without it finds nothing more. */
-  private async dropSpareGuards() {
+  /** What each new rule is for: the worst trick that comes back without it. */
+  private proof(): Report['proof'] {
     const { store, intent } = this.o;
-    const leaking = (s: Store) => this.known.filter((l) => judge(s, intent, l.plan)).length;
-    for (const g of this.current.guards.slice(store.guards.length)) {
-      const without = { ...this.current, guards: this.current.guards.filter((x) => x !== g) };
-      if (leaking(without) > leaking(this.current)) continue;
-      const found = await this.belt('auditor', without).search({ budget: Math.round(12000 * this.effort), seed: this.seed + 977, seeds: this.known.map((l) => l.plan), mutate: 0.4 });
-      this.tried += found.tried;
-      if (found.leaks.every((l) => (judge(this.current, intent, l.plan)?.amount ?? 0) >= l.amount)) this.current = without;
-      else this.remember(found.leaks);
-    }
+    const guards = this.current.guards.slice(store.guards.length);
+    if (!this.answer || guards.length === 0) return undefined;
+    return {
+      tricks: this.known.length, orders: this.normal.plans.length, choices: this.answer.choices, smaller: this.answer.smaller, complete: this.answer.complete,
+      needs: guards.flatMap((g) => {
+        const without = { ...this.current, guards: this.current.guards.filter((x) => x !== g) };
+        const back = this.known.flatMap((l) => { const f = judge(without, intent, l.plan); return f && !judge(this.current, intent, l.plan) ? [{ l, f }] : []; }).sort((a, b) => b.f.amount - a.f.amount)[0];
+        return back ? [{ rule: formatGuard(g, store), trick: describeLeak(without, intent, back.l.plan, back.f, 'search').headline, loses: back.f.amount }] : [];
+      }),
+    };
   }
 
   private async finish({ status, choice }: { status: Report['status']; choice?: Report['choice'] }) {
@@ -500,9 +564,12 @@ class Run {
       worstBefore: worst?.amount ?? 0,
       worstAfter: stopped ? worst?.amount ?? 0 : this.stillOpen([])[0]?.amount ?? 0,
       plansTried: this.tried,
+      log: await this.ledger.close(),
       normal,
       ...(again ? { replay: { receipt: again.receipt, kept: again.kept, netPaid: again.net, refused: again.refused } } : {}),
       ...(guards.length ? { returns: ordinaryReturns(store, after, this.seed + 3) } : {}),
+      ...(this.before && !stopped ? { heist: { before: this.before, after: this.afterwards } } : {}),
+      ...(stopped || !this.proof() ? {} : { proof: this.proof()! }),
       ...(choice ? { choice: { ...choice, options: await this.optionsFor(choice) } } : {}),
       model: { used: (this.model?.calls ?? 0) > 0, name: this.o.model?.name ?? null, calls: this.model?.calls ?? 0, note: this.o.model ? '' : NO_MODEL },
       ms: Math.round(this.clock() - this.began),
@@ -515,3 +582,4 @@ class Run {
 const leansOn = (l: Leak, own: Leak) => l.promise === own.promise && own.rules.every((r) => l.rules.includes(r));
 const viaOf = (l: Leak): Via => l.foundBy;
 export const ruleText = (store: Store) => store.rules.map((r) => formatRule(r, store));
+const sameSet = (a: Guard[], b: Guard[]) => a.length === b.length && new Set([...a, ...b].map((g) => JSON.stringify(g))).size === a.length;

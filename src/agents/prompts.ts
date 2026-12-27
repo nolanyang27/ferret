@@ -6,6 +6,7 @@ import type { ToolSpec } from './model.ts';
 export const promiseText = (p: Promise_): string =>
   p.type === 'earned_after_return' ? 'A discount must still be earned after a return.'
   : p.type === 'no_free_money' ? 'Nobody leaves with more money than they came with.'
+  : p.type === 'one_each' ? 'One person gets each welcome offer once, however many accounts they open.'
   : `Nobody gets more than ${p.percent}% off what they keep.`;
 
 const shop = (store: Store, intent: Intent) =>

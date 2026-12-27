@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { compareNormal, normalPlans, ordinaryReturns } from '../src/agents/cashier.ts';
 import { candidateFixes, everySafeguard } from '../src/agents/fixer.ts';
 import { runFerret, type RunOptions } from '../src/agents/run.ts';
-import { AGENT_TOOLS, Toolbelt } from '../src/agents/tools.ts';
+import { AGENT_TOOLS, issue, Toolbelt } from '../src/agents/tools.ts';
 import { approve, patchHash } from '../src/agents/approve.ts';
 import { makeStore } from '../bench/stores.ts';
 import { parseRules, parseStore } from '../src/core/language.ts';
@@ -62,7 +62,7 @@ describe('tools', () => {
   test('no agent may install, and only the Fixer may propose', () => {
     for (const role of ['shopper', 'fixer', 'auditor', 'cashier'] as const) expect(AGENT_TOOLS[role]).not.toContain('install');
     const log: string[] = [];
-    const belt = new Toolbelt('shopper', store(), wants, (e) => log.push(e.type));
+    const belt = new Toolbelt(issue('shopper'), store(), wants, (e) => log.push(e.type));
     expect(belt.may('install')).toBe(false);
     expect(belt.may('propose_rule')).toBe(false);
     expect(log).toEqual(['tool.denied', 'tool.denied']);

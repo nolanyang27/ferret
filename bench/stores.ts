@@ -6,7 +6,7 @@ import { parseStore } from '../src/core/language.ts';
 import { random } from '../src/core/search.ts';
 import type { Intent, Store } from '../src/core/types.ts';
 
-const SHELVES: Record<string, [string, number, string][]> = {
+export const SHELVES: Record<string, [string, number, string][]> = {
   Coffee: [['Espresso Beans', 18, 'beans'], ['House Blend', 14, 'beans'], ['Pour Over Kit', 42, 'brewing'], ['Burr Grinder', 129, 'brewing'], ['Paper Filters', 7, 'brewing'], ['Travel Cup', 24, 'cups'], ['Latte Bowl', 16, 'cups'], ['Kettle', 89, 'brewing']],
   Books: [['Atlas', 48, 'reference'], ['Field Guide', 22, 'reference'], ['Poems', 15, 'fiction'], ['Novel', 19, 'fiction'], ['Box Set', 95, 'fiction'], ['Reading Lamp', 58, 'gifts'], ['Bookmark', 4, 'gifts'], ['Tote', 20, 'gifts']],
   Garden: [['Trowel', 12, 'tools'], ['Pruning Shears', 34, 'tools'], ['Hose', 55, 'tools'], ['Raised Bed', 140, 'planters'], ['Clay Pot', 9, 'planters'], ['Seed Mix', 6, 'seeds'], ['Tomato Starts', 11, 'seeds'], ['Gloves', 17, 'tools']],

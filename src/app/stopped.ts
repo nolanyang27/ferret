@@ -12,7 +12,7 @@ export function stopped(events: RunEvent[], store: Store, intent: Intent): RunEv
     type: 'run.finished' as const, agent: 'person' as const, via: 'person' as const, round: 0, t: progress?.t ?? 0, seq: 0,
     report: {
       status: 'stopped' as const, storeBefore: store, storeAfter: store, intent, leaks: [], fixes: [], patch: null,
-      worstBefore: 0, worstAfter: 0, plansTried: tried,
+      worstBefore: 0, worstAfter: 0, plansTried: tried, log: [],
       normal: { orders: 0, same: 0, more: 0, less: 0, overLimit: 0, changed: [], sample: [] },
       model: { used: false, name: started?.type === 'run.started' ? started.model : null, calls: 0, note: started?.type === 'run.started' ? started.note : '' },
       ms: progress?.t ?? 0,

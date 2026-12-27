@@ -21,10 +21,13 @@ export interface Priced {
   freeShippingBy: string | null;
 }
 
-interface Order {
+export interface Order {
   priced: Priced;
   codes: string[];
   usedBefore: Set<string>;
+  account: Account;
+  /** Set when this order earned someone a card for inviting. */
+  invited: boolean;
   kept: number[];
   /** Money from this order the store is still holding. */
   held: Cents;
@@ -34,6 +37,17 @@ interface Order {
   earnedLeft: number;
   /** After a return: goods still with the shopper, and what the store holds for them. */
   after?: { list: Cents; paid: Cents };
+}
+
+/** What the store knows about one account. */
+export interface Account {
+  used: Set<string>;
+  points: number;
+  orders: number;
+  /** Spent on goods over time, less what came back. */
+  spent: Cents;
+  /** Reward cards given out so far. */
+  thanked: number;
 }
 
 export interface Outcome {
@@ -49,8 +63,12 @@ export interface Outcome {
   orders: { list: Cents; paid: Cents; after?: { list: Cents; paid: Cents } }[];
   rulesUsed: string[];
   receipt: ReceiptLine[];
+  /** Reward and invitation cards that the money kept by the store really earns. */
+  thanks: Cents;
   /** Why the store said no. The plan stopped there. */
   refused: string | null;
+  /** The store's own books at the end: every order, and every account by number. */
+  books: { orders: Order[]; accounts: Map<number, Account> };
 }
 
 export const matches = (s: Selector, p: Product): boolean =>
@@ -238,12 +256,24 @@ const list = (items: Basket, store: Store) =>
 /** Play a plan from the first purchase to the last return. */
 export function play(store: Store, plan: Plan, withReceipt = false): Outcome {
   const orders: Order[] = [];
-  const used = new Set<string>();
+  const accounts = new Map<number, Account>();
+  const linked = hasGuard(store.guards, 'one_card_one_shopper');
+  const waits = hasGuard(store.guards, 'thanks_wait');
+  const settles = hasGuard(store.guards, 'thanks_settle');
+  const cardsCostMoney = hasGuard(store.guards, 'cards_cost_money');
+  const noCardThanks = hasGuard(store.guards, 'gift_cards_no_thanks');
+  const account = (n: number): Account => {
+    let a = accounts.get(n);
+    if (!a) accounts.set(n, a = { used: new Set(), points: 0, orders: 0, spent: 0, thanked: 0 });
+    return a;
+  };
+  /** Gift cards earned as thanks that can't be spent yet. */
+  let waiting = 0;
+  const thank = (card: Cents) => { if (waits) waiting += card; else gift += card; };
   const rulesUsed = new Set<string>();
   const receipt: ReceiptLine[] = [];
   let cash = 0;
   let gift = 0;
-  let points = 0;
   let shippingPaid = 0;
   let refused: string | null = null;
   const cpp = store.points?.centsPerPoint ?? 0;
@@ -254,21 +284,24 @@ export function play(store: Store, plan: Plan, withReceipt = false): Outcome {
     let discounts: ReceiptLine['discounts'] = [];
 
     if (step.do === 'buy') {
-      const usedBefore = new Set(used);
-      const priced = priceBasket(store, step.items, step.codes, used);
+      const who = linked && !step.friend ? 0 : step.as ?? 0;
+      const mine = account(who);
+      const usedBefore = new Set(mine.used);
+      const priced = priceBasket(store, step.items, step.codes, mine.used);
       if (priced.lines.length === 0) {
         refused = 'The basket is empty.';
         break;
       }
       for (const r of priced.applied) {
         rulesUsed.add(r.id);
-        if (r.oncePerShopper) used.add(r.id);
+        if (r.oncePerShopper) mine.used.add(r.id);
       }
       const total = priced.goods + priced.shipping;
-      const pts = step.usePoints && cpp > 0 ? Math.min(points, Math.floor(total / cpp)) : 0;
+      const moneyOnly = cardsCostMoney ? priced.lines.reduce((n, l) => n + (l.product.giftCard ? lineNet(l) : 0), 0) : 0;
+      const pts = step.usePoints && cpp > 0 ? Math.min(mine.points, Math.floor((total - moneyOnly) / cpp)) : 0;
       const pointsCents = Math.floor(pts * cpp);
-      const fromCard = step.useGiftCard ? Math.min(gift, total - pointsCents) : 0;
-      points -= pts;
+      const fromCard = step.useGiftCard ? Math.min(gift, total - moneyOnly - pointsCents) : 0;
+      mine.points -= pts;
       gift -= fromCard;
       cash += total - pointsCents - fromCard;
       shippingPaid += priced.shipping;
@@ -278,15 +311,26 @@ export function play(store: Store, plan: Plan, withReceipt = false): Outcome {
       const earned = store.points && priced.goods > 0
         ? Math.floor((Math.max(0, base - pointsCents) * store.points.perDollar) / 100)
         : 0;
-      points += earned;
-      orders.push({ priced, codes: step.codes, usedBefore, kept: priced.lines.map((l) => l.qty), held: total, gift: fromCard, pointsCents, earned, earnedLeft: earned });
+      mine.points += earned;
+      const counts = thanksBase(priced.lines, priced.lines.map((l) => l.qty));
+      if (store.reward) {
+        mine.spent += counts;
+        const due = Math.floor(mine.spent / store.reward.every);
+        if (due > mine.thanked) { thank((due - mine.thanked) * store.reward.card); mine.thanked = due; }
+      }
+      const host = linked && !step.friend ? 0 : step.invitedBy;
+      const invited = !!store.referral && step.invitedBy !== undefined && host !== who && mine.orders === 0 && counts >= store.referral.min;
+      if (invited) thank(store.referral!.card);
+      mine.orders++;
+      orders.push({ priced, codes: step.codes, usedBefore, account: mine, invited, kept: priced.lines.map((l) => l.qty), held: total, gift: fromCard, pointsCents, earned, earnedLeft: earned });
       if (withReceipt) {
         const with_ = [
           ...step.codes.map((c) => `code ${c}`),
           ...(fromCard > 0 ? ['gift card'] : []),
           ...(pts > 0 ? ['points'] : []),
         ];
-        text = `Buy ${list(step.items, store)}${with_.length ? ` with ${with_.join(', ')}` : ''}`;
+        const from = !step.as ? '' : step.friend ? 'A friend buys' : invited || step.invitedBy !== undefined ? `Invite a second account${step.as > 1 ? ` (number ${step.as + 1})` : ''} and buy` : step.as === 1 ? 'From a second account, buy' : `From account ${step.as + 1}, buy`;
+        text = `${from || 'Buy'} ${list(step.items, store)}${with_.length ? ` with ${with_.join(', ')}` : ''}`;
         discounts = priced.applied.map((r, i) => ({
           rule: r.id,
           name: r.name,
@@ -302,8 +346,19 @@ export function play(store: Store, plan: Plan, withReceipt = false): Outcome {
       if (withReceipt) text = `Return ${list(step.items, store)}`;
     }
     if (withReceipt) {
-      receipt.push({ step: index, text, cash: cash - cashBefore, cashTotal: cash, discounts, giftCardBalance: gift, points });
+      receipt.push({ step: index, text, cash: cash - cashBefore, cashTotal: cash, discounts, giftCardBalance: gift + waiting, points: allPoints() });
     }
+  }
+
+  function allPoints() {
+    let n = 0;
+    for (const a of accounts.values()) n += a.points;
+    return n;
+  }
+
+  /** Goods that count toward a reward or an invitation. */
+  function thanksBase(lines: Line[], kept: number[]): Cents {
+    return lines.reduce((n, l, i) => n + (noCardThanks && l.product.giftCard ? 0 : keptNet(l, kept[i]!)), 0);
   }
 
   function takeBack(order: Order, items: Basket): string | null {
@@ -339,13 +394,45 @@ export function play(store: Store, plan: Plan, withReceipt = false): Outcome {
     const mustSettle = hasGuard(store.guards, 'points_settle');
     if (store.points && (store.points.takenBackOnReturn || mustSettle)) {
       const full = earningBase(store, lines, lines.map((l) => l.qty));
-      const keep = full > 0 ? Math.floor((order.earned * earningBase(store, lines, kept)) / full) : 0;
-      points -= order.earnedLeft - keep;
-      order.earnedLeft = keep;
-      if (points < 0) {
-        if (mustSettle) settle = Math.min(back, Math.ceil(-points * cpp));
-        points = 0;
+      let keep = full > 0 ? Math.floor((order.earned * earningBase(store, lines, kept)) / full) : 0;
+      if (!store.points.takenBackOnReturn && cpp > 0) {
+        // The store lets points stay, so the new rule only takes back what would leave the shopper ahead of buying just this.
+        const items: Basket = {};
+        lines.forEach((l, i) => (items[l.product.id] = kept[i]!));
+        const alone = priceBasket(store, items, order.codes, order.usedBefore).goods;
+        const over = Math.max(0, owed - (nothingLeft ? 0 : order.priced.shipping + lost.shipping) - alone);
+        keep = Math.min(order.earnedLeft, keep + Math.floor(over / cpp));
       }
+      order.account.points -= order.earnedLeft - keep;
+      order.earnedLeft = keep;
+      if (order.account.points < 0) {
+        if (mustSettle) settle = Math.min(back, Math.ceil(-order.account.points * cpp));
+        order.account.points = 0;
+      }
+    }
+
+    // Cards given as thanks for spending that is now coming back.
+    let unearned = 0;
+    const counted = thanksBase(lines, kept);
+    if (store.reward) {
+      const mine = order.account;
+      mine.spent -= thanksBase(lines, order.kept) - counted;
+      if (store.reward.takenBackOnReturn || settles) {
+        const due = Math.max(0, Math.floor(mine.spent / store.reward.every));
+        if (due < mine.thanked) { unearned += (mine.thanked - due) * store.reward.card; mine.thanked = due; }
+      }
+    }
+    if (order.invited && counted < store.referral!.min && (store.referral!.takenBackOnReturn || settles)) {
+      unearned += store.referral!.card;
+      order.invited = false;
+    }
+    if (unearned > 0) {
+      const held = Math.min(waiting, unearned);
+      waiting -= held;
+      const left = unearned - held;
+      const fromBalance = Math.min(gift, left);
+      gift -= fromBalance;
+      if (settles) settle = Math.min(back, settle + left - fromBalance);
     }
 
     // Money goes back the way it came, in proportion, until each part is used up.
@@ -364,7 +451,7 @@ export function play(store: Store, plan: Plan, withReceipt = false): Outcome {
       else held.list += l.product.price * kept[i]!;
     });
     order.after = held;
-    points += toPoints;
+    order.account.points += toPoints;
     gift += toCard - (settle - fromCash);
     cash -= toCash - fromCash;
     if (nothingLeft) shippingPaid -= order.priced.shipping;
@@ -380,7 +467,12 @@ export function play(store: Store, plan: Plan, withReceipt = false): Outcome {
       kept[l.product.id] = (kept[l.product.id] ?? 0) + k;
     });
   }
-  return { cash, gift, points, net: cash - gift - Math.floor(points * cpp), shippingPaid, kept, orders: orders.map((o) => ({ ...goodsOf(o.priced.lines), ...(o.after && { after: o.after }) })), rulesUsed: [...rulesUsed], receipt, refused };
+  gift += waiting;
+  let thanks = 0;
+  if (store.reward) for (const a of accounts.values()) thanks += Math.max(0, Math.floor(a.spent / store.reward.every)) * store.reward.card;
+  if (store.referral) for (const o of orders) if (o.invited && thanksBase(o.priced.lines, o.kept) >= store.referral.min) thanks += store.referral.card;
+  const points = allPoints();
+  return { cash, gift, points, net: cash - gift - Math.floor(points * cpp), shippingPaid, kept, orders: orders.map((o) => ({ ...goodsOf(o.priced.lines), ...(o.after && { after: o.after }) })), rulesUsed: [...rulesUsed], receipt, refused, thanks, books: { orders, accounts } };
 }
 
 function goodsOf(lines: Line[]) {

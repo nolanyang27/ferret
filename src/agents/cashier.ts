@@ -4,7 +4,7 @@
  * things back or come again. Anyone whose order breaks a promise is not a normal customer.
  */
 import { play } from '../core/engine.ts';
-import { codeChoices, judge } from '../core/promises.ts';
+import { codeChoices, judge, withoutCards } from '../core/promises.ts';
 import { baskets, buyStep, random } from '../core/search.ts';
 import type { Basket, Intent, NormalOrder, Plan, Returns, Store } from '../core/types.ts';
 
@@ -63,10 +63,14 @@ export function normalPlans(store: Store, intent: Intent, seed: number, size = {
   const rnd = random(seed);
   const plans: Plan[] = [];
   const overLimit: Plan[] = [];
+  const cards = new Set(store.products.filter((p) => p.giftCard).map((p) => p.id));
   const sort = (plan: Plan) => {
     // A return the store already turns down is not an order a fix could make dearer.
     if (play(store, plan).refused) return;
-    if (!judge(store, intent, plan, 1)) plans.push(plan);
+    // Part of a discount can land on a gift card, which hides that the goods alone are already past the limit.
+    const goods = cards.size && plan.some((s) => Object.keys(s.items).some((id) => cards.has(id))) ? withoutCards(store, plan.filter((s) => s.do === 'buy')) : [];
+    const past = goods.length > 0 && judge(store, { words: '', promises: intent.promises.filter((p) => p.type === 'max_off') }, goods, 1) !== null;
+    if (!past && !judge(store, intent, plan, 1)) plans.push(plan);
     else if (plan.length === 1) overLimit.push(plan);
   };
 

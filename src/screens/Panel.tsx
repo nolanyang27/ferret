@@ -38,6 +38,7 @@ export function CheckList({ fix, brief = false }: { fix: FixView; brief?: boolea
 export function intentLines(intent: Intent): string[] {
   return intent.promises.map((p) => p.type === 'earned_after_return' ? 'A discount must still be earned after a return.'
     : p.type === 'no_free_money' ? 'Nobody leaves with more money than they came with.'
+    : p.type === 'one_each' ? 'One person gets each welcome offer once.'
     : `Nobody gets more than ${p.percent}% off what they keep.`);
 }
 

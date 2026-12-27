@@ -5,7 +5,7 @@ import { hunt, random } from '../src/core/search.ts';
 import type { Basket, Guard, Intent, Plan, Promise_, Store } from '../src/core/types.ts';
 
 export type Kind = Promise_['type'];
-export const KINDS: Kind[] = ['earned_after_return', 'no_free_money', 'max_off'];
+export const KINDS: Kind[] = ['earned_after_return', 'no_free_money', 'max_off', 'one_each'];
 /** The most each promise is broken by, in cents. Missing means not broken. */
 export type Found = Partial<Record<Kind, number>>;
 
@@ -17,12 +17,12 @@ export function note(found: Found, store: Store, intent: Intent, plan: Plan) {
 }
 
 /** A shopper with no plan: buys a few things, types codes, spends what they have, sends some back. */
-export function randomPlan(store: Store, rnd: () => number): Plan {
+export function randomPlan(store: Store, rnd: () => number, steps = 3, accounts = false): Plan {
   const pick = <T,>(xs: readonly T[]): T => xs[Math.floor(rnd() * xs.length)]!;
   const codes = codeChoices(store);
   const plan: Plan = [];
   const bought: Basket[] = [];
-  for (let n = 1 + Math.floor(rnd() * 3); n > 0; n--) {
+  for (let n = 1 + Math.floor(rnd() * steps); n > 0; n--) {
     if (bought.length && rnd() < 0.5) {
       const order = Math.floor(rnd() * bought.length);
       const left = Object.entries(bought[order]!).filter(([, q]) => q > 0);
@@ -36,7 +36,8 @@ export function randomPlan(store: Store, rnd: () => number): Plan {
     }
     const items: Basket = {};
     for (let k = 1 + Math.floor(rnd() * 4); k > 0; k--) { const p = pick(store.products); items[p.id] = (items[p.id] ?? 0) + 1; }
-    plan.push({ do: 'buy', items, codes: pick(codes), usePoints: rnd() < 0.5, useGiftCard: rnd() < 0.5 });
+    const second = accounts && rnd() < 0.35 ? { as: 1, ...(store.referral && rnd() < 0.7 ? { invitedBy: 0 } : {}) } : {};
+    plan.push({ do: 'buy', items, codes: pick(codes), usePoints: rnd() < 0.5, useGiftCard: rnd() < 0.5, ...second });
     bought.push({ ...items });
   }
   return plan;
@@ -68,6 +69,7 @@ export function checklist(store: Store, intent: Intent): Record<Kind, boolean> {
     earned_after_return: conditional || (store.points !== undefined && !store.points.takenBackOnReturn),
     no_free_money: (cards && wide) || (store.points !== undefined && !store.points.takenBackOnReturn),
     max_off: (1 - left) * 100 > limit,
+    one_each: store.referral !== undefined || store.rules.some((r) => r.oncePerShopper),
   };
 }
 

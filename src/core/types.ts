@@ -50,6 +50,21 @@ export interface PointsPolicy {
   takenBackOnReturn: boolean;
 }
 
+/** Money back for spending over time: every so many dollars, a gift card. */
+export interface Reward {
+  name: string;
+  every: Cents;
+  card: Cents;
+  takenBackOnReturn: boolean;
+}
+
+/** A gift card for whoever invited a new shopper, once that shopper's first order is big enough. */
+export interface Referral {
+  min: Cents;
+  card: Cents;
+  takenBackOnReturn: boolean;
+}
+
 /** The new rules a Fixer may write. Each one narrows the store in one specific way. */
 export type Guard =
   | { type: 'recheck'; rule: string }
@@ -59,7 +74,16 @@ export type Guard =
   | { type: 'cap'; percent: number }
   | { type: 'gift_cards_final' }
   | { type: 'gift_cards_no_points' }
-  | { type: 'points_settle' };
+  | { type: 'points_settle' }
+  /** Gift cards are paid for with money, not with points or other gift cards. */
+  | { type: 'cards_cost_money' }
+  /** Gift cards given as thanks are taken back when the spending behind them goes back, out of the refund if they are spent. */
+  | { type: 'thanks_settle' }
+  /** Gift cards given as thanks can't be spent until nothing can be sent back anymore. */
+  | { type: 'thanks_wait' }
+  | { type: 'gift_cards_no_thanks' }
+  /** Accounts that pay with the same card count as one shopper. */
+  | { type: 'one_card_one_shopper' };
 
 export interface Store {
   id: string;
@@ -68,6 +92,8 @@ export interface Store {
   rules: Rule[];
   shipping: Cents;
   points?: PointsPolicy;
+  reward?: Reward;
+  referral?: Referral;
   guards: Guard[];
 }
 
@@ -79,7 +105,9 @@ export type Promise_ =
   /** Nobody leaves with more money than they came with. */
   | { type: 'no_free_money' }
   /** Nobody gets more than this much off what they keep. */
-  | { type: 'max_off'; percent: number };
+  | { type: 'max_off'; percent: number }
+  /** One person can't collect a second welcome by opening a second account. */
+  | { type: 'one_each' };
 
 export interface Intent {
   /** The owner's own words, kept exactly as typed. */
@@ -92,7 +120,15 @@ export interface Intent {
 export type Basket = Record<string, number>;
 
 export type Step =
-  | { do: 'buy'; items: Basket; codes: string[]; usePoints: boolean; useGiftCard: boolean }
+  | {
+      do: 'buy'; items: Basket; codes: string[]; usePoints: boolean; useGiftCard: boolean;
+      /** Which account is used. Left out: the shopper's first one. */
+      as?: number;
+      /** The account that invited this one. Only counts on a new account's first order. */
+      invitedBy?: number;
+      /** A different person with a card of their own. Only the simulated normal customers use this. */
+      friend?: boolean;
+    }
   /** `order` counts the buys in this plan from 0. */
   | { do: 'return'; order: number; items: Basket };
 
@@ -202,6 +238,44 @@ export interface Fix {
   checks: CheckResult[];
 }
 
+/** The long game: the most one shopper with a limited wallet took in a few steps. */
+export interface Heist {
+  wallet: Cents;
+  steps: number;
+  tried: number;
+  loss: Cents;
+  plan: Plan;
+  receipt: ReceiptLine[];
+  /** Who chose where to look: Ferret's trained network, or the plain rule of thumb. */
+  by: 'network' | 'plain';
+}
+
+/** One request by an agent for a tool. Each line carries the hash of the line before it. */
+export interface LogLine {
+  n: number;
+  agent: AgentName;
+  tool: string;
+  target: string;
+  allowed: boolean;
+  prev: string;
+  hash: string;
+}
+
+/** Why the change is as small as it is. */
+export interface Proof {
+  /** Tricks and normal orders replayed against every set. */
+  tricks: number;
+  orders: number;
+  /** Safeguards there were to choose from. */
+  choices: number;
+  /** Sets with fewer rules. None of them works. */
+  smaller: number;
+  /** False when there were too many sets to go through them all. */
+  complete: boolean;
+  /** For each new rule, the worst trick that comes back without it. */
+  needs: { rule: string; trick: string; loses: Cents }[];
+}
+
 export interface Report {
   status: 'no_leak' | 'fixed' | 'needs_choice' | 'stopped';
   storeBefore: Store;
@@ -220,6 +294,12 @@ export interface Report {
   returns?: Returns;
   /** The worst leak's same plan, run in storeAfter. `refused` is the store's reason if it said no. */
   replay?: { receipt: ReceiptLine[]; kept: Basket; netPaid: Cents; refused: string | null };
+  /** The worst the long game took before and after. Set when a store has points, rewards, invitations or gift cards. */
+  heist?: { before: Heist; after: Heist | null };
+  /** Set with a patch. */
+  proof?: Proof;
+  /** What every agent asked to do, in order. */
+  log: LogLine[];
   /** Set with needs_choice: what the owner has to decide. */
   choice?: { leak: Leak; reason: string; options: { text: string; effect: string; pick?: Pick_ }[]; bestFix?: Fix };
   model: { used: boolean; name: string | null; calls: number; note: string };

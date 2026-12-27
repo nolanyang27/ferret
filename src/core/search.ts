@@ -18,7 +18,13 @@ export interface HuntOptions {
   /** Share of the budget spent on random changes to the best plans so far. The Auditor uses more. */
   mutate?: number;
   maxLeaks?: number;
+  /** Hears every plan tried and what the store lost by it. It can't change the hunt. */
+  onTry?: (plan: Plan, lost: Cents) => void;
 }
+
+/** The Shopper's first look at a store. The page repeats it to draw every order that was tried. */
+export const firstHunt = (store: Store, intent: Intent, more: { seed?: number; effort?: number; seeds?: Plan[]; onTry?: HuntOptions['onTry'] } = {}) =>
+  hunt(store, intent, { budget: Math.round(20_000 * (more.effort ?? 1)), seed: more.seed ?? 1, mutate: 0.1, ...(more.seeds ? { seeds: more.seeds } : {}), ...(more.onTry ? { onTry: more.onTry } : {}) });
 
 export interface HuntProgress { tried: number; leaking: number; worst: Cents }
 export interface HuntResult extends HuntProgress { leaks: Leak[] }
@@ -140,17 +146,32 @@ export function mutate(plan: Plan, store: Store, rnd: () => number): Plan {
   const codes = [...new Set(store.rules.flatMap((r) => (r.code ? [r.code] : [])))];
   const buys = next.filter((s): s is Extract<Step, { do: 'buy' }> => s.do === 'buy');
   const step = pick(next);
-  switch (Math.floor(rnd() * 7)) {
+  const accounts = !!store.referral || store.guards.some((g) => g.type === 'one_card_one_shopper') || store.rules.some((r) => r.oncePerShopper);
+  switch (Math.floor(rnd() * (store.reward || store.referral ? 8 : 7))) {
     case 0: { const p = pick(store.products); step.items[p.id] = (step.items[p.id] ?? 0) + 1; break; }
     case 1: { const id = pick(Object.keys(step.items)); if (id) step.items[id] = Math.max(0, step.items[id]! - 1); break; }
     case 2: { const id = pick(Object.keys(step.items)); const p = pick(store.products); if (id) { const n = step.items[id]!; delete step.items[id]; step.items[p.id] = (step.items[p.id] ?? 0) + n; } break; }
     case 3: if (codes.length && step.do === 'buy') { const c = pick(codes); step.codes = step.codes.includes(c) ? step.codes.filter((x) => x !== c) : [...step.codes, c]; } break;
     case 4: { const order = Math.floor(rnd() * buys.length); const id = pick(Object.keys(buys[order]!.items)); if (id) next.push({ do: 'return', order, items: { [id]: Math.max(1, Math.ceil(rnd() * buys[order]!.items[id]!)) } }); break; }
     case 5: next.push(buyStep({ [pick(store.products).id]: 1 }, codes.length && rnd() < 0.5 ? [pick(codes)] : [], true)); break;
+    case 7: if (accounts && step.do === 'buy') { const as = Math.floor(rnd() * 3); if (as) { step.as = as; if (store.referral) step.invitedBy = 0; } else { delete step.as; delete step.invitedBy; } } break;
     default: if (step.do === 'buy') { step.usePoints = !step.usePoints; step.useGiftCard = step.usePoints; } else step.order = Math.floor(rnd() * buys.length);
   }
   for (const s of next) for (const id of Object.keys(s.items)) if (!(s.items[id]! > 0)) delete s.items[id];
-  return next.filter((s) => s.do === 'buy' || Object.keys(s.items).length > 0).slice(0, 7);
+  return next.filter((s) => s.do === 'buy' || Object.keys(s.items).length > 0).slice(0, 8);
+}
+
+/** The same shopping always gets the same name, whatever order it was written in. */
+export function planKey(plan: Plan): string {
+  let s = '';
+  for (const x of plan) {
+    const ids = Object.keys(x.items);
+    if (ids.length > 1) ids.sort();
+    s += x.do === 'buy' ? `b${x.as ?? 0}${x.invitedBy ?? ''}${x.usePoints ? 'p' : ''}${x.useGiftCard ? 'g' : ''}${x.codes.length > 1 ? [...x.codes].sort().join() : x.codes[0] ?? ''}:` : `r${x.order}:`;
+    for (const id of ids) s += `${id}*${x.items[id]},`;
+    s += ';';
+  }
+  return s;
 }
 
 export function* hunt(store: Store, intent: Intent, opts: HuntOptions): Generator<HuntProgress, HuntResult> {
@@ -160,9 +181,15 @@ export function* hunt(store: Store, intent: Intent, opts: HuntOptions): Generato
   const best = new Map<string, { plan: Plan; found: Finding }>();
   const rank = (p: Plan) => p.reduce((n, s) => n + 10 + Object.values(s.items).reduce((a, b) => a + b, 0) + (s.do === 'buy' ? s.codes.length : 0), 0);
 
+  const done = new Set<string>();
+  /** Null when the plan is harmless, or was tried before. A repeat costs nothing. */
   const attempt = (plan: Plan): Finding | null => {
+    const name = planKey(plan);
+    if (done.has(name)) return null;
+    done.add(name);
     at.tried++;
     const found = judge(store, intent, plan);
+    opts.onTry?.(plan, found?.amount ?? 0);
     if (!found) return null;
     at.leaking++;
     const cards = giftCards(store).some((p) => plan.some((s) => (s.items[p.id] ?? 0) > 0));
@@ -266,7 +293,7 @@ export function* hunt(store: Store, intent: Intent, opts: HuntOptions): Generato
 
   // 4. Random changes to the best plans so far, and to anything handed in.
   const pool: Plan[] = [...(opts.seeds ?? []), ...[...best.values()].map((b) => b.plan), ...baskets(store).slice(0, 60).map((b) => [buyStep(b)])];
-  while (!spent() && pool.length > 0) {
+  for (let draws = 0; !spent() && pool.length > 0 && draws < budget * 3; draws++) {
     let plan = pool[Math.floor(rnd() * pool.length)]!;
     for (let n = 1 + Math.floor(rnd() * 3); n > 0; n--) plan = mutate(plan, store, rnd);
     if (attempt(plan) && pool.length < 400) pool.push(plan);
