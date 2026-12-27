@@ -75,11 +75,14 @@ export function Screen(p: ScreenProps) {
   // Once the run is over, the orders shown belong to the rules on offer, not to a later try that was turned down.
   const offered = view.phase === 'done' && report?.patch ? view.fixes.filter((f) => f.state === 'passed').at(-1) : undefined;
   const normalCheck = (offered ?? fix)?.checks.find((c) => c.check === 'normal_same');
-  const canShowOrders = (inFix || finished || choosing) && Boolean(normalCheck || report?.normal.orders);
+  // Nothing to offer: the store is unchanged. The wall is only worth showing if it shows why a try was turned down.
+  const nothingOffered = choosing && !report?.patch;
+  const canShowOrders = (inFix || finished || (choosing && (!nothingOffered || normalCheck?.pass === false))) && Boolean(normalCheck || report?.normal.orders);
   const after = leak && replayOf(leak, report);
   const showOrders = canShowOrders && !(finished && tab === 'shop');
 
-  const normal = (finished || offered) && report ? report.normal
+  const normal = nothingOffered ? undefined
+    : (finished || offered) && report ? report.normal
     : normalCheck ? normalCheck.counts : undefined;
   const closed = finished && !p.declined;
   const worst = view.phase === 'idle' ? undefined
@@ -136,15 +139,15 @@ export function Screen(p: ScreenProps) {
             )}
             {after && closed && !showOrders && report?.replay?.refused && <Notice title="The store refuses the return.">{tidy(report.replay.refused)}</Notice>}
             {showOrders
-              ? <OrdersWall orders={ordersOf(normalCheck, report)} total={normal?.orders ?? 0} title={firstSentence(tidy(normalCheck?.detail ?? ''))} />
+              ? <OrdersWall orders={ordersOf(normalCheck, report)} total={(normal ?? normalCheck?.counts)?.orders ?? 0} title={(nothingOffered ? 'With the last rule tried, ' : '') + firstSentence(tidy(normalCheck?.detail ?? ''))} />
               : after && closed ? <PlayedStage products={p.store?.products ?? []} leak={after} />
               : <ShopStage products={p.store?.products ?? PLACEHOLDER} loading={!p.store} hunting={view.phase === 'hunting' && !play.paused}
-                  leak={view.phase === 'theft' || (inFix && !normalCheck) ? working : undefined} step={view.phase === 'theft' ? play.step : 99} />}
+                  leak={view.phase === 'theft' || (inFix && !normalCheck) || nothingOffered ? working : undefined} step={view.phase === 'theft' ? play.step : 99} />}
             {p.store && <RuleRail store={p.store} used={play.theftOver && working && !closed && view.phase !== 'auditing' ? working.rules : []} approved={p.approved ? p.approvedText?.map(tidy) : []}
               onAdd={running ? undefined : () => setDialog('rule')} onRemove={running ? undefined : p.onRemoveRule} />}
           </div>
         </div>
-        <Score worst={worst} normal={normal} proposed={(closed && !p.approved) || (inFix && view.worstLeft !== undefined)} trying={inFix || (choosing && !p.approved)} noChange={view.phase === 'done' && report?.status === 'no_leak'} />
+        <Score worst={worst} normal={normal} proposed={(closed && !p.approved) || (inFix && view.worstLeft !== undefined)} trying={inFix || (choosing && !p.approved)} noChange={nothingOffered || (view.phase === 'done' && report?.status === 'no_leak')} />
         <Relay events={play.visible} waitingForPerson={finished && !p.approved && !p.declined} approved={p.approved} />
         <Memory entries={p.memory} replaying={p.replaying} result={p.replayResult} onReplay={p.onReplayMemory} />
       </main>

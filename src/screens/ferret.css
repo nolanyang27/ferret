@@ -58,6 +58,7 @@ h3 { font-size: 1.125rem; font-weight: 680; line-height: 1.25; }
 .plain li { padding: 10px 0; border-top: 1.5px solid var(--line); font-weight: 600; }
 .trade { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 .trade > div { border-top: 3px solid var(--ink); padding-top: 10px; }
+.trade:has(> :only-child) { grid-template-columns: 1fr; }
 
 /* the store */
 .stage { position: relative; display: flex; flex-direction: column; min-width: 0; background-color: var(--wall);
