@@ -12,15 +12,18 @@ import { play } from '../src/core/engine.ts';
 import { formatStore, money } from '../src/core/language.ts';
 import { mutate, random } from '../src/core/search.ts';
 import type { Intent, Plan, Report } from '../src/core/types.ts';
-import type { RefundGuard } from './refund-guard.ts';
-import { toRefundGuards, VendureShop, type Bought } from './shop.ts';
+import type { Installed } from './refund-guard.ts';
+import { toInstalled, VendureShop, type Bought } from './shop.ts';
 import { products, promotions } from './trailhead.ts';
 
-const intent: Intent = { words: 'A discount must still be earned after a return.', promises: [{ type: 'earned_after_return', except: [] }, { type: 'no_free_money' }] };
+const intent: Intent = {
+  words: 'A discount must still be earned after a return, nobody gets more than 35% off, and a welcome is for one person.',
+  promises: [{ type: 'earned_after_return', except: [] }, { type: 'no_free_money' }, { type: 'max_off', percent: 35 }, { type: 'one_each' }],
+};
 const NORMAL = Number(process.env.NORMAL ?? 200);
 const RANDOM = Number(process.env.RANDOM_PLANS ?? 200);
 
-const shop = new VendureShop([], 3051);
+const shop = new VendureShop(null, 3051);
 await shop.open(products, promotions);
 const store = await shop.read('Trailhead on Vendure');
 console.log(formatStore(store));
@@ -39,7 +42,7 @@ const normal = pick(normalPlans(store, intent, 1).plans, NORMAL);
 const odd: Plan[] = [];
 while (odd.length < RANDOM) {
   let p = normal[Math.floor(rnd() * normal.length)]!;
-  for (let i = 0; i < 3; i++) p = mutate(p, store, rnd);
+  for (let i = 0; i < 3; i++) p = mutate(p, store, rnd, true);
   if (!play(store, p).refused) odd.push(p);
 }
 const everyone = [...report.leaks.map((l) => l.plan), ...normal, ...odd];
@@ -48,7 +51,7 @@ await shop.close();
 /** Each store runs in processes of its own. The plans are dealt out between them. */
 const HANDS = Number(process.env.HANDS ?? 2);
 let port = 3060;
-const ringUp = async (guards: RefundGuard[]): Promise<Bought[]> => {
+const ringUp = async (guards: Installed | null): Promise<Bought[]> => {
   const hands = await Promise.all(Array.from({ length: HANDS }, (_, h) => new Promise<Bought[]>((resolve, reject) => {
     const child = fork(new URL('./play-all.ts', import.meta.url));
     child.once('message', (bought) => resolve(bought as Bought[]));
@@ -57,7 +60,7 @@ const ringUp = async (guards: RefundGuard[]): Promise<Bought[]> => {
   })));
   return everyone.map((_, i) => hands[i % HANDS]![Math.floor(i / HANDS)]!);
 };
-const [real, fixed] = await Promise.all([ringUp([]), ringUp(toRefundGuards(report.patch!.guards, store))]);
+const [real, fixed] = await Promise.all([ringUp(null), ringUp(toInstalled(report.patch!.guards, store))]);
 
 const guarded = report.storeAfter;
 const rows = everyone.map((plan, i) => ({ plan, was: real[i]!, now: fixed[i]!, modelWas: play(store, plan), modelNow: play(guarded, plan) }));

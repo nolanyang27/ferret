@@ -1,17 +1,18 @@
 /** A real Vendure 3.9.0 server, driven only through its own Shop and Admin APIs. */
 import { createTestEnvironment, SqljsInitializer, registerInitializer, testConfig } from '@vendure/testing';
 import { createHash } from 'node:crypto';
-import { LanguageCode, mergeConfig, PaymentMethodHandler, type VendureConfig, type InitialData } from '@vendure/core';
+import { defaultPromotionActions, LanguageCode, mergeConfig, PaymentMethodHandler, type VendureConfig, type InitialData } from '@vendure/core';
 import { gql } from 'graphql-tag';
 import type { Guard, Plan, Product, Rule, Store } from '../src/core/types.ts';
-import { withRefundGuards, type RefundGuard } from './refund-guard.ts';
+import { LIMIT_CODE, limitAction } from './checkout-guards.ts';
+import { withGuards, type Installed, type RefundGuard } from './refund-guard.ts';
 
 /** Pretends to be a card company: takes the money and gives it back at once. No real payment is ever made. */
 const testCard = new PaymentMethodHandler({
   code: 'ferret-test-card',
   description: [{ languageCode: LanguageCode.en, value: 'Simulated card for tests' }],
   args: {},
-  createPayment: (_ctx, _order, amount) => ({ amount, state: 'Settled' as const, metadata: {} }),
+  createPayment: (_ctx, _order, amount, _args, metadata) => ({ amount, state: 'Settled' as const, metadata: { card: metadata.card } }),
   settlePayment: () => ({ success: true }),
   createRefund: () => ({ state: 'Settled' as const }),
 });
@@ -38,12 +39,15 @@ export interface Bought { cash: number; refused: string | null; steps: string[] 
 export class VendureShop {
   private readonly env: ReturnType<typeof createTestEnvironment>;
   private readonly ids = new Map<string, string>();
-  constructor(guards: RefundGuard[], port: number) {
+  private readonly installed: Installed | null;
+  constructor(installed: Installed | null, port: number) {
+    this.installed = installed;
     registerInitializer('sqljs', new SqljsInitializer('/tmp/ferret-vendure', 1));
     const config = mergeConfig(testConfig, {
       apiOptions: { port },
       authOptions: { passwordHashingStrategy: quickHash, superadminCredentials: { identifier: 'superadmin', password: 'superadmin' } },
-      paymentOptions: { paymentMethodHandlers: [guards.length ? withRefundGuards(testCard, guards) : testCard] },
+      paymentOptions: { paymentMethodHandlers: [installed ? withGuards(testCard, installed) : testCard] },
+      promotionOptions: { promotionActions: [...defaultPromotionActions, limitAction] },
     } as Partial<VendureConfig>);
     this.env = createTestEnvironment(config as Required<VendureConfig>);
   }
@@ -63,7 +67,13 @@ export class VendureShop {
       });
       this.ids.set(p.id, createProductVariants[0].id);
     }
-    for (const make of promotions as ((id: (p: string) => string) => object)[]) {
+    const limit = this.installed?.limit ?? null;
+    const last = limit === null ? [] : [() => ({
+      enabled: true, translations: [{ languageCode: 'en', name: 'Ferret limit' }],
+      conditions: [{ code: 'minimum_order_amount', arguments: [{ name: 'amount', value: '0' }, { name: 'taxInclusive', value: 'true' }] }],
+      actions: [{ code: LIMIT_CODE, arguments: [{ name: 'percent', value: String(limit) }] }],
+    })];
+    for (const make of [...promotions, ...last] as ((id: (p: string) => string) => object)[]) {
       const { createPromotion } = await this.admin(`mutation($i: CreatePromotionInput!) { createPromotion(input: $i) { __typename ... on Promotion { id } ... on ErrorResult { message } } }`, { i: make((p) => this.ids.get(p)!) });
       if (!createPromotion.id) throw new Error(createPromotion.message);
     }
@@ -108,17 +118,27 @@ export class VendureShop {
 
   roundedReturns = 0;
   private shopper = 0;
-  /** Carry out a plan for real: a new customer, real carts, real payments, the store's own refund call. */
-  async play(plan: Plan): Promise<Bought> {
-    const steps: string[] = [];
+  private async signUp(): Promise<string> {
     const email = `shopper${++this.shopper}@example.test`;
     await this.env.adminClient.asSuperAdmin();
     await this.admin(`mutation($i: CreateCustomerInput!, $p: String) { createCustomer(input: $i, password: $p) { __typename } }`, { i: { firstName: 'Test', lastName: 'Shopper', emailAddress: email }, p: PASSWORD });
-    await this.env.shopClient.asUserWithCredentials(email, PASSWORD);
+    return email;
+  }
+
+  /** Carry out a plan for real: new customers, real carts, real payments, the store's own refund call. */
+  async play(plan: Plan): Promise<Bought> {
+    const steps: string[] = [];
+    const accounts = new Map<number, string>();
+    // One person pays with one card from every account. A friend has a card of their own.
+    const wallet = `card-${this.shopper + 1}`;
+    let now = -1;
     const orders: { payment: string; left: number; lines: Map<string, string> }[] = [];
     let cash = 0;
     for (const step of plan) {
       if (step.do === 'buy') {
+        const as = step.as ?? 0;
+        if (!accounts.has(as)) accounts.set(as, await this.signUp());
+        if (now !== as) { await this.env.shopClient.asUserWithCredentials(accounts.get(as)!, PASSWORD); now = as; }
         for (const [id, quantity] of Object.entries(step.items)) {
           const { addItemToOrder: r } = await this.shop(`mutation($v: ID!, $q: Int!) { addItemToOrder(productVariantId: $v, quantity: $q) { __typename ... on ErrorResult { message } } }`, { v: this.ids.get(id), q: quantity });
           if (r.message) throw new Error(r.message);
@@ -127,12 +147,22 @@ export class VendureShop {
         await this.shop(`mutation($a: CreateAddressInput!) { setOrderShippingAddress(input: $a) { __typename } }`, { a: { streetLine1: '1 Main St', countryCode: 'US' } });
         const { eligibleShippingMethods } = await this.shop(`{ eligibleShippingMethods { id } }`);
         await this.shop(`mutation($m: [ID!]!) { setOrderShippingMethod(shippingMethodId: $m) { __typename } }`, { m: [eligibleShippingMethods[0].id] });
-        await this.shop(`mutation { transitionOrderToState(state: "ArrangingPayment") { __typename ... on ErrorResult { message } } }`);
-        const { addPaymentToOrder: o } = await this.shop(`mutation($p: PaymentInput!) { addPaymentToOrder(input: $p) { __typename ... on ErrorResult { message } ... on Order { id state totalWithTax payments { id } lines { id productVariant { sku } } } } }`, { p: { method: 'card', metadata: {} } });
+        const move = (to: string) => this.shop(`mutation($s: String!) { transitionOrderToState(state: $s) { __typename ... on ErrorResult { message } } }`, { s: to });
+        const pay = async () => (await this.shop(`mutation($p: PaymentInput!) { addPaymentToOrder(input: $p) { __typename ... on ErrorResult { message } ... on PaymentDeclinedError { paymentErrorMessage } ... on Order { id state totalWithTax payments { id state } lines { id productVariant { sku } } } } }`, { p: { method: 'card', metadata: { card: step.friend ? `${wallet}-friend-${as}` : wallet } } })).addPaymentToOrder;
+        await move('ArrangingPayment');
+        let o = await pay();
+        // The card was turned away because of a code. The shopper takes the code off and pays the normal price.
+        if (o.__typename === 'PaymentDeclinedError') {
+          steps.push(`declined: ${o.paymentErrorMessage}`);
+          await move('AddingItems');
+          for (const c of step.codes) if (o.paymentErrorMessage.includes(c)) await this.shop(`mutation($c: String!) { removeCouponCode(couponCode: $c) { __typename } }`, { c });
+          await move('ArrangingPayment');
+          o = await pay();
+        }
         if (o.state !== 'PaymentSettled') throw new Error(`Payment did not settle: ${o.message ?? o.state}`);
         cash += o.totalWithTax;
         steps.push(`paid ${o.totalWithTax}`);
-        orders.push({ payment: o.payments[0].id, left: o.totalWithTax, lines: new Map(o.lines.map((l: any) => [l.productVariant.sku, l.id])) });
+        orders.push({ payment: o.payments.find((p: any) => p.state === 'Settled').id, left: o.totalWithTax, lines: new Map(o.lines.map((l: any) => [l.productVariant.sku, l.id])) });
       } else {
         const order = orders[step.order]!;
         const lines = Object.entries(step.items).map(([id, quantity]) => ({ orderLineId: order.lines.get(id), quantity }));
@@ -159,14 +189,19 @@ export class VendureShop {
   }
 }
 
-/** Ferret's guards, as settings for the plugin. Guards Vendure can't enforce at refund time are refused here, not skipped. */
-export function toRefundGuards(guards: Guard[], store: Store): RefundGuard[] {
+/** Ferret's guards, as settings for the plugin. Guards Vendure can't enforce are refused here, not skipped. */
+export function toInstalled(guards: Guard[], store: Store): Installed {
   const byRule = new Map<string, RefundGuard>();
+  const installed: Installed = { deals: [], limit: null, oneCard: false };
   for (const g of guards) {
-    if (g.type !== 'recheck' && g.type !== 'refund_must_cover') throw new Error(`The Vendure plugin can't install "${g.type}".`);
-    const promotion = store.rules.find((r) => r.id === g.rule)!.name;
-    const have = byRule.get(g.rule) ?? { promotion, takeBack: false, mustCover: false };
-    byRule.set(g.rule, { ...have, ...(g.type === 'recheck' ? { takeBack: true } : { mustCover: true }) });
+    if (g.type === 'cap') installed.limit = g.percent;
+    else if (g.type === 'one_card_one_shopper') installed.oneCard = true;
+    else if (g.type === 'recheck' || g.type === 'refund_must_cover') {
+      const promotion = store.rules.find((r) => r.id === g.rule)!.name;
+      const have = byRule.get(g.rule) ?? { promotion, takeBack: false, mustCover: false };
+      byRule.set(g.rule, { ...have, ...(g.type === 'recheck' ? { takeBack: true } : { mustCover: true }) });
+    } else throw new Error(`The Vendure plugin can't install "${g.type}".`);
   }
-  return [...byRule.values()];
+  installed.deals = [...byRule.values()];
+  return installed;
 }

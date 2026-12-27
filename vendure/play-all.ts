@@ -1,10 +1,10 @@
 /** Runs in its own process, because Vendure keeps one configuration per process. Rings up every plan on one store. */
 import type { Plan } from '../src/core/types.ts';
-import type { RefundGuard } from './refund-guard.ts';
+import type { Installed } from './refund-guard.ts';
 import { VendureShop } from './shop.ts';
 import { products, promotions } from './trailhead.ts';
 
-process.once('message', async ({ plans, guards, port }: { plans: Plan[]; guards: RefundGuard[]; port: number }) => {
+process.once('message', async ({ plans, guards, port }: { plans: Plan[]; guards: Installed | null; port: number }) => {
   const shop = new VendureShop(guards, port);
   await shop.open(products, promotions);
   const bought = [];

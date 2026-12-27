@@ -150,3 +150,12 @@ describe('hunting', () => {
     expect(run(store({ rules: [bootsSocks] }), wants, { budget: 1, seeds: [plan] }).leaks[0]?.amount).toBe(1800);
   });
 });
+
+test('finds a welcome code used again from a second account, and only when the owner minds', () => {
+  const s = store({ products: [boots, socks, flask], rules: [{ ...ten, oncePerShopper: true }] });
+  const look = (intent: Intent) => { const it = hunt(s, intent, { budget: 3000, seed: 3 }); for (;;) { const n = it.next(); if (n.done) return n.value; } };
+  const found = look({ words: '', promises: [{ type: 'one_each' }] }).leaks[0]!;
+  expect(found.promise).toBe('one_each');
+  expect(found.plan.some((x) => x.do === 'buy' && x.as === 1)).toBe(true);
+  expect(look({ words: '', promises: [{ type: 'no_free_money' }] }).leaks).toEqual([]);
+});

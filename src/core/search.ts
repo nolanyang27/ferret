@@ -139,22 +139,24 @@ export function returnsOf(b: Basket): Basket[] {
   return out;
 }
 
-/** One small random change to a plan. */
-export function mutate(plan: Plan, store: Store, rnd: () => number): Plan {
+/** Whether a second account could matter: the owner cares about it, or the store pays for new shoppers. */
+export const usesAccounts = (store: Store, intent: Intent) => !!store.reward || !!store.referral || intent.promises.some((p) => p.type === 'one_each');
+
+/** One small random change to a plan. `accounts` lets it move an order to another account. */
+export function mutate(plan: Plan, store: Store, rnd: () => number, accounts = !!store.reward || !!store.referral): Plan {
   const pick = <T,>(xs: T[]): T => xs[Math.floor(rnd() * xs.length)]!;
   const next: Plan = plan.map((s) => (s.do === 'buy' ? { ...s, items: { ...s.items }, codes: [...s.codes] } : { ...s, items: { ...s.items } }));
   const codes = [...new Set(store.rules.flatMap((r) => (r.code ? [r.code] : [])))];
   const buys = next.filter((s): s is Extract<Step, { do: 'buy' }> => s.do === 'buy');
   const step = pick(next);
-  const accounts = !!store.referral || store.guards.some((g) => g.type === 'one_card_one_shopper') || store.rules.some((r) => r.oncePerShopper);
-  switch (Math.floor(rnd() * (store.reward || store.referral ? 8 : 7))) {
+  switch (Math.floor(rnd() * (accounts ? 8 : 7))) {
     case 0: { const p = pick(store.products); step.items[p.id] = (step.items[p.id] ?? 0) + 1; break; }
     case 1: { const id = pick(Object.keys(step.items)); if (id) step.items[id] = Math.max(0, step.items[id]! - 1); break; }
     case 2: { const id = pick(Object.keys(step.items)); const p = pick(store.products); if (id) { const n = step.items[id]!; delete step.items[id]; step.items[p.id] = (step.items[p.id] ?? 0) + n; } break; }
     case 3: if (codes.length && step.do === 'buy') { const c = pick(codes); step.codes = step.codes.includes(c) ? step.codes.filter((x) => x !== c) : [...step.codes, c]; } break;
     case 4: { const order = Math.floor(rnd() * buys.length); const id = pick(Object.keys(buys[order]!.items)); if (id) next.push({ do: 'return', order, items: { [id]: Math.max(1, Math.ceil(rnd() * buys[order]!.items[id]!)) } }); break; }
     case 5: next.push(buyStep({ [pick(store.products).id]: 1 }, codes.length && rnd() < 0.5 ? [pick(codes)] : [], true)); break;
-    case 7: if (accounts && step.do === 'buy') { const as = Math.floor(rnd() * 3); if (as) { step.as = as; if (store.referral) step.invitedBy = 0; } else { delete step.as; delete step.invitedBy; } } break;
+    case 7: if (step.do === 'buy') { const as = Math.floor(rnd() * 3); if (as) { step.as = as; if (store.referral) step.invitedBy = 0; } else { delete step.as; delete step.invitedBy; } } break;
     default: if (step.do === 'buy') { step.usePoints = !step.usePoints; step.useGiftCard = step.usePoints; } else step.order = Math.floor(rnd() * buys.length);
   }
   for (const s of next) for (const id of Object.keys(s.items)) if (!(s.items[id]! > 0)) delete s.items[id];
@@ -176,6 +178,7 @@ export function planKey(plan: Plan): string {
 
 export function* hunt(store: Store, intent: Intent, opts: HuntOptions): Generator<HuntProgress, HuntResult> {
   const { budget } = opts;
+  const second = usesAccounts(store, intent);
   const rnd = random(opts.seed);
   const at: HuntProgress = { tried: 0, leaking: 0, worst: 0 };
   const best = new Map<string, { plan: Plan; found: Finding }>();
@@ -221,6 +224,16 @@ export function* hunt(store: Store, intent: Intent, opts: HuntOptions): Generato
   for (const plan of opts.seeds ?? []) {
     if (spent()) break;
     attempt(plan);
+  }
+
+  // The same welcome twice, from two accounts.
+  if (intent.promises.some((p) => p.type === 'one_each')) for (const rule of store.rules.filter((r) => r.oncePerShopper)) {
+    const typed = rule.code ? [rule.code] : [];
+    const earning = baskets(store).filter((b) => play(store, [buyStep(b, typed)]).rulesUsed.includes(rule.id)).slice(0, 40);
+    for (const b of earning) {
+      const again = buyStep(b, typed);
+      if (again.do === 'buy') attempt([buyStep(b, typed), { ...again, as: 1, ...(store.referral ? { invitedBy: 0 } : {}) }]);
+    }
   }
 
   // 2. Small baskets and edges, each with every sensible return.
@@ -295,7 +308,7 @@ export function* hunt(store: Store, intent: Intent, opts: HuntOptions): Generato
   const pool: Plan[] = [...(opts.seeds ?? []), ...[...best.values()].map((b) => b.plan), ...baskets(store).slice(0, 60).map((b) => [buyStep(b)])];
   for (let draws = 0; !spent() && pool.length > 0 && draws < budget * 3; draws++) {
     let plan = pool[Math.floor(rnd() * pool.length)]!;
-    for (let n = 1 + Math.floor(rnd() * 3); n > 0; n--) plan = mutate(plan, store, rnd);
+    for (let n = 1 + Math.floor(rnd() * 3); n > 0; n--) plan = mutate(plan, store, rnd, second);
     if (attempt(plan) && pool.length < 400) pool.push(plan);
     if (due()) yield now();
   }

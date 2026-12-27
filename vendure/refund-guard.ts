@@ -1,6 +1,6 @@
 /**
- * Ferret's return guards for Vendure. Wraps any payment handler, so the check runs inside the store's own
- * refund call, before money moves. What is left of the order is priced again by Vendure's own calculator:
+ * Ferret's guards for Vendure at the moment money moves. Wraps any payment handler, so the checks run inside the store's own
+ * payment and refund calls. What is left of the order is priced again by Vendure's own calculator:
  * if a guarded promotion is no longer earned, its discount comes out of the refund. If the rest comes back later,
  * the shopper gets that discount's worth back.
  */
@@ -8,6 +8,7 @@ import {
   Order, OrderCalculator, OrderLine, PaymentMethodHandler, PromotionService, RefundLine, TransactionalConnection,
   type Injector, type RequestContext,
 } from '@vendure/core';
+import { floorOf, usedElsewhere } from './checkout-guards.ts';
 
 export interface RefundGuard {
   promotion: string;
@@ -17,19 +18,32 @@ export interface RefundGuard {
   mustCover: boolean;
 }
 
+/** Everything the shop has installed. */
+export interface Installed {
+  deals: RefundGuard[];
+  /** The most anyone gets off what they keep, in percent. */
+  limit: number | null;
+  /** Accounts that pay with the same bank card count as one shopper. */
+  oneCard: boolean;
+}
+
 type Handler = PaymentMethodHandler<any>;
 
-export function withRefundGuards(inner: Handler, guards: RefundGuard[]): Handler {
+export function withGuards(inner: Handler, installed: Installed): Handler {
   let injector: Injector;
   const inside = inner as unknown as { options: any; createPaymentFn: any; settlePaymentFn: any; cancelPaymentFn: any; createRefundFn: any };
   return new PaymentMethodHandler({
     ...(inner as any).options,
     init: async (i: Injector) => { injector = i; await (inner as any).init?.(i); },
-    createPayment: inside.createPaymentFn,
+    createPayment: async (ctx: RequestContext, order: Order, amount: number, args: any, metadata: any, method: any) => {
+      const used = installed.oneCard ? await usedElsewhere(ctx, injector, order, String(metadata?.card ?? '')) : [];
+      if (used.length) return { amount, state: 'Declined' as const, errorMessage: `This card already used ${used.join(' and ')}.`, metadata: { used } };
+      return inside.createPaymentFn(ctx, order, amount, args, metadata, method);
+    },
     settlePayment: inside.settlePaymentFn,
     cancelPayment: inside.cancelPaymentFn,
     createRefund: async (ctx: RequestContext, input: any, amount: number, order: Order, payment: any, args: any, method: any) => {
-      const right = await rightAmount(ctx, injector, input, order, payment, guards);
+      const right = await rightAmount(ctx, injector, input, order, payment, installed);
       // Staff may choose to send less. If Vendure worked the amount out itself, being short by more than rounding
       // means an earlier return was cut for a deal that no longer matters, and the shopper is owed the rest.
       const short = input.amount === undefined && right.amount - amount > ROUNDING;
@@ -44,7 +58,7 @@ export function withRefundGuards(inner: Handler, guards: RefundGuard[]): Handler
 /** Cents that rounding line by line can add up to. */
 const ROUNDING = 3;
 
-async function rightAmount(ctx: RequestContext, injector: Injector, input: any, { id }: Order, payment: any, guards: RefundGuard[]) {
+async function rightAmount(ctx: RequestContext, injector: Injector, input: any, { id }: Order, payment: any, { deals: guards, limit }: Installed) {
   const db = injector.get(TransactionalConnection);
   const order = await db.getEntityOrThrow(ctx, Order, id, {
     relations: ['lines', 'lines.productVariant', 'lines.productVariant.product', 'payments', 'payments.refunds', 'surcharges', 'shippingLines', 'customer'],
@@ -88,6 +102,11 @@ async function rightAmount(ctx: RequestContext, injector: Injector, input: any, 
     return { amount: 0, refuse: true, reason: `This return breaks ${names}, and the refund can't cover it. Send the rest back too.` };
   }
   const repriced = again.lines.reduce((n, l) => n + l.proratedLinePriceWithTax, 0);
-  const takeBack = Math.min(all, Math.max(0, repriced - paidForKept));
+  // What is kept may not slip below the limit either, whichever of the two asks for more.
+  const list = kept.reduce((n, k) => n + k.line.listPrice * k.qty, 0);
+  const underLimit = limit === null ? 0 : Math.max(0, floorOf(list, limit) - paidForKept);
+  const deal = Math.min(all, Math.max(0, repriced - paidForKept));
+  const takeBack = Math.max(deal, underLimit);
+  if (underLimit > deal) return { amount: Math.max(0, withoutGuards - takeBack), refuse: false, reason: `Nobody gets more than ${limit}% off what they keep. Refund at most ${(Math.max(0, withoutGuards - takeBack) / 100).toFixed(2)}.` };
   return { amount: Math.max(0, withoutGuards - takeBack), refuse: false, reason: `What is left no longer earns ${names}. Refund at most ${((withoutGuards - takeBack) / 100).toFixed(2)}.` };
 }

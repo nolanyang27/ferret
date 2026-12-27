@@ -8,7 +8,7 @@ import { formatGuard, formatRule, money, parseGuards } from '../core/language.ts
 import { describeLeak, perUnit } from '../core/leak.ts';
 import { judge } from '../core/promises.ts';
 import { hasLongGame, plainLook } from '../core/heist.ts';
-import { mutate, random } from '../core/search.ts';
+import { mutate, random, usesAccounts } from '../core/search.ts';
 import type { Actor, AgentName, CheckResult, EventBody, Fix, Guard, Heist, Intent, Leak, MemoryEntry, Plan, Report, RunEvent, Store, Via } from '../core/types.ts';
 import { patchHash } from './approve.ts';
 import { compareNormal, normalPlans, ordinaryReturns, type NormalPlans } from './cashier.ts';
@@ -482,7 +482,7 @@ class Run {
     let described = 0;
     for (let i = 0; i <= total; i++) {
       let plan = leak.plan;
-      if (i > 0) for (let n = 1 + (i % 3); n > 0; n--) plan = mutate(plan, copy, rnd);
+      if (i > 0) for (let n = 1 + (i % 3); n > 0; n--) plan = mutate(plan, copy, rnd, usesAccounts(copy, intent));
       const f = judge(copy, intent, plan);
       this.tried++;
       if (!f) continue;
