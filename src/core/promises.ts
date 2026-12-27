@@ -52,25 +52,34 @@ function honestNet(store: Store, clean: Plan): Cents {
     if (typed.length < 2) continue;
     starts = starts.flatMap((plan) => [...typed, -1].map((only) => plan.map((s, i) => (s.do === 'buy' && i !== only && s.codes.includes(code) ? { ...s, codes: s.codes.filter((c) => c !== code) } : s))));
   }
-  return Math.min(...[clean, ...starts.slice(0, MOST_STARTS)].map((plan) => honestFrom(store, plan)));
+  // One quick look at each, then a careful one from the best.
+  let from = clean;
+  let least = play(store, clean).net;
+  for (const plan of starts.slice(0, MOST_STARTS)) { const o = play(store, plan); if (!o.refused && o.net < least) { least = o.net; from = plan; } }
+  return from === clean ? honestFrom(store, clean) : Math.min(honestFrom(store, clean), honestFrom(store, from));
 }
 const MOST_STARTS = 24;
 
 function honestFrom(store: Store, plan: Plan): Cents {
   // Points held back at one checkout get spent at the next, so holding on to all of them is tried as a whole.
   const saver = plan.map((s) => (s.do === 'buy' ? { ...s, usePoints: false } : s));
-  let best = store.points && play(store, saver).net < play(store, plan).net ? saver : plan;
-  let least = play(store, best).net;
+  let best = plan;
+  let now = play(store, plan);
+  if (store.points) { const o = play(store, saver); if (o.net < now.net) { best = saver; now = o; } }
   plan.forEach((step, i) => {
     if (step.do !== 'buy') return;
-    const codes = step.codes.reduce<string[][]>((sets, c) => [...sets, ...sets.map((s) => [...s, c])], [[]]);
+    // Leaving out a code that did nothing changes nothing, so only the ones that worked are tried without.
+    const worked = new Set(now.books.orders[i]?.priced.applied.map((r) => r.code));
+    const idle = step.codes.filter((c) => !worked.has(c));
+    const codes = step.codes.filter((c) => worked.has(c)).reduce<string[][]>((sets, c) => [...sets, ...sets.map((s) => [...s, c])], [idle]);
+    const mine = best[i]!;
     for (const usePoints of step.usePoints && store.points ? [true, false] : [false]) for (const typed of codes) {
-      const other = best.map((s, j) => (j === i ? { ...step, codes: typed, usePoints } : s));
-      const o = play(store, other);
-      if (!o.refused && o.net < least) { least = o.net; best = other; }
+      if (mine.do === 'buy' && usePoints === mine.usePoints && typed.length === mine.codes.length) continue;
+      const o = play(store, best.map((s, j) => (j === i ? { ...step, codes: typed, usePoints } : s)));
+      if (!o.refused && o.net < now.net) { now = o; best = best.map((s, j) => (j === i ? { ...step, codes: typed, usePoints } : s)); }
     }
   });
-  return least;
+  return now.net;
 }
 
 /** The same plan with no gift cards in any basket. They hold their value, so this should change nothing. */
