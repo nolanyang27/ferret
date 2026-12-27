@@ -6,16 +6,19 @@ const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eig
 const word = (x: number) => WORDS[x] ?? String(x);
 const n = (x: number) => x.toLocaleString('en-US');
 
-/** Why this many rules and not fewer: every smaller set was tried, and here is what comes back without each one. */
+/**
+ * Why this many rules and not fewer: no smaller set works, and here is what comes back without each rule.
+ * Don't write that every smaller set was tried. Sets that lack a rule nothing else can replace are ruled out without a replay.
+ */
 export function Proof({ rules, proof }: { rules: string[]; proof: Smallest }) {
   const all = rules.map(tidy);
   return (
     <section className="proof" aria-labelledby="proof-h">
       <div className="split">
-        <h2 id="proof-h">{word(all.length)} {all.length === 1 ? 'rule' : 'rules'}. {all.length === 1 ? 'Doing nothing' : 'Fewer'} won’t hold.</h2>
+        <h2 id="proof-h">{word(all.length)} {all.length === 1 ? 'rule' : 'rules'}. {all.length === 1 ? 'Doing nothing won’t hold.' : proof.complete ? 'Fewer won’t hold.' : 'Each one is needed.'}</h2>
         <p className="lede">{proof.complete
-          ? <>There were {n(proof.choices)} rules to choose from. Ferret tried {proof.smaller === 1 ? 'the one smaller set' : `all ${n(proof.smaller)} smaller sets`} against {proof.tricks === 1 ? 'the trick' : `the ${n(proof.tricks)} tricks`} it found and {n(proof.orders)} normal orders. Every one lets a trick through or charges an honest customer more.</>
-          : <>Take any of them down and a trick comes back. There were too many smaller sets to try them all.</>}</p>
+          ? <>There were {n(proof.choices)} rules to choose from. {proof.smaller === 1 ? 'The one smaller set doesn’t work: it' : `None of the ${n(proof.smaller)} smaller sets works. Each one`} lets {proof.tricks === 1 ? 'the trick Ferret found' : `at least one of the ${n(proof.tricks)} tricks Ferret found`} through, or raises the price of at least one of the {n(proof.orders)} normal orders.</>
+          : <>Take any of them down and a trick comes back. Ferret has not ruled out every smaller set.</>}</p>
       </div>
       <ul className="sets">
         {proof.needs.map((e) => {

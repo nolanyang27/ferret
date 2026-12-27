@@ -574,7 +574,10 @@ class Run {
       needs: guards.flatMap((g) => {
         const without = { ...this.current, guards: this.current.guards.filter((x) => x !== g) };
         const back = this.known.flatMap((l) => { const f = judge(without, this.asked(l), l.plan); return f && !judge(this.current, this.asked(l), l.plan) ? [{ l, f }] : []; }).sort((a, b) => b.f.amount - a.f.amount)[0];
-        return back ? [{ rule: formatGuard(g, store), trick: describeLeak(without, intent, back.l.plan, back.f, 'search').headline, loses: back.f.amount }] : [];
+        if (!back) return [];
+        // The headline and the amount come from the same telling, because the trick is shortened first.
+        const told = describeLeak(without, intent, back.l.plan, back.f, 'search');
+        return [{ rule: formatGuard(g, store), trick: told.headline, loses: told.amount }];
       }),
     };
   }

@@ -137,6 +137,11 @@ describe('hunting', () => {
     const just = play(s, [buy({ knife: 1, towel: 1 }, { codes: ['BIG'] })]);
     expect(whole.net).toBe(just.net);
   });
+  test('sending back what was bought beside a gift card is not free money', () => {
+    // Taking the card out of the second order leaves nothing at all. The third order still happens, and earns the reward it always would.
+    const s = store({ reward: { name: 'R', every: 13000, card: 2000, takenBackOnReturn: true }, guards: [{ type: 'gift_cards_no_thanks' }, { type: 'thanks_settle' }] });
+    expect(judge(s, wants, [buy({ boots: 1 }), buy({ boots: 1, card50: 1 }), back({ boots: 1 }, 1), buy({ socks: 1 })])).toBeNull();
+  });
   test('holding points instead of spending them is not a leak', () => {
     const s = store({ points: { perDollar: 10, centsPerPoint: 1, takenBackOnReturn: true }, guards: [{ type: 'points_settle' }] });
     const spend = { usePoints: true };

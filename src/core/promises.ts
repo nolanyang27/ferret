@@ -77,7 +77,7 @@ function honestFrom(store: Store, plan: Plan): Cents {
 export function withoutCards(store: Store, plan: Plan): Plan {
   const card = new Set(giftCards(store).map((p) => p.id));
   return plan
-    .map((s) => ({ ...s, items: Object.fromEntries(Object.entries(s.items).filter(([id]) => !card.has(id))) }))
+    .map((s) => ({ ...s, items: Object.fromEntries(Object.entries(s.items).filter(([id, n]) => n > 0 && !card.has(id))) }))
     .filter((s) => Object.keys(s.items).length > 0);
 }
 
@@ -121,7 +121,8 @@ export function judge(store: Store, intent: Intent, plan: Plan, smallest = SMALL
     } else if (p.type === 'no_free_money') {
       consider(p.type, outcome.net, 0);
       if (giftCards(store).some((x) => clean.some((s) => (s.items[x.id] ?? 0) > 0))) {
-        consider(p.type, cleanNet, play(store, withoutCards(store, clean)).net);
+        const bare = play(store, withoutCards(store, clean));
+        if (!bare.refused && !cleaned.refused) consider(p.type, cleanNet, bare.net);
       }
     } else if (p.type === 'one_each') {
       if (!twoAccounts(clean)) continue;
