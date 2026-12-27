@@ -152,6 +152,8 @@ export interface CheckResult {
   tried: number;
   /** For normal_same: orders whose price moved. At most 5 are listed. */
   changed?: NormalOrder[];
+  /** For normal_same: up to 60 orders with real prices, changed ones first. */
+  sample?: NormalOrder[];
   /** For no_new_leak: what the Auditor found. */
   leak?: Leak;
 }
@@ -183,6 +185,8 @@ export interface Report {
   worstAfter: Cents;
   plansTried: number;
   normal: { orders: number; same: number; changed: NormalOrder[]; sample: NormalOrder[] };
+  /** The worst leak's same plan, run in storeAfter. `refused` is the store's reason if it said no. */
+  replay?: { receipt: ReceiptLine[]; kept: Basket; netPaid: Cents; refused: string | null };
   /** Set with needs_choice: what the owner has to decide. */
   choice?: { leak: Leak; reason: string; bestFix?: Fix };
   model: { used: boolean; name: string | null; calls: number; note: string };
