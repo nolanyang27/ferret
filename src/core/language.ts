@@ -29,7 +29,7 @@ export function formatRule(r: Rule, store: Store): string {
     : e.type === 'free' ? `${e.qty} ${formatSelector(e.item, store)} free`
     : 'free shipping';
   const head = r.code ? `code ${r.code}` : `sale "${r.name}"`;
-  return `${head}: ${[...when, (when.length ? 'get ' : '') + gets, ...(r.oncePerShopper ? ['once per shopper'] : [])].join(', ')}`;
+  return `${head}: ${[...when, (when.length ? 'get ' : '') + gets, ...(r.oncePerOrder ? ['once per order'] : []), ...(r.oncePerShopper ? ['once per shopper'] : [])].join(', ')}`;
 }
 
 export function formatGuard(g: Guard, store: Store): string {
@@ -103,12 +103,14 @@ function readRule(line: string, store: Store, taken: Set<string>): Rule {
   const when: Condition[] = [];
   let then: Effect | null = null;
   let once = false;
+  let oncePerOrder = false;
   // A comma inside a number ($1,000) is not a separator.
   for (const raw of head[3]!.split(/,(?!\d{3}\b)/)) {
     const part = raw.trim();
     let m: RegExpExecArray | null;
     if (!part) continue;
-    if (/^once per (shopper|customer|person)$/i.test(part)) once = true;
+    if (/^once per order$/i.test(part)) oncePerOrder = true;
+    else if (/^once per (shopper|customer|person)$/i.test(part)) once = true;
     else if ((m = /^buy (\d+) (.+)$/i.exec(part))) when.push({ type: 'buy', qty: readQty(m[1]!), item: readSelector(m[2]!, store) });
     else if ((m = /^spend (\$?[\d.,]+)(?: on (.+))?$/i.exec(part))) when.push({ type: 'spend', min: readMoney(m[1]!), on: m[2] ? readSelector(m[2], store) : { type: 'any' } });
     else if (then) fail('One rule can give one thing. Put the second one on its own line.');
@@ -118,7 +120,7 @@ function readRule(line: string, store: Store, taken: Set<string>): Rule {
   let id = slug(name);
   for (let n = 2; taken.has(id); n++) id = `${slug(name)}-${n}`;
   taken.add(id);
-  return { id, name, ...(code ? { code } : {}), when, then, ...(once ? { oncePerShopper: true } : {}) };
+  return { id, name, ...(code ? { code } : {}), when, then, ...(once ? { oncePerShopper: true } : {}), ...(oncePerOrder ? { oncePerOrder: true } : {}) };
 }
 
 function readGuard(text: string, store: Store): Guard {

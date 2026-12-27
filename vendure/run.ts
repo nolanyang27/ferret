@@ -1,0 +1,81 @@
+/**
+ * The whole loop on a real store:
+ * 1. start Vendure and read its live promotions,  2. let the agents find leaks and write guards,
+ * 3. carry out every leak for real,               4. install the guards as a plugin and restart,
+ * 5. try every leak again, and ring up the same normal orders on both stores.
+ */
+import { fork } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+import { normalPlans } from '../src/agents/cashier.ts';
+import { runFerret } from '../src/agents/run.ts';
+import { play } from '../src/core/engine.ts';
+import { formatStore, money } from '../src/core/language.ts';
+import { mutate, random } from '../src/core/search.ts';
+import type { Intent, Plan, Report } from '../src/core/types.ts';
+import type { RefundGuard } from './refund-guard.ts';
+import { toRefundGuards, VendureShop, type Bought } from './shop.ts';
+import { products, promotions } from './trailhead.ts';
+
+const intent: Intent = { words: 'A discount must still be earned after a return.', promises: [{ type: 'earned_after_return', except: [] }, { type: 'no_free_money' }] };
+const NORMAL = Number(process.env.NORMAL ?? 200);
+const RANDOM = Number(process.env.RANDOM_PLANS ?? 200);
+
+const shop = new VendureShop([], 3051);
+await shop.open(products, promotions);
+const store = await shop.read('Trailhead on Vendure');
+console.log(formatStore(store));
+
+let report!: Report;
+for await (const e of runFerret({ store, intent, seed: 1 })) {
+  if (e.type === 'fix.proposed') console.log(`  fixer: ${e.fix.text.join(' + ')}`);
+  if (e.type === 'check.result') console.log(`    ${e.result.pass ? 'ok  ' : 'FAIL'} ${e.result.detail}`);
+  if (e.type === 'run.finished') report = e.report;
+}
+
+// Real orders: the leaks, then normal customers, then random plans to test our model of the store against the store.
+const pick = <T,>(xs: T[], n: number) => xs.filter((_, i) => i % Math.max(1, Math.floor(xs.length / n)) === 0).slice(0, n);
+const rnd = random(11);
+const normal = pick(normalPlans(store, intent, 1).plans, NORMAL);
+const odd: Plan[] = [];
+while (odd.length < RANDOM) {
+  let p = normal[Math.floor(rnd() * normal.length)]!;
+  for (let i = 0; i < 3; i++) p = mutate(p, store, rnd);
+  if (!play(store, p).refused) odd.push(p);
+}
+const everyone = [...report.leaks.map((l) => l.plan), ...normal, ...odd];
+await shop.close();
+
+/** Each store runs in processes of its own. The plans are dealt out between them. */
+const HANDS = Number(process.env.HANDS ?? 2);
+let port = 3060;
+const ringUp = async (guards: RefundGuard[]): Promise<Bought[]> => {
+  const hands = await Promise.all(Array.from({ length: HANDS }, (_, h) => new Promise<Bought[]>((resolve, reject) => {
+    const child = fork(new URL('./play-all.ts', import.meta.url));
+    child.once('message', (bought) => resolve(bought as Bought[]));
+    child.once('exit', (code) => { if (code) reject(new Error(`A store stopped with code ${code}.`)); });
+    child.send({ plans: everyone.filter((_, i) => i % HANDS === h), guards, port: port++ });
+  })));
+  return everyone.map((_, i) => hands[i % HANDS]![Math.floor(i / HANDS)]!);
+};
+const [real, fixed] = await Promise.all([ringUp([]), ringUp(toRefundGuards(report.patch!.guards, store))]);
+
+const guarded = report.storeAfter;
+const rows = everyone.map((plan, i) => ({ plan, was: real[i]!, now: fixed[i]!, modelWas: play(store, plan), modelNow: play(guarded, plan) }));
+const leaks = rows.slice(0, report.leaks.length).map((r, i) => ({
+  headline: report.leaks[i]!.headline, model: report.leaks[i]!.amount,
+  realLoss: report.leaks[i]!.shouldPay - r.was.cash, realLossAfter: r.now.refused ? 0 : report.leaks[i]!.shouldPay - r.now.cash, after: r.now.refused ?? r.now.steps.join(', '), steps: r.was.steps.join(', '),
+}));
+const ringed = rows.slice(report.leaks.length, report.leaks.length + normal.length);
+const agree = (off: number) => rows.filter((r) => Math.abs(r.was.cash - r.modelWas.cash) <= off).length;
+const agreeNow = (off: number) => rows.filter((r) => Math.abs(r.now.cash - r.modelNow.cash) <= off && !!r.now.refused === !!r.modelNow.refused).length;
+const result = {
+  vendure: '3.9.0', guards: report.patch!.text, leaks,
+  normalOrders: { orders: ringed.length, same: ringed.filter((r) => r.was.cash === r.now.cash && !r.now.refused).length },
+  model: { plans: rows.length, exact: agree(0), withinThreeCents: agree(3), afterFixExact: agreeNow(0), afterFixWithinThreeCents: agreeNow(3) },
+};
+for (const l of leaks) console.log(`${l.headline}\n   real store: ${l.steps}. Loses ${money(l.realLoss)}. With the guards: ${l.after}. Loses ${money(l.realLossAfter)}.`);
+console.log(JSON.stringify({ ...result, leaks: undefined }, null, 2));
+const far = rows.filter((r) => Math.abs(r.was.cash - r.modelWas.cash) > 3 || Math.abs(r.now.cash - r.modelNow.cash) > 3).slice(0, 5);
+for (const f of far) console.log('DIFFERS', JSON.stringify(f.plan), f.was, f.modelWas.cash, f.now, f.modelNow.cash, f.modelNow.refused);
+writeFileSync(new URL('./result.json', import.meta.url), JSON.stringify(result, null, 2));
+process.exit(0);

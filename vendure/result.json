@@ -1,0 +1,54 @@
+{
+  "vendure": "3.9.0",
+  "guards": [
+    "on return, take back \"Big basket\" if it is no longer earned",
+    "on return, take back \"SAVE25\" if it is no longer earned",
+    "on return, take back \"Boots bring socks\" if it is no longer earned",
+    "refuse a return that breaks \"Big basket\" if the refund can't cover it"
+  ],
+  "leaks": [
+    {
+      "headline": "Keep 1 Rain Jacket for $72.50 instead of $95.00",
+      "model": 2250,
+      "realLoss": 2250,
+      "realLossAfter": 0,
+      "after": "paid 14500, refunded 5000",
+      "steps": "paid 14500, refunded 7250"
+    },
+    {
+      "headline": "Keep 1 Rain Jacket for $75.11 instead of $95.00",
+      "model": 1989,
+      "realLoss": 1989,
+      "realLossAfter": 0,
+      "after": "paid 17000, refunded 7500",
+      "steps": "paid 17000, refunded 9489"
+    },
+    {
+      "headline": "Keep 1 Wool Socks for $0.00",
+      "model": 1800,
+      "realLoss": 1800,
+      "realLossAfter": 0,
+      "after": "paid 10000, refunded 8200",
+      "steps": "paid 10000, refunded 10000"
+    },
+    {
+      "headline": "Keep 1 Rain Jacket for $77.88 instead of $95.00",
+      "model": 1712,
+      "realLoss": 1712,
+      "realLossAfter": 0,
+      "after": "This return breaks \"Big basket\", and the refund can't cover it. Send the rest back too.",
+      "steps": "paid 9100, refunded 1312"
+    }
+  ],
+  "normalOrders": {
+    "orders": 200,
+    "same": 200
+  },
+  "model": {
+    "plans": 404,
+    "exact": 401,
+    "withinThreeCents": 404,
+    "afterFixExact": 400,
+    "afterFixWithinThreeCents": 404
+  }
+}

@@ -37,6 +37,8 @@ export interface Rule {
   when: Condition[];
   then: Effect;
   oncePerShopper?: boolean;
+  /** A free item is given once, however many times the order earns it. */
+  oncePerOrder?: boolean;
 }
 
 export interface PointsPolicy {
@@ -144,6 +146,16 @@ export interface NormalOrder {
   after: Cents;
 }
 
+export interface NormalCounts {
+  /** Normal orders rung up, and how many cost the same, more or less with the change. */
+  orders: number;
+  same: number;
+  more: number;
+  less: number;
+  /** Plain orders, no trick involved, that were already past the owner's limit and now cost more. Not part of `orders`. */
+  overLimit: number;
+}
+
 export interface CheckResult {
   check: CheckName;
   pass: boolean;
@@ -151,7 +163,7 @@ export interface CheckResult {
   detail: string;
   tried: number;
   /** For normal_same: the full counts. `changed` and `sample` only list some of them. */
-  counts?: { orders: number; same: number; more: number; less: number };
+  counts?: NormalCounts;
   /** For normal_same: orders whose price moved. At most 5 are listed. */
   changed?: NormalOrder[];
   /** For normal_same: up to 60 orders with real prices, changed ones first. */
@@ -186,7 +198,7 @@ export interface Report {
   worstBefore: Cents;
   worstAfter: Cents;
   plansTried: number;
-  normal: { orders: number; same: number; more: number; less: number; changed: NormalOrder[]; sample: NormalOrder[] };
+  normal: NormalCounts & { changed: NormalOrder[]; sample: NormalOrder[] };
   /** The worst leak's same plan, run in storeAfter. `refused` is the store's reason if it said no. */
   replay?: { receipt: ReceiptLine[]; kept: Basket; netPaid: Cents; refused: string | null };
   /** Set with needs_choice: what the owner has to decide. */

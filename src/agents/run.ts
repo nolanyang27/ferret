@@ -59,9 +59,12 @@ class Run {
   private readonly effort: number;
   private readonly model: Guarded | null;
   private readonly known: Leak[] = [];
+  private readonly listed: Leak[] = [];
   private readonly fixes: Fix[] = [];
   private normal!: NormalPlans;
   private current: Store;
+  /** The worst leak in the store as it was given to us. */
+  private first: Leak | undefined;
 
   constructor(private readonly o: RunOptions, private readonly send: (e: RunEvent) => void) {
     this.clock = o.now ?? (() => performance.now());
@@ -99,6 +102,7 @@ class Run {
     const old = new Set(remembered.map((plan) => ({ plan, f: judge(store, intent, plan) })).flatMap(({ plan, f }) => (f ? [describeLeak(store, intent, plan, f, 'memory').id] : [])));
     let open = (await this.huntAs('shopper', store, remembered, 20000)).map((l) => (old.has(l.id) ? { ...l, foundBy: 'memory' as const } : l));
     this.remember(open);
+    this.first = open[0];
     for (const leak of open) this.as('shopper', viaOf(leak))({ type: 'leak.found', leak });
     if (open.length === 0) return { status: 'no_leak' };
 
@@ -161,8 +165,12 @@ class Run {
     return mine.map((m) => m.plan);
   }
 
+  /** Every plan is kept for retesting. The report lists each kind of leak once, as first found. */
   private remember(leaks: Leak[]) {
-    for (const l of leaks) if (!this.known.some((k) => k.id === l.id && k.amount >= l.amount)) this.known.push(l);
+    for (const l of leaks) {
+      if (!this.known.some((k) => k.id === l.id && k.amount >= l.amount)) this.known.push(l);
+      if (!this.listed.some((k) => k.id === l.id)) this.listed.push(l);
+    }
   }
 
   /** Known leaks that still work in the repaired store, described as they are now. */
@@ -247,10 +255,14 @@ class Run {
       }, 3, this.o.signal);
       if (won) return won;
     }
+    // A rule that overcharges normal customers still does when another rule is added to it.
+    const unfair: Guard[][] = [];
     for (const c of candidateFixes(this.current, this.o.intent, leak)) {
+      if (unfair.some((u) => u.every((g) => c.guards.some((x) => formatGuard(x, this.current) === formatGuard(g, this.current))))) continue;
       if (!once(c.guards)) continue;
       const v = await this.tryFix(leak, c.guards, c.why, 'search');
       if (v.passed) return v;
+      if (this.fixes.at(-1)?.checks.at(-1)?.check === 'normal_same') unfair.push(c.guards);
     }
     return null;
   }
@@ -279,15 +291,14 @@ class Run {
     if (!report('auditor', gone)) return reject(gone.detail);
 
     const same = this.belt('cashier', copy).ringUp(() => compareNormal(original, copy, this.normal.plans));
-    const over = this.normal.overLimit.length ? compareNormal(this.current, copy, this.normal.overLimit) : null;
-    const moved = over ? over.orders - over.same : 0;
+    const moved = this.normal.overLimit.length ? compareNormal(original, copy, this.normal.overLimit).more : 0;
     const samePass = same.more === 0;
     const n = (x: number) => x.toLocaleString('en-US');
     const sameDetail = !samePass
       ? `${n(same.more)} of ${n(same.orders)} normal orders would cost more.`
       : (same.less ? `${n(same.same)} of ${n(same.orders)} normal orders cost the same, to the cent. The other ${n(same.less)} cost less.` : `All ${n(same.orders)} normal orders cost the same, to the cent.`)
-        + (moved ? ` ${n(moved)} plain ${moved === 1 ? 'order was' : 'orders were'} already past what you allow, and will change.` : '');
-    if (!report('cashier', { check: 'normal_same', pass: samePass, detail: sameDetail, tried: same.orders, counts: { orders: same.orders, same: same.same, more: same.more, less: same.less }, changed: same.changed, sample: same.sample })) return reject(sameDetail);
+        + (moved ? ` ${n(moved)} plain ${moved === 1 ? 'order was' : 'orders were'} already past your limit and will cost more.` : '');
+    if (!report('cashier', { check: 'normal_same', pass: samePass, detail: sameDetail, tried: same.orders, counts: { orders: same.orders, same: same.same, more: same.more, less: same.less, overLimit: moved }, changed: same.changed, sample: same.sample })) return reject(sameDetail);
 
     const again = await this.belt('auditor', copy).search({ budget: Math.round(8000 * this.effort), seed: this.seed + this.fixes.length * 17, seeds: this.known.map((l) => l.plan), mutate: 0.4 });
     this.tried += again.tried;
@@ -370,16 +381,16 @@ class Run {
     const stopped = status === 'stopped';
     const after = stopped ? store : this.current;
     const guards = after.guards.slice(store.guards.length);
-    const normal = stopped || !this.normal ? { orders: 0, same: 0, more: 0, less: 0, changed: [], sample: [] } : compareNormal(store, after, this.normal.plans);
-    const fromStart = this.known.filter((l) => judge(store, intent, l.plan));
-    const worst = [...fromStart].sort((a, b) => b.amount - a.amount)[0];
+    const normal = stopped || !this.normal ? { orders: 0, same: 0, more: 0, less: 0, overLimit: 0, changed: [], sample: [] }
+      : { ...compareNormal(store, after, this.normal.plans), overLimit: compareNormal(store, after, this.normal.overLimit).more };
+    const worst = this.first;
     const again = worst && !stopped ? play(after, worst.plan, true) : null;
     const report: Report = {
       status,
       storeBefore: store,
       storeAfter: after,
       intent,
-      leaks: [...this.known].sort((a, b) => b.amount - a.amount),
+      leaks: [...this.listed].sort((a, b) => b.amount - a.amount),
       fixes: this.fixes,
       patch: guards.length ? { guards, text: guards.map((g) => formatGuard(g, store)), hash: await patchHash(store, guards) } : null,
       worstBefore: worst?.amount ?? 0,

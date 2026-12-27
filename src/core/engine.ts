@@ -168,7 +168,7 @@ function countFree(rule: Rule, lines: Line[], sees: (l: Line, s: Selector) => bo
   do {
     if (trigger && take(byPrice, trigger.item, trigger.qty) < trigger.qty) break;
     if (take(cheapFirst, item, qty, free) === 0) break;
-  } while (trigger);
+  } while (trigger && !rule.oncePerOrder);
   return free;
 }
 

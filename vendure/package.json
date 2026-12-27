@@ -1,0 +1,19 @@
+{
+  "name": "ferret-vendure",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Runs Ferret against a real Vendure store and installs the approved guards as a Vendure plugin.",
+  "scripts": {
+    "start": "tsx run.ts"
+  },
+  "dependencies": {
+    "@vendure/core": "3.9.0",
+    "@vendure/testing": "3.9.0",
+    "graphql": "16.15.0",
+    "graphql-tag": "2.13.0",
+    "sql.js": "1.17.0",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3"
+  }
+}

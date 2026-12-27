@@ -22,7 +22,7 @@ export function candidateFixes(store: Store, intent: Intent, leak: Pick<Leak, 'p
   if (cards) for (const rule of rules) singles.push({ type: 'skip_gift_cards', rule });
   if (store.points) singles.push({ type: 'points_settle' }, { type: 'gift_cards_no_points' });
   rules.forEach((a, i) => rules.slice(i + 1).forEach((b) => singles.push({ type: 'no_combine', rules: [a, b] })));
-  if (limit) singles.push({ type: 'cap', percent: limit.percent });
+  if (limit && leak.promise === 'max_off') singles.push({ type: 'cap', percent: limit.percent });
   if (returns) for (const rule of rules) singles.push({ type: 'refund_must_cover', rule });
   if (cards && returns) singles.push({ type: 'gift_cards_final' });
 

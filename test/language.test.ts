@@ -51,7 +51,7 @@ describe('writing rules', () => {
     const full = store({
       shipping: 600,
       points: { perDollar: 5, centsPerPoint: 1, takenBackOnReturn: false },
-      rules: [bootsSocks, big, { ...ten, oncePerShopper: true }, { id: 'fs', name: 'Free delivery', when: [{ type: 'spend', min: 5000, on: { type: 'category', id: 'shoes' } }], then: { type: 'free_shipping' } }],
+      rules: [bootsSocks, big, { ...ten, oncePerShopper: true }, { ...bootsSocks, id: 'one', name: 'One gift', oncePerOrder: true }, { id: 'fs', name: 'Free delivery', when: [{ type: 'spend', min: 5000, on: { type: 'category', id: 'shoes' } }], then: { type: 'free_shipping' } }],
       guards: [
         { type: 'recheck', rule: 'bs' }, { type: 'refund_must_cover', rule: 'bs' }, { type: 'skip_gift_cards', rule: 'ten' },
         { type: 'no_combine', rules: ['big', 'ten'] }, { type: 'cap', percent: 60 }, { type: 'gift_cards_final' },

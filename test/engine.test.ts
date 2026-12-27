@@ -21,6 +21,10 @@ describe('checkout', () => {
     expect(cash(s, [buy({ socks: 2 })])).toBe(1800);
     expect(cash(s, [buy({ socks: 3 })])).toBe(3600);
   });
+  test('a once per order deal gives one gift however many triggers there are', () => {
+    expect(cash(store({ rules: [{ ...bootsSocks, oncePerOrder: true }] }), [buy({ boots: 2, socks: 2 })])).toBe(25800);
+    expect(cash(store({ rules: [bootsSocks] }), [buy({ boots: 2, socks: 2 })])).toBe(24000);
+  });
   test('a spend rule looks at the price after earlier discounts', () => {
     const s = store({ rules: [{ ...ten, code: undefined }, { ...big, when: [{ type: 'spend', min: 12000, on: { type: 'any' } }] }] });
     expect(cash(s, [buy({ boots: 1 })])).toBe(10800);

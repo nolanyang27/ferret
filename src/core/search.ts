@@ -156,11 +156,24 @@ export function* hunt(store: Store, intent: Intent, opts: HuntOptions): Generato
     const gain = perUnit(plan, found.amount) - (old ? perUnit(old.plan, old.found.amount) : 0);
     if (!old || gain > 0 || (gain === 0 && rank(plan) < rank(old.plan))) {
       best.set(key, { plan, found });
-      at.worst = Math.max(...[...best.values()].map((b) => b.found.amount));
     }
     return found;
   };
   const spent = () => at.tried >= budget;
+
+  // The same leak often shows up in several shapes. Shorten each, then keep the clearest example of each kind.
+  const shortened = new Map<Plan, Leak>();
+  const kinds = (): Leak[] => {
+    const leaks = new Map<string, Leak>();
+    for (const { plan, found } of best.values()) {
+      const leak = shortened.get(plan) ?? describeLeak(store, intent, plan, found, 'search');
+      shortened.set(plan, leak);
+      const old = leaks.get(leak.id);
+      if (!old || perUnit(leak.plan, leak.amount) > perUnit(old.plan, old.amount)) leaks.set(leak.id, leak);
+    }
+    return [...leaks.values()].sort((a, b) => b.amount - a.amount || a.plan.length - b.plan.length);
+  };
+  const now = (): HuntProgress => ({ ...at, worst: kinds()[0]?.amount ?? 0 });
 
   // 1. Ideas handed in.
   for (const plan of opts.seeds ?? []) {
@@ -194,7 +207,7 @@ export function* hunt(store: Store, intent: Intent, opts: HuntOptions): Generato
         const whole: Plan = [...plan, { do: 'return', order: 0, items: r }];
         const f = attempt(whole);
         if (f) consider(whole, f.amount);
-        if (due()) yield { ...at };
+        if (due()) yield now();
       }
     }
   }
@@ -227,7 +240,7 @@ export function* hunt(store: Store, intent: Intent, opts: HuntOptions): Generato
               const whole: Plan = [...more, { do: 'return', order: i, items }];
               const g = attempt(whole);
               if (g) consider(whole, g.amount);
-              if (due()) yield { ...at };
+              if (due()) yield now();
             }
           }
           if (at.tried >= room) break deeper;
@@ -242,16 +255,9 @@ export function* hunt(store: Store, intent: Intent, opts: HuntOptions): Generato
     let plan = pool[Math.floor(rnd() * pool.length)]!;
     for (let n = 1 + Math.floor(rnd() * 3); n > 0; n--) plan = mutate(plan, store, rnd);
     if (attempt(plan) && pool.length < 400) pool.push(plan);
-    if (due()) yield { ...at };
+    if (due()) yield now();
   }
 
-  // The same leak often shows up in several shapes. Shorten each, then keep the biggest of each kind.
-  const leaks = new Map<string, Leak>();
-  for (const { plan, found } of best.values()) {
-    const leak = describeLeak(store, intent, plan, found, 'search');
-    const old = leaks.get(leak.id);
-    if (!old || perUnit(leak.plan, leak.amount) > perUnit(old.plan, old.amount)) leaks.set(leak.id, leak);
-  }
-  const sorted = [...leaks.values()].sort((a, b) => b.amount - a.amount || a.plan.length - b.plan.length);
-  return { ...at, worst: sorted[0]?.amount ?? 0, leaks: sorted.slice(0, opts.maxLeaks ?? 12) };
+  const leaks = kinds();
+  return { ...now(), leaks: leaks.slice(0, opts.maxLeaks ?? 12) };
 }
