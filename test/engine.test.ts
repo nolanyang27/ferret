@@ -1,0 +1,132 @@
+import { describe, expect, test } from 'vitest';
+import { play } from '../src/core/engine.ts';
+import { back, big, bootsSocks, buy, store, ten } from './fixtures.ts';
+
+const cash = (s: ReturnType<typeof store>, plan: Parameters<typeof play>[1]) => play(s, plan).cash;
+
+describe('checkout', () => {
+  test('charges list price when no rule applies', () => {
+    expect(cash(store(), [buy({ boots: 1, socks: 2 })])).toBe(15600);
+  });
+  test('gives the free item only when it is in the basket with its trigger', () => {
+    const s = store({ rules: [bootsSocks] });
+    expect(cash(s, [buy({ boots: 1, socks: 1 })])).toBe(12000);
+    expect(cash(s, [buy({ socks: 1 })])).toBe(1800);
+    expect(cash(s, [buy({ boots: 1, socks: 2 })])).toBe(13800);
+  });
+  test('buy one get one on the same product needs two of them', () => {
+    const bogo = { ...bootsSocks, when: [{ type: 'buy' as const, item: { type: 'product' as const, id: 'socks' }, qty: 1 }] };
+    const s = store({ rules: [bogo] });
+    expect(cash(s, [buy({ socks: 1 })])).toBe(1800);
+    expect(cash(s, [buy({ socks: 2 })])).toBe(1800);
+    expect(cash(s, [buy({ socks: 3 })])).toBe(3600);
+  });
+  test('a spend rule looks at the price after earlier discounts', () => {
+    const s = store({ rules: [{ ...ten, code: undefined }, { ...big, when: [{ type: 'spend', min: 12000, on: { type: 'any' } }] }] });
+    expect(cash(s, [buy({ boots: 1 })])).toBe(10800);
+  });
+  test('a code does nothing until typed, and once means once', () => {
+    const s = store({ rules: [{ ...ten, oncePerShopper: true }] });
+    expect(cash(s, [buy({ boots: 1 })])).toBe(12000);
+    expect(cash(s, [buy({ boots: 1 }, { codes: ['TEN'] }), buy({ boots: 1 }, { codes: ['TEN'] })])).toBe(22800);
+  });
+  test('shipping is charged for goods, not for gift cards alone, and can be free', () => {
+    const free = { id: 'fs', name: 'Free delivery', when: [{ type: 'spend' as const, min: 5000, on: { type: 'any' as const } }], then: { type: 'free_shipping' as const } };
+    const s = store({ shipping: 600, rules: [free] });
+    expect(cash(s, [buy({ socks: 1 })])).toBe(2400);
+    expect(cash(s, [buy({ boots: 1 })])).toBe(12000);
+    expect(cash(store({ shipping: 600 }), [buy({ card50: 1 })])).toBe(5000);
+  });
+  test('gift card money and points pay for later orders', () => {
+    const s = store({ points: { perDollar: 5, centsPerPoint: 1, takenBackOnReturn: true } });
+    const r = play(s, [buy({ card50: 1 }), buy({ boots: 1 }, { useGiftCard: true, usePoints: true })]);
+    expect(r.cash).toBe(5000 + 12000 - 5000 - 250);
+    expect(r.gift).toBe(0);
+  });
+});
+
+describe('returns', () => {
+  test('refund what was paid for the item, after its share of the discount', () => {
+    const s = store({ rules: [big] });
+    // $20 off spread over $120 + $30: boots carry $16.
+    expect(cash(s, [buy({ boots: 1, flask: 1 }), back({ boots: 1 })])).toBe(13000 - 10400);
+  });
+  test('returning the boots leaves the socks for nothing', () => {
+    expect(cash(store({ rules: [bootsSocks] }), [buy({ boots: 1, socks: 1 }), back({ boots: 1 })])).toBe(0);
+  });
+  test('a full return gives everything back, shipping included', () => {
+    expect(cash(store({ shipping: 600, rules: [big] }), [buy({ boots: 1, flask: 1 }), back({ boots: 1, flask: 1 })])).toBe(0);
+  });
+  test('two part returns refund the same as one', () => {
+    const s = store({ rules: [big] });
+    expect(cash(s, [buy({ boots: 1, flask: 3 }), back({ flask: 1 }), back({ flask: 2 })]))
+      .toBe(cash(s, [buy({ boots: 1, flask: 3 }), back({ flask: 3 })]));
+  });
+  test('cannot return what was not bought, or a gift card already spent', () => {
+    expect(play(store(), [buy({ boots: 1 }), back({ socks: 1 })]).refused).toBeTruthy();
+    const r = play(store(), [buy({ card50: 1 }), buy({ boots: 1 }, { useGiftCard: true }), back({ card50: 1 })]);
+    expect(r.refused).toMatch(/spent/);
+  });
+  test('a refund goes back the way it was paid', () => {
+    const r = play(store(), [buy({ card50: 1 }), buy({ flask: 1 }, { useGiftCard: true }), back({ flask: 1 }, 1)]);
+    expect(r.cash).toBe(5000);
+    expect(r.gift).toBe(5000);
+  });
+});
+
+describe('guards', () => {
+  test('recheck takes the lost deal out of the refund, once', () => {
+    const s = store({ rules: [bootsSocks], guards: [{ type: 'recheck', rule: 'bs' }] });
+    expect(cash(s, [buy({ boots: 1, socks: 1 }), back({ boots: 1 })])).toBe(1800);
+    expect(cash(s, [buy({ boots: 1, socks: 1 }), back({ boots: 1 }), back({ socks: 1 })])).toBe(0);
+    expect(cash(s, [buy({ boots: 1, socks: 1 }), back({ socks: 1 })])).toBe(12000);
+  });
+  test('recheck cannot take back more than the refund', () => {
+    const rev = { ...bootsSocks, when: [{ type: 'buy' as const, item: { type: 'product' as const, id: 'socks' }, qty: 1 }], then: { type: 'free' as const, item: { type: 'product' as const, id: 'boots' }, qty: 1 } };
+    const s = store({ rules: [rev], guards: [{ type: 'recheck', rule: 'bs' }] });
+    expect(cash(s, [buy({ boots: 1, socks: 1 }), back({ socks: 1 })])).toBe(1800);
+  });
+  test('recheck charges the delivery that is no longer free', () => {
+    const free = { id: 'fs', name: 'Free delivery', when: [{ type: 'spend' as const, min: 10000, on: { type: 'any' as const } }], then: { type: 'free_shipping' as const } };
+    const s = store({ shipping: 600, rules: [free], guards: [{ type: 'recheck', rule: 'fs' }] });
+    expect(cash(s, [buy({ boots: 1, socks: 1 }), back({ boots: 1 })])).toBe(2400);
+  });
+  test('return_together refuses to split a deal but allows sending all of it back', () => {
+    const s = store({ rules: [bootsSocks], guards: [{ type: 'return_together', rule: 'bs' }] });
+    expect(play(s, [buy({ boots: 1, socks: 1 }), back({ boots: 1 })]).refused).toBeTruthy();
+    expect(cash(s, [buy({ boots: 1, socks: 1 }), back({ boots: 1, socks: 1 })])).toBe(0);
+    expect(cash(s, [buy({ boots: 1, socks: 1 }), back({ socks: 1 })])).toBe(12000);
+  });
+  test('skip_gift_cards stops the discount and the head start toward it', () => {
+    const s = store({ rules: [big, ten] });
+    const g = store({ rules: [big, ten], guards: [{ type: 'skip_gift_cards', rule: 'big' }, { type: 'skip_gift_cards', rule: 'ten' }] });
+    expect(cash(s, [buy({ card50: 2 }, { codes: ['TEN'] })])).toBe(7200);
+    expect(cash(g, [buy({ card50: 2 }, { codes: ['TEN'] })])).toBe(10000);
+    expect(cash(g, [buy({ card50: 1, flask: 2 })])).toBe(11000);
+  });
+  test('no_combine lets the first rule win', () => {
+    const s = store({ rules: [big, ten], guards: [{ type: 'no_combine', rules: ['ten', 'big'] }] });
+    expect(cash(s, [buy({ boots: 1 }, { codes: ['TEN'] })])).toBe(10000);
+    expect(cash(s, [buy({ flask: 1 }, { codes: ['TEN'] })])).toBe(2700);
+  });
+  test('cap holds the whole order to a share of list price', () => {
+    const half = { ...ten, id: 'half', code: 'HALF', then: { type: 'percent' as const, off: 50, on: { type: 'any' as const } } };
+    const s = store({ rules: [big, half], guards: [{ type: 'cap', percent: 40 }] });
+    expect(cash(s, [buy({ boots: 1 }, { codes: ['HALF'] })])).toBe(7200);
+    expect(cash(s, [buy({ boots: 1 })])).toBe(10000);
+  });
+  test('gift card and points guards', () => {
+    const points = { perDollar: 5, centsPerPoint: 1, takenBackOnReturn: true };
+    expect(play(store({ guards: [{ type: 'gift_cards_final' }] }), [buy({ card50: 1 }), back({ card50: 1 })]).refused).toBeTruthy();
+    expect(play(store({ points, guards: [{ type: 'gift_cards_no_points' }] }), [buy({ card50: 1, flask: 1 })]).points).toBe(150);
+  });
+  test('points already spent are lost to the store unless they settle', () => {
+    const points = { perDollar: 10, centsPerPoint: 1, takenBackOnReturn: true };
+    const plan = [buy({ boots: 1 }), buy({ flask: 1 }, { usePoints: true }), back({ boots: 1 }, 0)];
+    expect(cash(store({ points }), plan)).toBe(3000 - 1200);
+    const settled = play(store({ points, guards: [{ type: 'points_settle' }] }), plan);
+    // The flask earned 180 of its own points, so 1,020 cents still come out of the refund.
+    expect(settled.points).toBe(0);
+    expect(settled.cash).toBe(3000 - 1200 + 1020);
+  });
+});
