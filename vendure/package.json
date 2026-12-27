@@ -2,6 +2,7 @@
   "name": "ferret-vendure",
   "version": "0.1.0",
   "private": true,
+  "license": "GPL-3.0-or-later",
   "type": "module",
   "description": "Runs Ferret against a real Vendure store and installs the approved guards as a Vendure plugin.",
   "scripts": {
