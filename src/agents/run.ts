@@ -136,7 +136,6 @@ class Run {
 
     // A rule that breaks a promise all by itself is a decision, not a loophole.
     let choice: Report['choice'];
-    const stuck: NonNullable<Report['choice']>[] = [];
     const setAside = new Set<string>();
     // Two tricks can share a name and need different rules. A kind is only given up on after two different examples of it.
     const failures = new Map<string, Set<string>>();
@@ -164,11 +163,7 @@ class Run {
         this.round++;
         this.as('shopper', 'system')({ type: 'agent.handoff', to: 'fixer', text: `${leak.headline}. Loses ${money(leak.amount)}.`, leak });
         const fixed = await this.repair(leak);
-        if (!fixed) {
-          giveUp(leak);
-          stuck.push(this.stuckOn(leak));
-          continue;
-        }
+        if (!fixed) { giveUp(leak); continue; }
         this.current = fixed.store;
         progressed = true;
         open = this.stillOpen(fixed.next);
@@ -186,8 +181,8 @@ class Run {
     }
     const left = await this.settle(rounds + 10);
     if (left) {
-      const same = stuck.find((c) => c.leak.id === left.id);
-      choice ??= same ?? this.stuckOn(left);
+      await this.nearMiss(left);
+      choice ??= this.stuckOn(left);
     }
     return choice ? { status: 'needs_choice', choice } : { status: 'fixed' };
   }
@@ -549,6 +544,23 @@ class Run {
       ...(percent < 100 ? [{ text: `Keep the rule and raise your limit to ${percent}%`, effect: `Up to ${money(leak.amount)} below your limit on an order like this one.`, pick: { kind: 'limit' as const, percent } }] : [{ text: 'Leave it as it is', effect: `Up to ${money(leak.amount)} below your limit on an order like this one.`, pick: { kind: 'leave' as const } }]),
       await add([{ type: 'cap', percent: limit.percent }], [...this.normal.plans, ...this.normal.overLimit].filter((p) => p.length === 1), 'plain'),
     ];
+  }
+
+  /** No rule stops this for free, so the owner has to weigh it. Finds the fewest rules that do stop it, and has the Cashier count what they cost. */
+  private async nearMiss(leak: Leak): Promise<void> {
+    const { store, intent } = this.o;
+    const like = [leak];
+    for (let n = 0; n < 6; n++) {
+      const { gentle, firm } = choicesFor(this.current, intent, like.map((l) => l.plan));
+      const choices = [...gentle, ...firm].filter((g) => !this.forOwner([g], store));
+      const { guards } = await this.belt('fixer', this.current).smallest({ store: this.current, intent, tricks: like.map((l) => ({ plan: l.plan, intent: this.asked(l) })), normal: [], choices });
+      if (!guards?.length) return;
+      this.round++;
+      await this.tryFix(leak, guards, 'This stops it, but not for free. The Cashier counts who would pay for it.', 'search');
+      const variation = this.fixes.at(-1)!.checks.find((c) => c.check === 'leak_gone' && !c.pass)?.leak;
+      if (!variation) return;
+      like.push(variation);
+    }
   }
 
   private stuckOn(leak: Leak): NonNullable<Report['choice']> {

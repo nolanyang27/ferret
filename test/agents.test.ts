@@ -4,6 +4,7 @@ import { candidateFixes, everySafeguard } from '../src/agents/fixer.ts';
 import { runFerret, type RunOptions } from '../src/agents/run.ts';
 import { AGENT_TOOLS, issue, Toolbelt } from '../src/agents/tools.ts';
 import { approve, patchHash } from '../src/agents/approve.ts';
+import { makeDeepStore } from '../bench/deep.ts';
 import { makeStore } from '../bench/stores.ts';
 import { parseRules, parseStore } from '../src/core/language.ts';
 import { samples } from '../src/core/samples.ts';
@@ -105,6 +106,16 @@ describe('the whole loop', () => {
     expect(judge(s, intent, bookmark)).not.toBeNull();
     expect(report.status === 'fixed' && judge(report.storeAfter, intent, bookmark) !== null).toBe(false);
   }, 30_000);
+  test('when only a rule that costs a normal customer would help, offers that rule, and taking it closes the store', async () => {
+    // Practice store 23: gift cards count toward the reward. Someone who buys one honestly would get their thank-you an order later.
+    const { store: s, intent } = makeDeepStore(23);
+    const { report } = await run(s, intent, { seed: 1, effort: 1 });
+    expect(report.status).toBe('needs_choice');
+    const pick = report.choice!.options.map((o) => o.pick).find((x) => x?.kind === 'guards');
+    if (pick?.kind !== 'guards') throw new Error('no rule on offer');
+    const { report: then } = await run({ ...s, guards: [...s.guards, ...pick.guards] }, intent, { seed: 1, effort: 1 });
+    expect(['fixed', 'no_leak']).toContain(then.status);
+  });
   test('closes the trick it can close, and asks only about the part that is the owner’s', async () => {
     // The deal is 40% off with no trick at all, and it can also be kept after a return. Only the first is a question.
     const { store: s } = parseStore('store "Corner Shop"\nproduct "Tea" $8 drinks\nproduct "Cup" $12 cups\nsale "Cup deal": buy 1 Cup, get 1 Tea free');

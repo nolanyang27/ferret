@@ -91,7 +91,7 @@ async function measure(seed: number): Promise<Row> {
     const wants = pick.kind === 'limit' ? { ...intent, promises: intent.promises.map((p) => (p.type === 'max_off' ? { ...p, percent: pick.percent } : p)) } : intent;
     let then!: Report;
     for await (const e of runFerret({ store: next, intent: wants, seed: 1 })) if (e.type === 'run.finished') then = e.report;
-    answers.push({ pick: pick.kind === 'limit' ? `raise the limit to ${pick.percent}%` : 'keep the limit', status: then.status, stillLeaks: longLook(then.storeAfter, wants, seed + 70_000).found, rules: then.storeAfter.guards.length - store.guards.length });
+    answers.push({ pick: pick.kind === 'limit' ? `raise the limit to ${pick.percent}%` : report.choice!.leak.contradiction ? 'keep the limit' : 'take the rule', status: then.status, stillLeaks: longLook(then.storeAfter, wants, seed + 70_000).found, rules: then.storeAfter.guards.length - store.guards.length });
   }
   let model: Row['model'] = null;
   if (readSettings(process.env).model) {
@@ -152,7 +152,7 @@ if (process.send) {
     fixedStoresThatHeld: fixed.filter((r) => kinds(r.repaired!.stillLeaks).length === 0).length,
     leakyStoresClosed: { ferret: leaky.filter((r) => r.ferret.status === 'fixed' && kinds(r.repaired!.stillLeaks).length === 0).length, blanket: leaky.filter((r) => r.blanket.stillLeaks.length === 0).length, of: leaky.length },
     /** Ferret's question is answered one way, then the other. */
-    afterTheOwnerAnswers: Object.fromEntries((['keep the limit', 'raise the limit'] as const).map((a) => {
+    afterTheOwnerAnswers: Object.fromEntries((['keep the limit', 'raise the limit', 'take the rule'] as const).map((a) => {
       const of = rows.flatMap((r) => r.answers.filter((x) => x.pick.startsWith(a)));
       return [a, { closed: of.filter((x) => kinds(x.stillLeaks).length === 0).length, of: of.length }];
     })),
