@@ -7,17 +7,17 @@ import { viewOf } from './view';
  * The first of each kind gets time to be read. After that the run speeds up.
  */
 export const PACE = {
-  hunt: 2400, propose: [2600, 900], check: [1400, 420], rejectedForCustomers: [4400, 1200], rejected: 1300, passed: 600, other: 120, theftStep: 2100,
+  hunt: 2400, longHunt: 5200, propose: [2600, 900], check: [1400, 420], rejectedForCustomers: [4400, 1200], rejected: 1300, passed: 600, other: 120, theftStep: 2100, longTheft: 11000,
 } as const;
 
-function restAfter(events: RunEvent[], i: number): number {
+function restAfter(events: RunEvent[], i: number, hunt: number): number {
   const e = events[i];
   if (!e) return 0;
   const seen = (match: (x: RunEvent) => boolean) => events.slice(0, i).filter(match).length;
   switch (e.type) {
     case 'search.progress': {
       const n = events.filter((x) => x.type === e.type && x.agent === e.agent && x.round === e.round).length;
-      return Math.min(260, Math.max(16, PACE.hunt / n));
+      return Math.min(260, Math.max(16, hunt / n));
     }
     case 'fix.proposed': return PACE.propose[seen((x) => x.type === e.type) ? 1 : 0];
     case 'check.result': return PACE.check[seen((x) => x.type === e.type) > 2 ? 1 : 0];
@@ -47,7 +47,7 @@ export function useReducedMotion(): boolean {
  * Shows a run's events at a readable pace. It waits at one gate, after the theft,
  * until `openGate` is called. Events may keep arriving while it plays.
  */
-export function usePlayback(events: RunEvent[], runKey: string) {
+export function usePlayback(events: RunEvent[], runKey: string, { hold = false, longHunt = false } = {}) {
   const [shown, setShown] = useState(0);
   const [step, setStep] = useState(0);
   const [gateOpen, setGate] = useState(false);
@@ -67,15 +67,15 @@ export function usePlayback(events: RunEvent[], runKey: string) {
   const atGate = view.phase === 'theft' && !gateOpen && next !== undefined && next.type !== 'leak.found';
 
   useEffect(() => {
-    if (paused || stopped || !next || atGate) return;
-    const id = setTimeout(() => setShown((n) => n + 1), shown ? restAfter(events, shown - 1) : 0);
+    if (paused || stopped || !next || atGate || (hold && shown > 0)) return;
+    const id = setTimeout(() => setShown((n) => n + 1), shown ? restAfter(events, shown - 1, longHunt ? PACE.longHunt : PACE.hunt) : 0);
     return () => clearTimeout(id);
-  }, [events, shown, next, atGate, paused, stopped]);
+  }, [events, shown, next, atGate, paused, stopped, hold, longHunt]);
 
   // step 0 = everything still on the wall, theftSteps + 1 = the reveal
   useEffect(() => {
     if (view.phase !== 'theft' || paused || step > theftSteps) return;
-    const id = setTimeout(() => setStep((s) => s + 1), step === 0 ? 700 : PACE.theftStep);
+    const id = setTimeout(() => setStep((s) => s + 1), step === 0 ? 700 : Math.min(PACE.theftStep, PACE.longTheft / theftSteps));
     return () => clearTimeout(id);
   }, [view.phase, paused, step, theftSteps]);
 

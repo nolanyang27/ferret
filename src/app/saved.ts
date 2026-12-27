@@ -1,4 +1,5 @@
-/** What this browser remembers: each store as last edited, what its owner wants, and every trick found. */
+/** What this browser remembers: each store as last edited, what its owner wants, every trick found, and who approved what. */
+import type { Signed } from '../agents/approvals.ts';
 import { parseStore } from '../core/language.ts';
 import { samples } from '../core/samples.ts';
 import type { Intent, MemoryEntry, Store } from '../core/types.ts';
@@ -8,6 +9,10 @@ export interface Saved {
   stores: Record<string, Store>;
   intents: Record<string, Intent>;
   memory: MemoryEntry[];
+  /** Signed decisions, oldest first. Starting a store over doesn't erase them: that is what a record is for. */
+  record: Signed[];
+  /** The name used last time. */
+  name: string;
 }
 
 const KEY = 'ferret-1';
@@ -21,6 +26,8 @@ export const fresh = (): Saved => ({
   stores: Object.fromEntries(samples.map((s) => [s.store.id, s.store])),
   intents: Object.fromEntries(samples.map((s) => [s.store.id, s.intent])),
   memory: [],
+  record: [],
+  name: '',
 });
 
 export function restore(text: string | null): Saved {
@@ -37,6 +44,8 @@ export function restore(text: string | null): Saved {
       stores: Object.fromEntries(ids.map((id) => [id, usable(id) ? s.stores[id]! : start.stores[id]!])),
       intents: Object.fromEntries(ids.map((id) => [id, wanted(id) ? s.intents[id]! : start.intents[id]!])),
       memory: s.memory,
+      record: Array.isArray(s.record) ? s.record : [],
+      name: typeof s.name === 'string' ? s.name : '',
     };
   } catch {
     return start;
@@ -73,6 +82,7 @@ export function ownStore(s: Saved, text: string): OwnStore {
   return {
     ok: true,
     saved: {
+      ...s,
       current: OWN,
       stores: { ...s.stores, [OWN]: store },
       intents: { ...s.intents, [OWN]: intent },
@@ -98,7 +108,7 @@ export function startOver(s: Saved): Saved {
   if (id !== OWN) return { ...s, stores: { ...s.stores, [id]: start.stores[id]! }, intents: { ...s.intents, [id]: start.intents[id]! }, memory };
   const { [OWN]: _store, ...stores } = s.stores;
   const { [OWN]: _intent, ...intents } = s.intents;
-  return { current: start.current, stores, intents, memory };
+  return { ...s, current: start.current, stores, intents, memory };
 }
 
 /** Take a rule out, with any guard that names it. */

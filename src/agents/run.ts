@@ -188,8 +188,24 @@ class Run {
     return choice ? { status: 'needs_choice', choice } : { status: 'fixed' };
   }
 
-  /** A trick that only works because of a rule the owner has to decide on. */
-  private ownersOwn = (l: Leak) => l.contradiction || this.owners.some((o) => leansOn(l, o));
+  /**
+   * A trick that leans on a rule the owner has to decide on, and that every other safeguard together doesn't stop.
+   * If the others do stop it, it is a trick like any other and gets a rule.
+   */
+  private ownersOwn = (l: Leak): boolean => {
+    if (l.contradiction) return true;
+    if (!this.owners.some((o) => leansOn(l, o) || (l.promise === 'max_off' && l.rules.some((r) => o.rules.includes(r))))) return false;
+    const { store, intent } = this.o;
+    const rest = choicesFor(store, intent, [l.plan]).gentle.filter((g) => !this.forOwner([g], store));
+    return judge({ ...store, guards: [...store.guards, ...rest] }, this.asked(l), l.plan) !== null;
+  };
+
+  /** What a rule against this trick has to restore. The part that waits for the owner's answer is left out. */
+  private asked(l: Leak): Intent {
+    const { intent } = this.o;
+    const waits = l.promise !== 'max_off' && l.rules.some((r) => this.owners.some((o) => o.rules.includes(r)));
+    return waits ? { ...intent, promises: intent.promises.filter((p) => p.type !== 'max_off') } : intent;
+  }
 
   /** The last word on the smallest set, and which safeguards it was picked from. */
   private answer: Answer | null = null;
@@ -203,14 +219,14 @@ class Run {
     const { store, intent } = this.o;
     /** Tricks that no fair set of rules stops. The owner hears about the worst one. */
     const beyond: Leak[] = [];
-    const open = () => this.known.filter((l) => !beyond.includes(l) && !this.ownersOwn(l) && judge(store, intent, l.plan) !== null && !this.sharedWithOwner(l));
+    const open = () => this.known.filter((l) => !beyond.includes(l) && !this.ownersOwn(l) && judge(store, intent, l.plan) !== null);
     for (;;) {
       const tricks = open();
-      let answer = await this.fewest(tricks.map((l) => l.plan));
+      let answer = await this.fewest(tricks);
       if (!answer.guards) {
         // Leave out the tricks that can't be stopped fairly even alone, and solve the rest.
         const hopeless: Leak[] = [];
-        for (const l of tricks) if (!(await this.fewest([l.plan])).guards) hopeless.push(l);
+        for (const l of tricks) if (!(await this.fewest([l])).guards) hopeless.push(l);
         // Each can be stopped, but not all together: the smallest one is what the owner has to weigh.
         beyond.push(...(hopeless.length ? hopeless : tricks.slice(-1)));
         if (tricks.length === 0) break;
@@ -236,7 +252,7 @@ class Run {
       const before = this.known.length;
       const found = (await this.huntAs('auditor', this.current, this.known.map((l) => l.plan), 40000)).filter((l) => !this.ownersOwn(l));
       this.remember(found);
-      const fresh = this.known.slice(before).filter((l) => !this.sharedWithOwner(l));
+      const fresh = this.known.slice(before);
       if (fresh.length === 0) break;
       for (const l of fresh) this.as('auditor', viaOf(l))({ type: 'leak.found', leak: l });
       if (this.round >= rounds) return fresh[0]!;
@@ -244,15 +260,10 @@ class Run {
     return beyond.filter((l) => judge(this.current, intent, l.plan)).sort((a, b) => b.amount - a.amount)[0] ?? null;
   }
 
-  /** The same order with no trick in it is already the owner's question. */
-  private sharedWithOwner(l: Leak): boolean {
-    if (this.owners.length === 0 || l.promise !== 'max_off') return false;
-    return this.owners.some((o) => l.rules.some((r) => o.rules.includes(r)));
-  }
-
-  private async fewest(tricks: Plan[]): Promise<Answer> {
+  private async fewest(leaks: Leak[]): Promise<Answer> {
     const { store, intent } = this.o;
-    const { gentle, firm } = choicesFor(store, intent, tricks);
+    const tricks = leaks.map((l) => ({ plan: l.plan, intent: this.asked(l) }));
+    const { gentle, firm } = choicesFor(store, intent, leaks.map((l) => l.plan));
     // What would settle the owner's own question stays out.
     const allowed = (gs: Guard[]) => gs.filter((g) => !this.forOwner([g], store));
     const first = allowed(gentle);
@@ -538,7 +549,7 @@ class Run {
       tricks: this.known.length, orders: this.normal.plans.length, choices: this.answer.choices, smaller: this.answer.smaller, complete: this.answer.complete,
       needs: guards.flatMap((g) => {
         const without = { ...this.current, guards: this.current.guards.filter((x) => x !== g) };
-        const back = this.known.flatMap((l) => { const f = judge(without, intent, l.plan); return f && !judge(this.current, intent, l.plan) ? [{ l, f }] : []; }).sort((a, b) => b.f.amount - a.f.amount)[0];
+        const back = this.known.flatMap((l) => { const f = judge(without, this.asked(l), l.plan); return f && !judge(this.current, this.asked(l), l.plan) ? [{ l, f }] : []; }).sort((a, b) => b.f.amount - a.f.amount)[0];
         return back ? [{ rule: formatGuard(g, store), trick: describeLeak(without, intent, back.l.plan, back.f, 'search').headline, loses: back.f.amount }] : [];
       }),
     };

@@ -8,11 +8,13 @@ import { judge } from '../core/promises.ts';
 import type { Guard, Intent, Plan, Store } from '../core/types.ts';
 import { everySafeguard } from './fixer.ts';
 
+export interface Trick { plan: Plan; intent?: Intent }
+
 export interface Question {
   store: Store;
   intent: Intent;
-  /** Plans that must stop working. */
-  tricks: Plan[];
+  /** Plans that must stop working. One can come with its own list of promises, when the owner still has to settle the others. */
+  tricks: Trick[];
   /** Plans that must cost what they cost now. */
   normal: Plan[];
   /** Safeguards to choose from. */
@@ -69,7 +71,7 @@ const choose = (n: number, k: number): number => { let r = 1; for (let i = 0; i 
 export function* smallestSet({ store, intent, tricks, normal, choices, most = 60_000 }: Question): Generator<number, Answer> {
   const answer: Answer = { guards: null, choices: choices.length, needed: 0, smaller: 0, complete: true };
   const with_ = (guards: Guard[]): Store => ({ ...store, guards: [...store.guards, ...guards] });
-  const through = (guards: Guard[]) => { const after = with_(guards); return suspects.findIndex((p) => judge(after, intent, p) !== null); };
+  const through = (guards: Guard[]) => { const after = with_(guards); return suspects.findIndex((t) => judge(after, t.intent ?? intent, t.plan) !== null); };
   // Whatever caught the last set is asked first, because it usually catches the next one too.
   const suspects = [...tricks];
   const customers = normal.map((plan) => ({ plan, was: play(store, plan) }));

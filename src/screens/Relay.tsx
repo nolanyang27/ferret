@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Actor, RunEvent } from './core-types';
+import { Permissions } from './Permissions';
+import type { AskGate, LogLine, Tools } from './trust-types';
 import { AGENT_NAME, VIA_TEXT, logText, turnsOf } from './view';
 
 const LANES: { id: Actor; job: string }[] = [
@@ -15,10 +17,10 @@ const GAP = 22;
 /** How many steps a phone lists before asking. ferret.css hides the rest. */
 const PHONE_STEPS = 6;
 
-interface Props { events: RunEvent[]; waitingForPerson?: boolean; approved?: boolean }
+interface Props { events: RunEvent[]; waitingForPerson?: boolean; approved?: boolean; tools?: Tools; ask?: AskGate; log?: LogLine[] }
 
 /** Who did what, in order, and who they passed it to. One lane per agent, time runs to the right. */
-export function Relay({ events, waitingForPerson, approved }: Props) {
+export function Relay({ events, waitingForPerson, approved, tools, ask, log }: Props) {
   const turns = turnsOf(events).filter((t) => t.agent !== 'system');
   if (waitingForPerson || approved) {
     turns.push({ key: 'you', agent: 'person', via: 'person', did: approved ? 'Approved the change' : 'Your turn: approve it or turn it down', mood: approved ? 'good' : 'plain' });
@@ -88,6 +90,7 @@ export function Relay({ events, waitingForPerson, approved }: Props) {
           </ol>
         </details>
       )}
+      {tools && <Permissions tools={tools} ask={ask} log={log} />}
     </section>
   );
 }

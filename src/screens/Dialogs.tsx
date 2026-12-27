@@ -276,6 +276,8 @@ export function IntentDialog({ open, intent, store, canRead, reading, readError,
         )}
         <label><input type="checkbox" role="switch" checked={Boolean(find('no_free_money'))} onChange={(e) => put('no_free_money', e.target.checked ? { type: 'no_free_money' } : null)} />
           <span>Nobody leaves with more money than they came with.</span></label>
+        <label><input type="checkbox" role="switch" checked={Boolean(find('one_each'))} onChange={(e) => put('one_each', e.target.checked ? { type: 'one_each' } : null)} />
+          <span>One person gets each welcome offer once.</span></label>
         <label><input type="checkbox" role="switch" checked={Boolean(cap)} onChange={(e) => put('max_off', e.target.checked ? { type: 'max_off', percent: 60 } : null)} />
           <span>Nobody gets more than {cap ? (
             <input className="inline-num" aria-label="Most percent off, from 1 to 100" aria-invalid={!goodPercent} inputMode="numeric" value={percent}

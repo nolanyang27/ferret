@@ -37,8 +37,8 @@ export function CheckList({ fix, brief = false }: { fix: FixView; brief?: boolea
 
 export function intentLines(intent: Intent): string[] {
   return intent.promises.map((p) => p.type === 'earned_after_return' ? 'A discount must still be earned after a return.'
-    : p.type === 'no_free_money' ? 'Nobody leaves with more money than they came with.'
     : p.type === 'one_each' ? 'One person gets each welcome offer once.'
+    : p.type === 'no_free_money' ? 'Nobody leaves with more money than they came with.'
     : `Nobody gets more than ${p.percent}% off what they keep.`);
 }
 
@@ -78,6 +78,8 @@ export interface PanelProps {
   /** Rules approved on this or an earlier visit that are switched on now. */
   live?: number;
   onChoose?: (index: number) => void;
+  /** The wall beside this shows what the checks found, so the ending only has to say that they passed. */
+  besideWall?: boolean;
 }
 
 /** The left side: what is happening, in one headline, and the one thing to do next. */
@@ -125,7 +127,7 @@ export function Panel(p: PanelProps) {
   if (view.phase === 'hunting') {
     return (
       <Sheet title="The Shopper is trying every trick." actions={<><button type="button" className="quiet" onClick={p.onStop}>Stop</button>{pause}</>}>
-        <p className="count"><b>{view.tried.toLocaleString('en-US')}</b> orders tried</p>
+        {view.tried > 0 && <p className="count"><b>{view.tried.toLocaleString('en-US')}</b> orders tried</p>}
         <p className="lede">{view.leaking > 0
           ? <>{view.leaking.toLocaleString('en-US')} of them lose money. The worst so far costs {money(view.worst)}.</>
           : 'It buys, stacks codes, spends points and sends things back.'}</p>
@@ -235,7 +237,7 @@ function Ending(p: PanelProps & { report: Report }) {
         : <><button type="button" className="press" onClick={() => report.patch && p.onApprove(report.patch.hash)}>{many ? `Approve these ${lines.length} rules` : 'Approve this rule'}</button><button type="button" className="quiet" onClick={p.onDecline}>{many ? 'Turn them down' : 'Turn it down'}</button></>}>
       {p.stale && <Notice tone="bad" title="The store changed after this rule was tested.">Run it again so the rules are checked against the store as it is now.</Notice>}
       {many || lines.length ? <Ticket lines={lines} state={p.declined ? 'rejected' : 'new'} note={p.declined ? 'Not in use' : 'Waiting for you. No agent can turn a rule on.'} /> : null}
-      {passed && !p.declined && <><p className="lede">{returnsLine(report) ?? tidy(passed.checks.find((c) => c.check === 'normal_same')?.detail ?? '')}</p><CheckList fix={passed} brief /></>}
+      {passed && !p.declined && <><p className="lede">{returnsLine(report) ?? tidy(passed.checks.find((c) => c.check === 'normal_same')?.detail ?? '')}</p>{p.besideWall ? <p className="all-passed"><span className="check-mark" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9" /></svg></span>All three checks passed.</p> : <CheckList fix={passed} brief />}</>}
       {p.declined && <p className="lede">Your rules are exactly as they were, so the leak is still open.</p>}
     </Sheet>
   );

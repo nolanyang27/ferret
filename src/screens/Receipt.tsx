@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import type { Leak } from './core-types';
 import { Price, money } from './money';
 import { tidy } from './view';
@@ -8,9 +9,17 @@ export function Receipt({ leak, step, refused, closed = false }: { leak: Leak; s
   const storeMoney = last !== undefined && last.cashTotal !== leak.netPaid;
   const total = leak.receipt.length;
   const over = step > total;
+  // A long theft gets tighter lines, and the list follows the newest one.
+  const long = total > 4;
+  const list = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    const el = list.current;
+    const at = el?.children[Math.min(step, total) - 1] as HTMLElement | undefined;
+    if (long && el && at) el.scrollTo({ top: over ? 0 : at.offsetTop - el.clientHeight + at.offsetHeight + 60, behavior: 'smooth' });
+  }, [step, long, over, total]);
   return (
-    <div className="receipt" aria-live="polite">
-      <ol>
+    <div className={`receipt ${long ? 'is-long' : ''}`} aria-live="polite">
+      <ol ref={list} tabIndex={long ? 0 : undefined} aria-label={long ? `The theft, ${total} steps` : undefined}>
         {leak.receipt.map((l, i) => (
           <li key={i} className={i < step ? 'is-printed' : ''} aria-hidden={i >= step}>
             <span className="r-text">{tidy(l.text)}</span>

@@ -1,16 +1,24 @@
 import { useState } from 'react';
 import type { Intent, MemoryEntry, Rule, RunEvent, Store } from './core-types';
+import { Approvals, SignDialog, type Answer } from './Approvals';
 import { Mark } from './art';
+import { Heist } from './Heist';
 import { Dialog, IntentDialog, RuleDialog, StoreDialog } from './Dialogs';
 import { Memory } from './Memory';
 import { OrdersWall } from './OrdersWall';
 import { Notice, Panel } from './Panel';
+import { Proof } from './Proof';
 import { Relay } from './Relay';
 import { Score } from './Score';
 import { PlayedStage, ShopStage } from './ShopStage';
 import { RuleRail } from './Tickets';
 import { usePlayback } from './usePlayback';
+import { useWall } from './useWall';
 import { ordersOf, replayOf, tidy } from './view';
+import type { ApprovalRecord, AskGate, CheckRecords, Heist as Game, LogLine, SmallestSet, Tools } from './trust-types';
+import { WallStage } from './WallStage';
+import type { WallSource } from './wall-types';
+import { YourTurn } from './YourTurn';
 
 export type ModelStatus =
   | { kind: 'ready'; name: string } | { kind: 'none' } | { kind: 'off' }
@@ -50,7 +58,24 @@ export interface ScreenProps {
   canReset?: boolean;
   onReset?: () => void;
   /** Pick one of the options on "This one is your call", by its place in the list. */
-  onChoose?: (index: number) => void;
+  onChoose?: (index: number, name?: string) => void;
+  /** The orders behind this run. Make a new one for each run. Without it the store stays lit and the wall is not shown. */
+  wall?: WallSource;
+  /** Signed answers so far. With this, every approval asks for a name first and passes it on. */
+  approvals?: ApprovalRecord[];
+  onCheckApprovals?: CheckRecords;
+  onDownloadApprovals?: () => void;
+  /** The name used last time. */
+  signer?: string;
+  /** Which agent may use which tool, and a way to send one real request through that gate. */
+  tools?: Tools;
+  onAskGate?: AskGate;
+  /** The calls the agents made in this run. */
+  log?: LogLine[];
+  /** Why no smaller set of rules would do. */
+  proof?: SmallestSet;
+  /** The most one shopper could take, before the fix and after it. */
+  heist?: { before: Game; after?: Game };
   onRetryLoad: () => void;
   onPickStore: (id: string) => void;
   /** Return false to keep the dialog open, for example when the text can't be read. */
@@ -61,9 +86,9 @@ export interface ScreenProps {
   onReadWords: (t: string) => void;
   onRun: () => void;
   onStop: () => void;
-  onApprove: (hash: string) => void;
-  onDecline: () => void;
-  onUndo: () => void;
+  onApprove: (hash: string, name?: string) => void;
+  onDecline: (name?: string) => void;
+  onUndo: (name?: string) => void;
   onReplayMemory: () => void;
   onUseModel: (on: boolean) => void;
 }
@@ -72,10 +97,19 @@ export interface ScreenProps {
 const firstSentence = (text: string) => text.split(/(?<=\.)\s+(?=\d|[A-Z])/)[0] ?? text;
 
 export function Screen(p: ScreenProps) {
-  const play = usePlayback(p.events, p.runKey);
+  const wall = useWall(p.wall);
+  // The hunt waits a moment for its orders, so the wall never has to catch up.
+  const play = usePlayback(p.events, p.runKey, { hold: wall === undefined, longHunt: Boolean(wall) });
   const { view } = play;
   const [dialog, setDialog] = useState<'rule' | 'intent' | 'store' | 'approved' | 'reset' | null>(null);
-  const [tab, setTab] = useState<'orders' | 'shop'>('orders');
+  const [tab, setTab] = useState<'wall' | 'orders' | 'shop'>('wall');
+
+  // With a record to keep, every answer waits for a name.
+  const [signing, setSigning] = useState<{ did: Answer; rules: string[]; send: (name?: string) => void } | null>(null);
+  const answer = (did: Answer, rules: string[], send: (name?: string) => void) => {
+    if (p.approvals === undefined) send();
+    else setSigning({ did, rules: rules.map(tidy), send });
+  };
 
   const report = view.report;
   const leak = view.leaks[0];
@@ -91,7 +125,6 @@ export function Screen(p: ScreenProps) {
   const nothingOffered = choosing && !report?.patch;
   const canShowOrders = (inFix || finished || (choosing && (!nothingOffered || normalCheck?.pass === false))) && Boolean(normalCheck || report?.normal.orders);
   const after = leak && replayOf(leak, report);
-  const showOrders = canShowOrders && !(finished && tab === 'shop');
 
   const normal = nothingOffered ? undefined
     : (finished || offered) && report ? report.normal
@@ -104,6 +137,10 @@ export function Screen(p: ScreenProps) {
     : view.phase === 'theft' && !play.theftOver ? undefined
     : leak ? view.worstLeft ?? view.worst : undefined;
   const live = p.guardText ?? (p.approved ? p.approvedText ?? [] : []);
+  // The lights go out while someone is robbing the store, and come back on when nothing gets out.
+  const dark = Boolean(p.wall) && wall !== null && !play.stopped && report?.status !== 'stopped' && (view.phase !== 'idle' && !(view.phase === 'done' && (closed || report?.status === 'no_leak')));
+  const onWall = Boolean(wall) && !play.stopped && view.phase !== 'idle' && view.phase !== 'theft' && report?.status !== 'stopped' && !(view.phase === 'done' && tab !== 'wall');
+  const showOrders = !onWall && canShowOrders && !(finished && tab === 'shop');
   // While the store is running nobody edits the rules under it.
   const running = view.phase !== 'idle' && view.phase !== 'done';
 
@@ -126,7 +163,7 @@ export function Screen(p: ScreenProps) {
       </header>
 
       <main id="main">
-        <div className="bench">
+        <div className={`bench ${dark ? 'is-night' : ''} ${onWall ? 'is-wall' : ''} ${wall && view.phase === 'done' ? 'is-done' : ''}`}>
           {p.loadError ? (
             <section className="panel" role="alert">
               <h1>The store didn’t open.</h1>
@@ -134,38 +171,46 @@ export function Screen(p: ScreenProps) {
               <div className="actions"><button type="button" className="press" onClick={p.onRetryLoad}>Try again</button></div>
             </section>
           ) : (
-            <Panel withModel={p.model.kind === 'ready'} view={view} storeName={p.store?.name ?? 'the store'} products={p.store?.products ?? []} intent={p.intent} step={play.step} busy={!p.store}
+            <Panel besideWall={onWall} withModel={p.model.kind === 'ready'} view={view} storeName={p.store?.name ?? 'the store'} products={p.store?.products ?? []} intent={p.intent} step={play.step} busy={!p.store}
               theftOver={play.theftOver} waiting={play.waiting} paused={play.paused} approved={p.approved} declined={p.declined} stale={p.stale}
-              onRun={() => { setTab('orders'); toTop(); p.onRun(); }} stopped={play.stopped} onStop={() => { play.stop(); p.onStop(); }} onFix={() => { toTop(); play.openGate(); }} onReplayTheft={play.replayTheft} onSkipTheft={play.skipTheft} onSkipToEnd={play.skipToEnd}
-              onPause={play.setPaused} onApprove={p.onApprove} onDecline={p.onDecline} onUndo={p.onUndo}
-              onEditIntent={() => setDialog('intent')} onAddRule={() => setDialog('rule')} live={live.length} onChoose={p.onChoose && ((i) => { toTop(); p.onChoose?.(i); })}
+              onRun={() => { setTab('wall'); toTop(); p.onRun(); }} stopped={play.stopped} onStop={() => { play.stop(); p.onStop(); }} onFix={() => { toTop(); play.openGate(); }} onReplayTheft={play.replayTheft} onSkipTheft={play.skipTheft} onSkipToEnd={play.skipToEnd}
+              onPause={play.setPaused} onApprove={(hash) => answer('approved', report?.patch?.text ?? [], (name) => p.onApprove(hash, name))}
+              onDecline={() => answer('turned down', report?.patch?.text ?? [], (name) => p.onDecline(name))} onUndo={() => answer('undone', p.approvedText ?? report?.patch?.text ?? [], (name) => p.onUndo(name))}
+              onEditIntent={() => setDialog('intent')} onAddRule={() => setDialog('rule')} live={live.length} onChoose={p.onChoose && ((i) => { const o = report?.choice?.options[i]; const go = (name?: string) => { toTop(); p.onChoose?.(i, name); }; if (o?.pick?.kind === 'guards') answer('approved', [o.text], go); else go(); })}
               onEditStore={p.onStoreText && p.storeText !== undefined ? () => setDialog('store') : undefined} onReset={p.canReset && p.onReset ? () => setDialog('reset') : undefined} />
           )}
 
           <div className="stage">
             {p.model.kind === 'problem' && <Notice title={p.model.text}>The run carries on with plain search.</Notice>}
             {p.model.kind !== 'problem' && view.problems.length > 0 && <Notice title={view.problems.at(-1) ?? ''}>The run carries on with plain search.</Notice>}
-            {finished && report?.replay && (
+            {((finished && report?.replay) || (wall && choosing)) && (
               <div className="tabs" role="group" aria-label="What to look at">
-                <button type="button" aria-pressed={tab === 'orders'} onClick={() => setTab('orders')}>Normal orders</button>
-                <button type="button" aria-pressed={tab === 'shop'} onClick={() => setTab('shop')}>Same trick, new rule</button>
+                {wall && <button type="button" aria-pressed={tab === 'wall'} onClick={() => setTab('wall')}>Every order</button>}
+                <button type="button" aria-pressed={tab === 'orders' || (tab === 'wall' && !wall)} onClick={() => setTab('orders')}>{choosing && !canShowOrders ? 'The store' : 'Normal orders'}</button>
+                {finished && <button type="button" aria-pressed={tab === 'shop'} onClick={() => setTab('shop')}>Same trick, new rule</button>}
               </div>
             )}
-            {after && closed && !showOrders && report?.replay?.refused && <Notice title="The store refuses the return.">{tidy(report.replay.refused)}</Notice>}
-            {showOrders
+            {after && closed && !showOrders && !onWall && report?.replay?.refused && <Notice title="The store refuses the return.">{tidy(report.replay.refused)}</Notice>}
+            {onWall && wall && p.wall ? <WallStage key={p.runKey} source={p.wall} wall={wall} view={view} events={p.events} night={dark} offered={p.declined ? [] : report?.patch?.guards} />
+              : showOrders
               ? <OrdersWall orders={ordersOf(normalCheck, report)} total={(normal ?? normalCheck?.counts)?.orders ?? 0} title={(nothingOffered ? 'With the last rule tried, ' : '') + firstSentence(tidy(normalCheck?.detail ?? ''))} />
               : after && closed ? <PlayedStage products={p.store?.products ?? []} leak={after} />
               : <ShopStage products={p.store?.products ?? PLACEHOLDER} loading={!p.store} hunting={view.phase === 'hunting' && !play.paused}
                   leak={view.phase === 'theft' || (inFix && !normalCheck) || nothingOffered ? working : undefined} step={view.phase === 'theft' ? play.step : 99} />}
-            {p.store && <RuleRail store={p.store} used={play.theftOver && working && !closed && view.phase !== 'auditing' ? working.rules : []} approved={live.map(tidy)} onShowApproved={() => setDialog('approved')}
+            {p.store && !onWall && <RuleRail store={p.store} used={play.theftOver && working && !closed && view.phase !== 'auditing' ? working.rules : []} approved={live.map(tidy)} onShowApproved={() => setDialog('approved')}
               onAdd={running ? undefined : () => setDialog('rule')} onRemove={running ? undefined : p.onRemoveRule} />}
           </div>
         </div>
         <Score worst={worst} normal={normal} proposed={(closed && !p.approved) || (inFix && view.worstLeft !== undefined)} soFar={inFix} trying={inFix || (choosing && !p.approved)} noChange={nothingOffered || (view.phase === 'done' && report?.status === 'no_leak')} />
-        <Relay events={play.visible} waitingForPerson={finished && !p.approved && !p.declined} approved={p.approved} />
+        {view.phase === 'done' && report && report.status !== 'stopped' && wall && p.wall && <YourTurn key={p.runKey} source={p.wall} wall={wall} ferret={report.patch?.guards ?? []} />}
+        {p.heist && view.phase === 'done' && report && report.status !== 'stopped' && <Heist key={`heist-${p.runKey}`} products={p.store?.products ?? []} before={p.heist.before} after={p.heist.after} />}
+        {p.proof && report?.patch && finished && <Proof rules={report.patch.text} proof={p.proof} />}
+        <Relay tools={p.tools} ask={p.onAskGate} log={p.log} events={play.visible} waitingForPerson={finished && !p.approved && !p.declined} approved={p.approved} />
+        {p.approvals && p.onCheckApprovals && <Approvals records={p.approvals} check={p.onCheckApprovals} onDownload={p.onDownloadApprovals} />}
         <Memory entries={p.memory} replaying={p.replaying} result={p.replayResult} onReplay={p.onReplayMemory} />
       </main>
 
+      <SignDialog answer={signing?.did ?? null} rules={signing?.rules ?? []} name={p.signer ?? ''} onClose={() => setSigning(null)} onSign={(name) => { signing?.send(name); setSigning(null); }} />
       {p.store && <RuleDialog open={dialog === 'rule'} store={p.store} textError={p.textError} onClose={() => setDialog(null)}
         onAddRule={(r) => { p.onAddRule(r); setDialog(null); toTop(); }}
         onRuleText={(t) => { if (p.onRuleText(t)) { setDialog(null); toTop(); } }} />}

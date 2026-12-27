@@ -126,11 +126,11 @@ function readIntent(raw: unknown, store: Store): Intent {
   const { words, promises } = (raw ?? {}) as { words?: unknown; promises?: unknown };
   const read = (Array.isArray(promises) ? promises : []).map((p): Promise_ | null => {
     if (p?.type === 'earned_after_return') return { type: p.type, except: store.rules.map((r) => r.id).filter((id) => Array.isArray(p.except) && p.except.includes(id)) };
-    if (p?.type === 'no_free_money') return { type: p.type };
+    if (p?.type === 'no_free_money' || p?.type === 'one_each') return { type: p.type };
     if (p?.type === 'max_off' && Number.isFinite(p.percent) && p.percent >= 1 && p.percent <= 100) return { type: p.type, percent: p.percent };
     return null;
   });
-  if (read.length === 0 || read.length > 3 || read.includes(null)) throw new Refused(400, 'Say what you want for the store first.');
+  if (read.length === 0 || read.length > 4 || read.includes(null)) throw new Refused(400, 'Say what you want for the store first.');
   return { words: typeof words === 'string' ? words.slice(0, 600) : '', promises: read as Promise_[] };
 }
 
@@ -138,7 +138,7 @@ function readIntent(raw: unknown, store: Store): Intent {
 function readMemory(raw: unknown, store: Store): MemoryEntry[] {
   return (Array.isArray(raw) ? raw.slice(0, MAX_MEMORY) : []).filter((m): m is MemoryEntry => {
     try {
-      const small = m.plan.length <= 8 && m.plan.every((s: { items: object }) => Object.entries(s.items).every(([id, n]) => store.products.some((p) => p.id === id) && Number.isInteger(n) && n > 0 && n <= 100));
+      const small = m.plan.length <= 8 && m.plan.every((s: { items: object; as?: unknown; invitedBy?: unknown }) => [s.as ?? 0, s.invitedBy ?? 0].every((n) => n === 0 || n === 1 || n === 2) && Object.entries(s.items).every(([id, n]) => store.products.some((p) => p.id === id) && Number.isInteger(n) && n > 0 && n <= 100));
       return m.storeId === store.id && small && play(store, m.plan).refused === null;
     } catch {
       return false;
@@ -147,12 +147,13 @@ function readMemory(raw: unknown, store: Store): MemoryEntry[] {
 }
 
 function toPromises(args: unknown, store: Store): Promise_[] {
-  const a = (args ?? {}) as { earned_after_return?: unknown; except?: unknown; no_free_money?: unknown; max_percent_off?: unknown };
+  const a = (args ?? {}) as { earned_after_return?: unknown; except?: unknown; no_free_money?: unknown; one_each?: unknown; max_percent_off?: unknown };
   const except = Array.isArray(a.except) ? a.except.map((n) => String(n).trim().toLowerCase()) : [];
   const percent = Math.round(Number(a.max_percent_off));
   return [
     ...(a.earned_after_return === true ? [{ type: 'earned_after_return' as const, except: store.rules.filter((r) => except.includes(r.name.toLowerCase())).map((r) => r.id) }] : []),
     ...(a.no_free_money === true ? [{ type: 'no_free_money' as const }] : []),
+    ...(a.one_each === true ? [{ type: 'one_each' as const }] : []),
     ...(percent >= 1 && percent <= 100 ? [{ type: 'max_off' as const, percent }] : []),
   ];
 }

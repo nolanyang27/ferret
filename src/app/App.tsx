@@ -1,14 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { approve } from '../agents/approve.ts';
+import { check, decide, install, type Decision, type Signed } from '../agents/approvals.ts';
 import { learn, replay } from '../agents/memory.ts';
+import { AGENT_TOOLS, issue, Toolbelt } from '../agents/tools.ts';
 import { formatGuard, formatRule, formatStore, parseRules } from '../core/language.ts';
 import { samples } from '../core/samples.ts';
 import type { Intent, Report, Rule, RunEvent, Store } from '../core/types.ts';
 import { NotFound, Screen, type ModelStatus } from '../screens/index.ts';
+import { openWall } from '../wall/wall.ts';
 import { problemIn, startRun } from './runner.ts';
 import type { Saved } from './saved.ts';
+import { signer } from './signer.ts';
 import { stopped } from './stopped.ts';
 import { changed, load, OWN, ownStore, save, startOver, withoutRule } from './saved.ts';
+
+function download(name: string, what: unknown) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(what, null, 2)], { type: 'application/json' }));
+  link.download = name;
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -28,6 +39,7 @@ function Ferret() {
   const [storeError, setStoreError] = useState<{ line: number; message: string } | null>(null);
   const [reading, setReading] = useState({ busy: false, error: null as string | null });
   const [replayResult, setReplayResult] = useState<{ total: number; stillWork: number }>();
+  const [wall, setWall] = useState<ReturnType<typeof openWall>>();
   const stop = useRef<() => void>(() => {});
   const runs = useRef(0);
 
@@ -42,6 +54,7 @@ function Ferret() {
     fetch('/api/health').then((r) => (r.ok ? r.json() : null)).then((h: { model?: string | null } | null) => setModelName(h?.model ?? null)).catch(() => setModelName(null));
   }, []);
   useEffect(() => () => stop.current(), []);
+  useEffect(() => () => wall?.close(), [wall]);
 
   const clear = () => {
     stop.current();
@@ -49,6 +62,7 @@ function Ferret() {
     setRun({ key: runs.current, events: [], problem: null });
     setEnding({ approved: false, declined: false, stale: false, before: null });
     setReplayResult(undefined);
+    setWall(undefined);
   };
   const setStore = (next: Store) => setSaved((s) => ({ ...s, stores: { ...s.stores, [next.id]: next } }));
 
@@ -61,6 +75,8 @@ function Ferret() {
       if (e.type === 'run.finished') setSaved((s) => ({ ...s, memory: learn(s.memory, e.report, false, today()) }));
     };
     const trouble = (problem: string) => { if (mine === runs.current) setRun((r) => ({ ...r, problem })); };
+    // The wall repeats the Shopper's first look, so it starts from the same remembered tricks.
+    setWall(openWall(on, wants, saved.memory.filter((m) => m.storeId === on.id).map((m) => m.plan)));
     stop.current = startRun({ store: on, intent: wants, memory: saved.memory, seed: 1 }, modelName !== null && useModel, add, trouble);
   };
 
@@ -79,17 +95,32 @@ function Ferret() {
     return true;
   };
 
-  const onApprove = async (hash: string) => {
-    if (!report) return;
-    const r = await approve(store, report, hash);
-    if (!r.ok) return setEnding((e) => ({ ...e, stale: true }));
-    setStore(r.store);
+  /** Every answer is signed by whoever gave it and joins the record. */
+  const sign = async (did: Decision, name: string, about: { rules: string[]; change: string; on?: Store }): Promise<Signed> => {
+    const line = await decide(saved.record, await signer(name), did, { store: about.on ?? store, ...about }, new Date().toISOString());
+    setSaved((s) => ({ ...s, name, record: [...s.record, line] }));
+    return line;
+  };
+  /** A yes only counts once its signature checks out against this store and this change. */
+  const putIn = async (hash: string, rules: string[], name: string): Promise<Store | null> => {
+    const yes = await sign('approved', name, { rules, change: hash });
+    const r = await install(store, report!, yes);
+    if (r.ok) return r.store;
+    setEnding((e) => ({ ...e, stale: true }));
+    return null;
+  };
+
+  const onApprove = async (hash: string, name = '') => {
+    if (!report?.patch) return;
+    const next = await putIn(hash, report.patch.text, name);
+    if (!next) return;
+    setStore(next);
     setSaved((s) => ({ ...s, memory: learn(s.memory, report, true, today()) }));
     setEnding({ approved: true, declined: false, stale: false, before: { stores: saved.stores, memory: saved.memory } });
   };
 
   /** The person settles what Ferret asked. Either change is attacked again at once. */
-  const onChoose = async (index: number) => {
+  const onChoose = async (index: number, name = '') => {
     const pick = report?.choice?.options[index]?.pick;
     if (!report || !pick) return;
     if (pick.kind === 'leave') return setEnding((e) => ({ ...e, declined: true }));
@@ -99,10 +130,10 @@ function Ferret() {
       setSaved((s) => ({ ...s, intents: { ...s.intents, [s.current]: next } }));
       return begin(store, next);
     }
-    const r = await approve(store, report, pick.hash);
-    if (!r.ok) return setEnding((e) => ({ ...e, stale: true }));
-    setStore(r.store);
-    begin(r.store);
+    const next = await putIn(pick.hash, pick.text, name);
+    if (!next) return;
+    setStore(next);
+    begin(next);
   };
 
   const onStoreText = (text: string) => {
@@ -150,8 +181,19 @@ function Ferret() {
       onRun={() => begin(store)}
       onStop={() => { stop.current(); runs.current++; setRun((r) => ({ ...r, events: stopped(r.events, store, intent) })); }}
       onApprove={onApprove}
-      onDecline={() => setEnding((e) => ({ ...e, declined: true }))}
-      onUndo={() => { const { before } = ending; if (before) setSaved((s) => ({ ...s, ...before })); clear(); }}
+      onDecline={async (name = '') => {
+        if (report?.patch) await sign('turned down', name, { rules: report.patch.text, change: report.patch.hash });
+        setEnding((e) => ({ ...e, declined: true }));
+      }}
+      onUndo={async (name = '') => {
+        const { before } = ending;
+        if (before && report?.patch) await sign('undone', name, { rules: report.patch.text, change: report.patch.hash });
+        if (before) setSaved((s) => ({ ...s, ...before }));
+        clear();
+      }}
+      wall={wall} heist={report?.heist && { before: report.heist.before, ...(report.heist.after ? { after: report.heist.after } : {}) }} proof={report?.proof} log={report?.log}
+      tools={AGENT_TOOLS} onAskGate={(agent, tool) => ({ allowed: new Toolbelt(issue(agent), store, intent, () => {}).may(tool) })}
+      approvals={saved.record} signer={saved.name} onCheckApprovals={check} onDownloadApprovals={() => download('ferret-approvals.json', saved.record)}
       onReplayMemory={() => { const r = replay(saved.memory, store, intent); setReplayResult({ total: r.length, stillWork: r.filter((x) => x.loses > 0).length }); }}
       onUseModel={setUseModel}
       guardText={store.guards.map((g) => formatGuard(g, store))}

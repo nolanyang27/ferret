@@ -100,6 +100,12 @@ describe('the server', () => {
     const r = await api.words(...post('/api/words', { words: 'Never more than 40% off. They can keep the basket deal.', store: job().store }));
     expect(await r.json()).toEqual({ words: 'Never more than 40% off. They can keep the basket deal.', promises: [{ type: 'earned_after_return', except: ['big-basket'] }, { type: 'max_off', percent: 40 }] });
   });
+  test('reads a limit on welcome offers', async () => {
+    const api = makeApi(readSettings(env));
+    replies = [calls('set_promises', { earned_after_return: false, no_free_money: false, one_each: true })];
+    const r = await api.words(...post('/api/words', { words: 'One welcome gift per person.', store: job().store }));
+    expect((await r.json()).promises).toEqual([{ type: 'one_each' }]);
+  });
   test('says so when the words hold no rule it can check', async () => {
     const api = makeApi(readSettings(env));
     replies = [calls('set_promises', { earned_after_return: false, no_free_money: false })];
