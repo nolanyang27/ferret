@@ -275,7 +275,7 @@ class Run {
     const promises = this.owners.length ? intent.promises.filter((p) => p.type !== 'max_off') : intent.promises;
     const { leaks, tried } = await this.belt('auditor', this.current, 'search', { ...intent, promises }).secondGuess(all, { budget: Math.round(25_000 * this.effort), seed: this.seed + this.round * 17, seeds: this.known.map((l) => l.plan) });
     this.tried += tried;
-    if (tried) this.as('auditor', 'search')({ type: 'tool.called', tool: 'second_guess', text: `Every safeguard that was left out, asked again: ${leaks.length ? `${leaks.length} ${leaks.length === 1 ? 'trick gets' : 'tricks get'} through without them` : 'none of them would have stopped anything more'}. ${tried.toLocaleString('en-US')} plans tried.` });
+    if (tried) this.as('auditor', 'search')({ type: 'tool.called', tool: 'second_guess', text: `${leaks.length ? `${leaks.length} ${leaks.length === 1 ? 'trick gets' : 'tricks get'} through that a left-out rule would stop.` : 'None of the rules left out would have stopped more.'} ${tried.toLocaleString('en-US')} plans tried.` });
     return leaks;
   }
 

@@ -105,7 +105,10 @@ export const VIA_TEXT: Record<Via, string> = {
 };
 
 /** One stretch of work by one agent, and what it handed on. */
-export interface Turn { key: string; agent: Actor; via: Via; did: string; mood: 'plain' | 'bad' | 'good' }
+export interface Turn { key: string; agent: Actor; via: Via; did: string; mood: 'plain' | 'bad' | 'good'; /** One tool's result: later work starts a new card. */ own?: boolean; /** New leaks counted on this card. */ fresh?: number }
+
+/** Tools whose results the relay shows on a card. The rest are in the log. */
+const OWN_CARD = new Set(['long_game', 'second_guess']);
 
 export function turnsOf(events: RunEvent[]): Turn[] {
   const turns: Turn[] = [];
@@ -114,9 +117,7 @@ export function turnsOf(events: RunEvent[]): Turn[] {
   let attack: Turn | undefined;
   const put = (e: RunEvent, did: string, mood: Turn['mood'] = 'plain') => {
     const last = turns.at(-1);
-    // What the trained network did stays on a card of its own.
-    const joins = last && (last.via === 'network') === (e.via === 'network');
-    if (last && joins && last.agent === e.agent && last.mood === mood && mood !== 'bad') {
+    if (last && !last.own && last.agent === e.agent && last.mood === mood && mood !== 'bad') {
       last.did = did;
       if (e.via === 'model') last.via = 'model';
     } else turns.push({ key: `${e.seq}`, agent: e.agent, via: e.via, did, mood });
@@ -138,10 +139,18 @@ export function turnsOf(events: RunEvent[]): Turn[] {
         }
         break;
       }
-      case 'tool.called': if (e.via === 'network') turns.push({ key: `${e.seq}`, agent: e.agent, via: e.via, did: tidy(e.text), mood: 'plain' }); break;
+      case 'tool.called': if (OWN_CARD.has(e.tool)) turns.push({ key: `${e.seq}`, agent: e.agent, via: e.via, did: tidy(e.text), mood: 'plain', own: true }); break;
       case 'leak.found':
-        found += 1;
-        put(e, `Tried ${tried.toLocaleString('en-US')} orders and found ${found === 1 ? 'a leak' : `${found} leaks`}`);
+        if (e.agent === 'shopper') {
+          found += 1;
+          put(e, `Tried ${tried.toLocaleString('en-US')} orders and found ${found === 1 ? 'a leak' : `${found} leaks`}`);
+        } else {
+          // The Auditor's leaks are new ones, counted per card. How many attacks it took is on its own card.
+          const last = turns.at(-1);
+          const more = last?.agent === e.agent && last.fresh ? last.fresh + 1 : 1;
+          put(e, `Found ${more === 1 ? 'a new leak' : `${more} new leaks`}`);
+          turns.at(-1)!.fresh = more;
+        }
         break;
       case 'fix.proposed': put(e, e.fix.text.length > 5 ? `${e.fix.text.length} rules together` : e.fix.text.map(tidy).join('. ')); break;
       case 'check.result': {

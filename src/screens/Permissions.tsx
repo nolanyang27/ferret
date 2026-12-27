@@ -8,6 +8,7 @@ const AGENTS: AgentName[] = ['shopper', 'fixer', 'cashier', 'auditor'];
 const TOOL_TEXT: Record<string, [string, string]> = {
   search: ['Hunt through thousands of orders', 'hunt through the orders'], try_plan: ['Try one order', 'try an order'], read_memory: ['Read the remembered tricks', 'read the remembered tricks'],
   read_leak: ['Read the leak', 'read the leak'], propose_rule: ['Suggest a rule', 'suggest a rule'], ring_up: ['Ring up normal orders', 'ring up normal orders'],
+  second_guess: ['Ask again about every rule left out', 'ask again about every rule left out'],
   long_game: ['Plan an eight-step theft', 'plan an eight-step theft'], smallest_set: ['Look for fewer rules', 'look for fewer rules'], install: ['Turn a rule on', 'turn a rule on'],
 };
 /** Nobody's tool. */
