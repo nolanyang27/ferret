@@ -223,7 +223,8 @@ class Run {
     const { store, intent } = this.o;
     /** Tricks that no fair set of rules stops. The owner hears about the worst one. */
     const beyond: Leak[] = [];
-    const open = () => this.known.filter((l) => !beyond.includes(l) && !this.ownersOwn(l) && judge(store, intent, l.plan) !== null);
+    // Also tricks that only a new rule made possible: the next set has to do without that.
+    const open = () => this.known.filter((l) => !beyond.includes(l) && !this.ownersOwn(l));
     for (;;) {
       const tricks = open();
       let answer = await this.fewest(tricks);
@@ -253,13 +254,15 @@ class Run {
       }
       this.answer = answer;
       this.round++;
-      const before = this.known.length;
+      const before = new Set(this.known);
       const found = (await this.huntAs('auditor', this.current, this.known.map((l) => l.plan), 40000)).filter((l) => !this.ownersOwn(l));
       this.remember(found);
-      const fresh = this.known.slice(before);
-      if (fresh.length === 0) break;
+      // Anything that still works counts, also what turned up during the checks a moment ago.
+      const through = open().filter((l) => judge(this.current, this.asked(l), l.plan) !== null);
+      if (through.length === 0) break;
+      const fresh = through.filter((l) => !before.has(l));
       for (const l of fresh) this.as('auditor', viaOf(l))({ type: 'leak.found', leak: l });
-      if (this.round >= rounds) return fresh[0]!;
+      if (this.round >= rounds) return through[0]!;
     }
     return beyond.filter((l) => judge(this.current, intent, l.plan)).sort((a, b) => b.amount - a.amount)[0] ?? null;
   }
