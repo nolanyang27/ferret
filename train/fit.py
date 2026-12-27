@@ -70,14 +70,14 @@ def step(net, m, v, t, x, y, rate):
 
 
 def save(net, path):
-    flat = np.concatenate([np.concatenate([np.asarray(net[n][0]).ravel(), np.asarray(net[n][1])]) for n, _, _ in LAYERS]).astype("<f4")
+    flat = np.concatenate([np.concatenate([np.asarray(net[n][0]).ravel(), np.asarray(net[n][1])]) for n, _, _ in LAYERS]).astype("<f2")
     json.dump({"layers": LAYERS, "data": base64.b64encode(flat.tobytes()).decode()}, open(path, "w"))
     return flat.size
 
 
 def load(path):
     d = json.load(open(path))
-    flat, net, at = np.frombuffer(base64.b64decode(d["data"]), "<f4"), {}, 0
+    flat, net, at = np.frombuffer(base64.b64decode(d["data"]), "<f2").astype("<f4"), {}, 0
     for name, n, out in d["layers"]:
         net[name] = (jnp.array(flat[at:at + n * out].reshape(n, out)), jnp.array(flat[at + n * out:at + n * out + out]))
         at += n * out + out

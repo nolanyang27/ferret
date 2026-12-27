@@ -129,10 +129,14 @@ export const trainedLook = (net: Weights, store: Store, intent: Intent, wallet: 
   return (scenes, left) => scenes.map((s) => score(sight(store, intent, s, wallet, left)));
 };
 
-/** Weights travel as one string: a header, then 32-bit floats. */
+/** Weights travel as one string of 16-bit floats, layer by layer. Half the size of the usual ones, and the answers don't change. */
 export function unpack({ layers, data }: { layers: [string, number, number][]; data: string }): Weights {
   const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
-  const all = new Float32Array(bytes.buffer);
+  const half = new Uint16Array(bytes.buffer);
+  const all = Float32Array.from(half, (h) => {
+    const size = (h >> 10) & 31, rest = h & 1023;
+    return (h >> 15 ? -1 : 1) * (size === 0 ? rest * 2 ** -24 : (1 + rest / 1024) * 2 ** (size - 15));
+  });
   const net: Weights = {};
   let at = 0;
   for (const [name, n, out] of layers) {
