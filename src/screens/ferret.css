@@ -102,6 +102,11 @@ h3 { font-size: 1.125rem; font-weight: 680; line-height: 1.25; }
 .ticket { background: var(--ticket); color: #2a2300; padding: 10px 14px 11px; border-radius: 3px; display: grid; gap: 2px; align-content: start; line-height: 1.25; text-align: left; position: relative; }
 .ticket strong { font-stretch: 78%; font-weight: 750; font-size: 1.25rem; line-height: 1.12; }
 .ticket span { font-size: var(--t-small); }
+.ticket ul { display: grid; gap: 5px; }
+.ticket li { padding-left: 16px; position: relative; }
+.ticket li::before { content: ''; position: absolute; left: 0; top: .5em; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.ticket li strong { font-size: 1.125rem; }
+.job { font-weight: 620; border-left: 0; }
 .ticket em { font-style: normal; font-size: var(--t-small); }
 .rail .ticket { flex: 1 0 176px; max-width: 230px; }
 .ticket.is-used { box-shadow: 0 0 0 3px var(--loss); }
@@ -158,6 +163,7 @@ h3 { font-size: 1.125rem; font-weight: 680; line-height: 1.25; }
 .otag b { font-weight: 700; font-size: 1.0625rem; }
 .otag s { font-size: .875rem; }
 .otag.is-blank { opacity: .55; }
+.otag.is-less { background: var(--ink); color: #fff; }
 .otag.is-open { outline: 2.5px solid var(--ink); }
 .otag.is-moved { background: var(--loss); color: #fff; rotate: -5deg; animation: drop .5s var(--ease) calc(var(--i) * 70ms) backwards; }
 @keyframes drop { from { rotate: 0deg; background: var(--paper); color: var(--ink); } }
@@ -167,7 +173,7 @@ h3 { font-size: 1.125rem; font-weight: 680; line-height: 1.25; }
 .tabs { display: flex; gap: 6px; padding: 16px 28px 0; }
 .tabs button, .modes button, .kinds button { min-height: 44px; padding: 8px 16px; border: 1.5px solid #42655c; background: var(--paper); border-radius: 6px; font-weight: 600; }
 [aria-pressed='true'] { background: var(--ink) !important; color: #fff; border-color: var(--ink) !important; }
-.notice { background: var(--paper); margin: 16px 28px 0; padding: 10px 16px; border-radius: 3px; }
+.notice { background: var(--paper); margin: 16px var(--gutter) 0 28px; padding: 10px 16px; border-radius: 3px; }
 .notice .quiet { min-height: 44px; margin-left: 8px; }
 .notice.is-bad { color: var(--loss); }
 .panel .notice { margin: 0; }
@@ -260,7 +266,7 @@ input[role='switch']:checked::after { translate: 18px 0; }
   :root { --t-hero: clamp(2.8rem, 1.4rem + 3.4vw, 4.4rem); --t-title: clamp(2rem, 1.3rem + 1.4vw, 2.6rem); }
   .panel { gap: 12px; padding-block: 18px; }
   .panel-body { gap: 11px; }
-  .bench { min-height: calc(100svh - 158px); }
+  .bench { min-height: calc(100svh - 163px); }
   .score > div { min-height: 96px; padding-block: 10px; }
   .score dd { font-size: 3.2rem; min-height: 48px; }
   .checks li { padding: 7px 0; }
@@ -270,10 +276,16 @@ input[role='switch']:checked::after { translate: 18px 0; }
   .orders ul { gap: 5px 8px; }
   .orders-head { min-height: 0; padding-block: 8px; }
   .orders-head h2 { font-size: 1.3125rem; }
-  .otag { min-height: 39px; padding-block: 12px 3px; }
+  .otag { min-height: 35px; padding-block: 11px 2px; }
+  .otag.is-moved { padding-block: 5px 3px; }
+  .otag.is-moved::before { display: none; }
+  .shop { min-height: 230px; }
   .tabs { padding-top: 10px; }
   .rail .ticket { padding-block: 7px 8px; }
   .rail { padding-block: 10px 12px; }
+  .live-rules { display: none; }
+  .panel .ticket li strong { font-size: 1.0625rem; }
+  .panel .ticket ul { gap: 2px; }
 }
 
 @media (max-width: 900px) {
@@ -322,6 +334,8 @@ input[role='switch']:checked::after { translate: 18px 0; }
   .model label { min-height: 36px; }
   .press { flex: 1 1 auto; padding-inline: 16px; }
   .panel.is-first .press { flex-basis: 100%; }
+  .panel:not(.is-first) .actions { gap: 8px; }
+  .panel:not(.is-first) .actions button { padding-inline: 12px; font-size: 1.0625rem; }
   .receipt { padding: 6px 14px 20px; }
   .actions .quiet { flex: 1 1 auto; }
   .tag { font-size: .8125rem; padding: 2px 5px; margin-top: 3px; line-height: 1.2; }

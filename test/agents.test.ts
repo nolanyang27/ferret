@@ -35,6 +35,15 @@ describe('cashier', () => {
   });
 });
 
+describe('the sample of normal orders', () => {
+  test('is shown where money changed hands, not where everything went back', () => {
+    const s = store({ rules: [bootsSocks] });
+    const r = compareNormal(s, s, normalPlans(s, wants, 3).plans);
+    expect(r.sample).toHaveLength(60);
+    expect(r.sample.every((o) => o.before > 0)).toBe(true);
+  });
+});
+
 describe('tools', () => {
   test('no agent may install, and only the Fixer may propose', () => {
     for (const role of ['shopper', 'fixer', 'auditor', 'cashier'] as const) expect(AGENT_TOOLS[role]).not.toContain('install');

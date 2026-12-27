@@ -10,7 +10,7 @@ import { Score } from './Score';
 import { PlayedStage, ShopStage } from './ShopStage';
 import { RuleRail } from './Tickets';
 import { usePlayback } from './usePlayback';
-import { ordersOf, replayOf } from './view';
+import { ordersOf, replayOf, tidy } from './view';
 
 export type ModelStatus =
   | { kind: 'ready'; name: string } | { kind: 'none' } | { kind: 'off' }
@@ -66,7 +66,8 @@ export function Screen(p: ScreenProps) {
   const leak = view.leaks[0];
   const fix = view.fixes.at(-1);
   const normalCheck = fix?.checks.find((c) => c.check === 'normal_same');
-  const inFix = view.phase === 'fixing' || view.phase === 'rejected' || view.phase === 'passed';
+  const inFix = view.phase === 'fixing' || view.phase === 'rejected' || view.phase === 'passed' || view.phase === 'auditing';
+  const working = inFix ? view.job ?? leak : leak;
   const finished = view.phase === 'done' && report?.status === 'fixed';
   const choosing = view.phase === 'done' && report?.status === 'needs_choice';
   const canShowOrders = (inFix || finished || choosing) && Boolean(normalCheck || report?.normal.orders);
@@ -74,13 +75,13 @@ export function Screen(p: ScreenProps) {
   const showOrders = canShowOrders && !(finished && tab === 'shop');
 
   const normal = finished && report ? { orders: report.normal.orders, same: report.normal.same }
-    : normalCheck ? { orders: normalCheck.tried, same: normalCheck.tried - (normalCheck.changed?.length ?? 0) } : undefined;
+    : normalCheck ? { orders: normalCheck.tried, same: normalCheck.counts?.same ?? normalCheck.tried } : undefined;
   const closed = finished && !p.declined;
   const worst = view.phase === 'idle' ? undefined
     : closed ? report?.worstAfter
     : view.phase === 'done' && report ? report.worstBefore
     : view.phase === 'theft' && !play.theftOver ? undefined
-    : leak ? view.worst : undefined;
+    : leak ? view.worstLeft ?? view.worst : undefined;
   // While the store is running nobody edits the rules under it.
   const running = view.phase !== 'idle' && view.phase !== 'done';
 
@@ -113,7 +114,7 @@ export function Screen(p: ScreenProps) {
           ) : (
             <Panel view={view} storeName={p.store?.name ?? 'the store'} products={p.store?.products ?? []} intent={p.intent} step={play.step} busy={!p.store}
               theftOver={play.theftOver} waiting={play.waiting} paused={play.paused} approved={p.approved} declined={p.declined} stale={p.stale}
-              onRun={() => { setTab('orders'); toTop(); p.onRun(); }} onStop={p.onStop} onFix={() => { toTop(); play.openGate(); }} onReplayTheft={play.replayTheft} onSkipTheft={play.skipTheft}
+              onRun={() => { setTab('orders'); toTop(); p.onRun(); }} onStop={p.onStop} onFix={() => { toTop(); play.openGate(); }} onReplayTheft={play.replayTheft} onSkipTheft={play.skipTheft} onSkipToEnd={play.skipToEnd}
               onPause={play.setPaused} onApprove={p.onApprove} onDecline={p.onDecline} onUndo={p.onUndo}
               onEditIntent={() => setDialog('intent')} onAddRule={() => setDialog('rule')} />
           )}
@@ -128,16 +129,17 @@ export function Screen(p: ScreenProps) {
                 <button type="button" aria-pressed={tab === 'shop'} onClick={() => setTab('shop')}>Same trick, new rule</button>
               </div>
             )}
+            {after && closed && !showOrders && report?.replay?.refused && <Notice title="The store refuses the return.">{tidy(report.replay.refused)}</Notice>}
             {showOrders
-              ? <OrdersWall orders={ordersOf(normalCheck, report)} total={normal?.orders ?? 0} changedCount={(normal?.orders ?? 0) - (normal?.same ?? 0)} />
+              ? <OrdersWall orders={ordersOf(normalCheck, report)} total={normal?.orders ?? 0} title={tidy(normalCheck?.detail ?? '')} />
               : after && closed ? <PlayedStage products={p.store?.products ?? []} leak={after} />
               : <ShopStage products={p.store?.products ?? PLACEHOLDER} loading={!p.store} hunting={view.phase === 'hunting' && !play.paused}
-                  leak={view.phase === 'theft' || (inFix && !normalCheck) ? leak : undefined} step={view.phase === 'theft' ? play.step : 99} />}
-            {p.store && <RuleRail store={p.store} used={play.theftOver && leak && !closed ? leak.rules : []} approved={p.approved ? p.approvedText : []}
+                  leak={view.phase === 'theft' || (inFix && !normalCheck) ? working : undefined} step={view.phase === 'theft' ? play.step : 99} />}
+            {p.store && <RuleRail store={p.store} used={play.theftOver && working && !closed && view.phase !== 'auditing' ? working.rules : []} approved={p.approved ? p.approvedText?.map(tidy) : []}
               onAdd={running ? undefined : () => setDialog('rule')} onRemove={running ? undefined : p.onRemoveRule} />}
           </div>
         </div>
-        <Score worst={worst} normal={normal} proposed={closed && !p.approved} trying={inFix || choosing} noChange={view.phase === 'done' && report?.status === 'no_leak'} />
+        <Score worst={worst} normal={normal} proposed={(closed && !p.approved) || (inFix && view.worstLeft !== undefined)} trying={inFix || choosing} noChange={view.phase === 'done' && report?.status === 'no_leak'} />
         <Relay events={play.visible} waitingForPerson={finished && !p.approved && !p.declined} approved={p.approved} />
         <Memory entries={p.memory} replaying={p.replaying} result={p.replayResult} onReplay={p.onReplayMemory} />
       </main>

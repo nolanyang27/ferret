@@ -25,3 +25,6 @@ The result is written to `result.json`.
 **Licence:** Vendure is GPL-3.0-or-later. It is downloaded by npm and is not copied into this repository. Because the two files that import it (`shop.ts` and `refund-guard.ts`) are built on it, this folder is offered under GPL-3.0-or-later too.
 
 **Two things the real store taught us:** Vendure rounds each line of a refund, so returning a whole order can add up to a cent more than was paid and then fails; the run sends back what is left of the payment instead, as staff would. And an early version of the guard kept $10 when an order came back in two parcels. The comparison with the real store caught it.
+
+
+**Usage reports are off:** Vendure normally sends anonymous version and platform details to its makers. `shop.ts` turns that off.

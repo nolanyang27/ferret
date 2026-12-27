@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Product } from './core-types';
 
-export type ArtKind = 'boots' | 'socks' | 'shirt' | 'mug' | 'cap' | 'tote' | 'giftcard' | 'box';
+export type ArtKind = 'boots' | 'socks' | 'shirt' | 'mug' | 'cap' | 'tote' | 'giftcard' | 'box' | 'jacket' | 'shoes';
 
 /**
  * Every product is one outline plus a little detail. The outline is also the
@@ -15,6 +15,10 @@ const OUTLINE: Record<ArtKind, string> = {
     'M62 22 Q62 14 70 14 L118 14 Q126 14 126 22 L126 98 Q126 108 134 114 L164 138 Q182 154 169 173 Q155 191 134 178 L78 140 Q62 128 62 108 Z',
   shirt:
     'M70 22 Q100 44 130 22 L152 30 Q160 33 164 41 L186 84 L156 100 L148 86 L148 176 Q148 184 140 184 L60 184 Q52 184 52 176 L52 86 L44 100 L14 84 L36 41 Q40 33 48 30 Z',
+  jacket:
+    'M78 20 Q100 8 122 20 L150 30 Q160 34 164 46 L184 118 Q186 126 178 129 L164 134 Q156 136 153 128 L148 112 L148 176 Q148 184 140 184 L60 184 Q52 184 52 176 L52 112 L47 128 Q44 136 36 134 L22 129 Q14 126 16 118 L36 46 Q40 34 50 30 Z',
+  shoes:
+    'M22 84 Q22 74 32 76 Q48 82 66 72 Q74 68 80 76 Q98 102 130 108 Q178 114 182 140 L183 154 Q183 164 173 164 L30 164 Q19 164 19 153 Z',
   mug:
     'M40 44 L138 44 Q144 44 144 50 L144 64 Q182 60 182 98 Q182 138 141 138 L138 154 Q135 172 116 172 L62 172 Q43 172 40 154 L34 50 Q34 44 40 44 Z M144 82 L142 120 Q164 120 164 99 Q164 80 144 82 Z',
   cap:
@@ -55,6 +59,26 @@ const BODY: Record<ArtKind, ReactNode> = {
       <path d="M52 86 L52 176 Q52 184 60 184 L72 184 L60 72Z M148 86 L148 176 Q148 184 140 184 L128 184 L140 72Z" fill="#4f7299" />
     </>
   ),
+  jacket: (
+    <>
+      <path d={OUTLINE.jacket} fill="#d08a2e" />
+      <path d="M52 80 L52 112 L47 128 Q44 136 36 134 L22 129 Q14 126 16 118 L36 46 Q40 36 46 32Z M148 80 L148 112 L153 128 Q156 136 164 134 L178 129 Q186 126 184 118 L164 46 Q160 36 154 32Z" fill="#b87522" />
+      <path d="M78 20 Q100 8 122 20 L126 40 Q100 58 74 40Z" fill="#7d4c12" />
+      <path d="M97 48h6v136h-6z" fill="#5d3a10" />
+      <path d="M64 124h24v7h-24z M112 124h24v7h-24z" fill="#7d4c12" />
+      <path d="M52 170h96v6q0 8-8 8h-80q-8 0-8-8z" fill="#b87522" />
+    </>
+  ),
+  shoes: (
+    <>
+      <path d={OUTLINE.shoes} fill="#37506b" transform="translate(6 -14)" />
+      <path d={OUTLINE.shoes} fill="#4c6b8c" />
+      <path d="M130 108 Q178 114 182 140 L142 140 Q126 128 130 108Z" fill="#e9eeec" />
+      <path d="M82 84 L106 74 M92 94 L116 84 M104 101 L126 93" stroke="#fffefb" strokeWidth="6" strokeLinecap="round" />
+      <path d="M20 142 L183 142 L183 154 Q183 164 173 164 L30 164 Q19 164 19 153Z" fill="#fffefb" />
+      <path d="M20 142h163v5h-163z" fill="#c4643f" />
+    </>
+  ),
   mug: (
     <>
       <path d={OUTLINE.mug} fill="#e9eeec" fillRule="evenodd" />
@@ -92,10 +116,12 @@ const BODY: Record<ArtKind, ReactNode> = {
 };
 
 const WORDS: [RegExp, ArtKind][] = [
-  [/boot|shoe|sneaker|trainer/i, 'boots'],
+  [/boot/i, 'boots'],
+  [/shoe|sneaker|trainer|sandal/i, 'shoes'],
   [/sock|stocking|tights/i, 'socks'],
-  [/shirt|tee|top|jacket|coat|hoodie|sweater|fleece/i, 'shirt'],
-  [/mug|cup|coffee|tea/i, 'mug'],
+  [/jacket|coat|parka|hoodie|sweater|fleece|vest/i, 'jacket'],
+  [/shirt|\btee\b|\btop\b|polo/i, 'shirt'],
+  [/\bmugs?\b|\bcups?\b/i, 'mug'],
   [/cap|hat|beanie/i, 'cap'],
   [/tote|bag|pack/i, 'tote'],
 ];

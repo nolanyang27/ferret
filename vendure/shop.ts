@@ -21,6 +21,7 @@ const quickHash = {
   hash: async (text: string) => createHash('sha256').update(text).digest('hex'),
   check: async (text: string, hash: string) => createHash('sha256').update(text).digest('hex') === hash,
 };
+process.env.VENDURE_DISABLE_TELEMETRY = 'true';
 const PASSWORD = 'local-test-only';
 const initialData: InitialData = {
   defaultLanguage: LanguageCode.en,

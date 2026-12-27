@@ -1,5 +1,6 @@
 import type { MemoryEntry } from './core-types';
 import { money } from './money';
+import { tidy } from './view';
 
 interface Props { entries: MemoryEntry[]; replaying?: boolean; result?: { total: number; stillWork: number }; onReplay: () => void }
 
@@ -18,8 +19,8 @@ export function Memory({ entries, replaying, result, onReplay }: Props) {
         <ul>
           {entries.map((m) => (
             <li key={m.id} className={m.closedBy ? '' : 'is-open'}>
-              <strong>{m.headline}</strong><b>{money(m.amount)}</b>
-              <span>{m.closedBy ? `Blocked by: ${m.closedBy.join('; ')}` : 'Still open'}</span>
+              <strong>{tidy(m.headline)}</strong><b>{money(m.amount)}</b>
+              <span>{m.closedBy ? `Blocked by: ${m.closedBy.map(tidy).join('. ')}` : 'Still open'}</span>
             </li>
           ))}
         </ul>

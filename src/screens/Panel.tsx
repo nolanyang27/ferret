@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { CheckName, Intent, Product, Report } from './core-types';
 import type { FixView, RunView } from './view';
-import { VIA_TEXT, replayOf, theftLine } from './view';
+import { VIA_TEXT, replayOf, theftLine, tidy } from './view';
 import { money } from './money';
 import { Receipt } from './Receipt';
 import { Ticket } from './Tickets';
@@ -12,7 +12,8 @@ const CHECKS: { id: CheckName; title: string }[] = [
   { id: 'no_new_leak', title: 'No new leak opened' },
 ];
 
-export function CheckList({ fix }: { fix: FixView }) {
+export function CheckList({ fix, brief = false }: { fix: FixView; brief?: boolean | 'failures' }) {
+  // Checks run in this order and stop at the first failure.
   const running = fix.state === 'checking' ? CHECKS.find((c) => !fix.checks.some((r) => r.check === c.id))?.id : undefined;
   return (
     <ul className="checks">
@@ -26,7 +27,7 @@ export function CheckList({ fix }: { fix: FixView }) {
               <svg viewBox="0 0 20 20">{state === 'passed' ? <path d="M4 10.5l4 4 8-9" /> : state === 'failed' ? <path d="M5 5l10 10M15 5L5 15" /> : null}</svg>
             </span>
             <strong>{c.title}</strong><i>{word}</i>
-            {r && <p>{r.detail}</p>}
+            {r && !(brief === true || (brief === 'failures' && r.pass)) && <p>{tidy(r.detail)}</p>}
           </li>
         );
       })}
@@ -60,6 +61,7 @@ export interface PanelProps {
   onFix: () => void;
   onReplayTheft: () => void;
   onSkipTheft: () => void;
+  onSkipToEnd: () => void;
   onPause: (p: boolean) => void;
   onApprove: (hash: string) => void;
   onDecline: () => void;
@@ -118,15 +120,29 @@ export function Panel(p: PanelProps) {
     );
   }
 
+  const skip = <button type="button" className="quiet" onClick={p.onSkipToEnd}>Skip to the result</button>;
+
+  if (view.phase === 'auditing') {
+    return (
+      <Sheet title="The Auditor attacks the repaired store." actions={<>{skip}{pause}</>}>
+        <p className="count"><b>{view.audit.tried.toLocaleString('en-US')}</b> new attacks</p>
+        <p className="lede">{view.audit.leaking ? `${view.audit.leaking.toLocaleString('en-US')} of them lose money.` : 'None of them lose money so far.'} It hasn’t been told why the Fixer thinks the new rules work.</p>
+      </Sheet>
+    );
+  }
+
   if (fix) {
     const rejected = view.phase === 'rejected';
+    const forCustomers = fix.checks.at(-1)?.check === 'normal_same';
+    const tries = view.fixes.filter((f) => f.fix.round === fix.fix.round).length;
+    const title = rejected ? (forCustomers ? 'Turned down. Honest customers would pay more.' : 'Turned down. The trick still works.')
+      : tries > 1 ? 'The Fixer tries another rule.' : fix.fix.round > 1 ? 'The Fixer takes on the next leak.' : 'The Fixer writes a rule.';
     return (
-      <Sheet title={rejected ? 'Turned down.' : view.fixes.length > 1 ? 'The Fixer tries a narrower rule.' : 'The Fixer writes a rule.'}
-        tone={rejected ? 'bad' : undefined}
-        actions={<><span className="working">{p.paused ? 'Paused' : rejected ? 'Going back to the Fixer' : 'Checking the new rule'}</span>{pause}</>}>
-        {fix.fix.text.map((t) => <Ticket key={t} title={t} state={rejected ? 'rejected' : 'new'} note={`Try ${view.fixes.length}, written by ${VIA_TEXT[fix.fix.via]}`} />)}
-        <p className="lede">{rejected ? fix.reason : fix.fix.why}</p>
-        <CheckList fix={fix} />
+      <Sheet title={title} tone={rejected ? 'bad' : undefined} actions={<>{skip}{pause}</>}>
+        {view.job && <p className="job">Leak {fix.fix.round}: {tidy(view.job.headline)}</p>}
+        <Ticket lines={fix.fix.text.map(tidy)} state={rejected ? 'rejected' : 'new'} note={`Try ${tries}, written by ${VIA_TEXT[fix.fix.via]}`} />
+        {!rejected && <p className="lede">{fix.fix.why}</p>}
+        <CheckList fix={fix} brief={rejected ? 'failures' : false} />
       </Sheet>
     );
   }
@@ -136,6 +152,8 @@ export function Panel(p: PanelProps) {
 function Ending(p: PanelProps & { report: Report }) {
   const { report, view } = p;
   const after = view.leaks[0] && replayOf(view.leaks[0], report);
+  const lines = (report.patch?.text ?? []).map(tidy);
+  const many = lines.length > 1;
   const passed = [...view.fixes].reverse().find((f) => f.state === 'passed');
 
   if (report.status === 'no_leak') {
@@ -157,38 +175,36 @@ function Ending(p: PanelProps & { report: Report }) {
 
   if (report.status === 'needs_choice' && report.choice) {
     const c = report.choice;
-    const changed = c.bestFix?.checks.find((x) => x.check === 'normal_same');
+    const patch = report.patch;
     return (
       <Sheet title="This one is your call."
-        actions={<><button type="button" className="press" onClick={p.onEditIntent}>Change what you want</button><button type="button" className="quiet" onClick={p.onDecline} disabled={p.declined}>{p.declined ? 'Rules kept as they are' : 'Keep the rules as they are'}</button></>}>
-        <p className="lede">{c.reason}</p>
-        <div className="trade">
-          <div><h2>Keep the rules</h2><p>A shopper can take <b>{money(c.leak.amount)}</b> each time.</p></div>
-          {c.bestFix && <div><h2>Use the closest fix</h2><p>{changed?.detail ?? c.bestFix.why}</p></div>}
-        </div>
-        {c.bestFix?.text.map((t) => <Ticket key={t} title={t} note="Closest fix, not in use" />)}
+        actions={<><button type="button" className="press" onClick={p.onEditIntent}>Change what you want</button>
+          {patch && !p.approved && !p.declined && <button type="button" className="quiet" onClick={() => p.onApprove(patch.hash)}>{patch.text.length > 1 ? `Approve the other ${patch.text.length} rules` : 'Approve the other rule'}</button>}
+          {!patch && <button type="button" className="quiet" onClick={p.onDecline} disabled={p.declined}>{p.declined ? 'Rules kept as they are' : 'Keep the rules as they are'}</button>}</>}>
+        <p className="lede">{tidy(c.reason)}</p>
+        <div className="trade">{c.options.map((o) => <div key={o.text}><h2>{tidy(o.text)}</h2><p>{o.effect}</p></div>)}</div>
+        {patch && <Ticket lines={patch.text.map(tidy)} state="new" note={p.approved ? 'Approved by you' : 'This one passed all three checks. It’s waiting for you.'} />}
       </Sheet>
     );
   }
 
   if (p.approved) {
     return (
-      <Sheet title="The new rule is live." actions={<><button type="button" className="press" onClick={p.onAddRule}>Add a rule and break it</button><button type="button" className="quiet" onClick={p.onUndo}>Undo the change</button></>}>
-        {report.patch?.text.map((t) => <Ticket key={t} title={t} state="new" note="Approved by you" />)}
-        {after && <><h2>The same trick, tried again</h2><Receipt leak={after} step={99} /></>}
-        <p className="lede">Ferret remembers this trick and replays it after every change.</p>
+      <Sheet title={lines.length > 1 ? `${lines.length} new rules are live.` : 'The new rule is live.'} actions={<><button type="button" className="press" onClick={p.onAddRule}>Add a rule and break it</button><button type="button" className="quiet" onClick={p.onUndo}>Undo the change</button></>}>
+        {after && <><h2>The same trick, tried again</h2><Receipt leak={after} step={99} closed refused={report.replay?.refused} /></>}
+        {lines.length > 0 && <div className="live-rules"><Ticket lines={lines} state="new" note="Approved by you" /></div>}
       </Sheet>
     );
   }
 
   return (
-    <Sheet title={p.declined ? 'You turned it down.' : 'The leak is closed, and normal customers pay the same.'}
+    <Sheet title={p.declined ? many ? 'You turned them down.' : 'You turned it down.' : report.leaks.length > 1 ? `${report.leaks.length === 2 ? 'Both' : `All ${report.leaks.length}`} leaks are closed.` : 'The leak is closed.'}
       actions={p.declined
         ? <button type="button" className="press" onClick={p.onRun}>Run it again</button>
-        : <><button type="button" className="press" onClick={() => report.patch && p.onApprove(report.patch.hash)}>Approve this rule</button><button type="button" className="quiet" onClick={p.onDecline}>Turn it down</button></>}>
-      {p.stale && <Notice tone="bad" title="The store changed after this rule was tested.">Run it again so the rule is checked against the store as it is now.</Notice>}
-      {report.patch?.text.map((t) => <Ticket key={t} title={t} state={p.declined ? 'rejected' : 'new'} note={p.declined ? 'Not in use' : 'Waiting for you. No agent can turn it on.'} />)}
-      {passed && !p.declined && <CheckList fix={passed} />}
+        : <><button type="button" className="press" onClick={() => report.patch && p.onApprove(report.patch.hash)}>{many ? `Approve these ${lines.length} rules` : 'Approve this rule'}</button><button type="button" className="quiet" onClick={p.onDecline}>{many ? 'Turn them down' : 'Turn it down'}</button></>}>
+      {p.stale && <Notice tone="bad" title="The store changed after this rule was tested.">Run it again so the rules are checked against the store as it is now.</Notice>}
+      {many || lines.length ? <Ticket lines={lines} state={p.declined ? 'rejected' : 'new'} note={p.declined ? 'Not in use' : 'Waiting for you. No agent can turn a rule on.'} /> : null}
+      {passed && !p.declined && <><p className="lede">{tidy(passed.checks.find((c) => c.check === 'normal_same')?.detail ?? '')}</p><CheckList fix={passed} brief /></>}
       {p.declined && <p className="lede">Your rules are exactly as they were, so the leak is still open.</p>}
     </Sheet>
   );

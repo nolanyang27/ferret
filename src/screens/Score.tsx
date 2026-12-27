@@ -43,11 +43,11 @@ export function Score({ worst, normal, proposed, trying, noChange }: Props) {
   return (
     <dl className="score">
       <div className={worst ? 'is-bad' : ''}>
-        <dt>Most a shopper can walk out with{proposed ? ', with the new rule' : ''}</dt>
+        <dt>Most a shopper can walk out with{proposed ? ', with the new rules' : ''}</dt>
         <dd>{worst === undefined ? <span className="unknown">Not tested yet</span> : <Price cents={shown} />}</dd>
       </div>
       <div className={normal && normal.same < normal.orders ? 'is-bad' : ''}>
-        <dt>Normal orders that cost the same{proposed || (trying && normal) ? ', with the new rule' : ''}</dt>
+        <dt>Normal orders that cost the same{proposed || (trying && normal) ? ', with the new rules' : ''}</dt>
         <dd>{normal ? <>{normal.same}<small> of {normal.orders}</small></> : <span className="unknown">{noChange ? 'All of them, nothing changed' : 'Not tested yet'}</span>}</dd>
       </div>
     </dl>

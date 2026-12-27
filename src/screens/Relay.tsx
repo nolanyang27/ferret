@@ -16,7 +16,7 @@ interface Props { events: RunEvent[]; waitingForPerson?: boolean; approved?: boo
 export function Relay({ events, waitingForPerson, approved }: Props) {
   const turns = turnsOf(events).filter((t) => t.agent !== 'system');
   if (waitingForPerson || approved) {
-    turns.push({ key: 'you', agent: 'person', via: 'person', did: approved ? 'Approved the rule' : 'Your turn: approve it or turn it down', mood: approved ? 'good' : 'plain' });
+    turns.push({ key: 'you', agent: 'person', via: 'person', did: approved ? 'Approved the change' : 'Your turn: approve it or turn it down', mood: approved ? 'good' : 'plain' });
   }
   // Keep the newest turn in view as the run goes on.
   const track = useRef<HTMLOListElement>(null);

@@ -4,7 +4,7 @@ import { money } from './money';
 
 export function selectorText(s: Selector, store: Store): string {
   if (s.type === 'any') return 'everything';
-  if (s.type === 'category') return `anything in ${s.id}`;
+  if (s.type === 'category') return `any ${s.id}`;
   return store.products.find((p) => p.id === s.id)?.name ?? s.id;
 }
 
@@ -22,12 +22,13 @@ export function ruleText(r: Rule, store: Store): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-interface TicketProps { title: string; text?: string; state?: 'live' | 'used' | 'new' | 'rejected'; note?: string; onRemove?: () => void; children?: ReactNode }
+interface TicketProps { title?: string; /** Several rules on one ticket. */ lines?: string[]; text?: string; state?: 'live' | 'used' | 'new' | 'rejected'; note?: string; onRemove?: () => void; children?: ReactNode }
 
-export function Ticket({ title, text, state = 'live', note, onRemove, children }: TicketProps) {
+export function Ticket({ title, lines, text, state = 'live', note, onRemove, children }: TicketProps) {
   return (
     <div className={`ticket is-${state}`}>
-      <strong>{title}</strong>
+      {title && <strong>{title}</strong>}
+      {lines && (lines.length > 1 ? <ul>{lines.map((l) => <li key={l}><strong>{l}</strong></li>)}</ul> : <strong>{lines[0]}</strong>)}
       {text && <span>{text}</span>}
       {note && <em>{note}</em>}
       {children}
@@ -50,11 +51,12 @@ interface RailProps {
 export function RuleRail({ store, used = [], approved = [], onAdd, onRemove }: RailProps) {
   return (
     <div className="rail" role="region" aria-label="The store’s rules" tabIndex={0}>
-      {approved.map((t) => <Ticket key={t} title={t} state="new" note="Written by the Fixer, approved by you" />)}
+      {approved.length === 1 && <Ticket title={approved[0]} state="new" note="Written by the Fixer, approved by you" />}
+      {approved.length > 1 && <Ticket title={`${approved.length} new rules`} text="Written by the Fixer, approved by you" state="new" />}
       {store.rules.map((r) => (
         <Ticket key={r.id} title={r.code ? `Code ${r.code}` : r.name} text={ruleText(r, store)}
           state={used.includes(r.id) ? 'used' : 'live'}
-          note={used.includes(r.id) ? 'Used in the theft' : r.oncePerShopper ? 'Once per shopper' : undefined}
+          note={used.includes(r.id) ? 'Used in this trick' : r.oncePerShopper ? 'Once per shopper' : undefined}
           onRemove={onRemove && (() => onRemove(r.id))} />
       ))}
       {onAdd && <button type="button" className="ticket ticket-add" onClick={onAdd}><strong>Add a rule</strong><span>and see if it gets robbed</span></button>}

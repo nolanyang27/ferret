@@ -68,7 +68,9 @@ export function compareNormal(before: Store, after: Store, plans: Plan[]): Compa
   });
   const moved = rows.filter((r) => !r.same).sort((x, y) => Number(y.more) - Number(x.more) || Math.abs(y.after - y.before) - Math.abs(x.after - x.before));
   const still = rows.filter((r) => r.same);
-  const step = Math.max(1, Math.floor(still.length / 60));
-  const sample = [...moved.slice(0, 60), ...still.filter((_, i) => i % step === 0)].slice(0, 60);
+  // An order that went all the way back says little, so those come last.
+  const telling = still.filter((r) => r.before > 0);
+  const step = Math.max(1, Math.floor(telling.length / 60));
+  const sample = [...moved, ...telling.filter((_, i) => i % step === 0), ...still.filter((r) => r.before <= 0)].slice(0, 60);
   return { orders: rows.length, same: still.length, more: moved.filter((r) => r.more).length, less: moved.filter((r) => !r.more).length, changed: moved.slice(0, 5).map(show), sample: sample.map(show) };
 }

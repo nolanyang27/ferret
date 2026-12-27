@@ -2,17 +2,30 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { RunEvent } from './core-types';
 import { viewOf } from './view';
 
-/** How long each moment rests on screen, in one place so the pace is easy to tune. */
+/**
+ * How long each moment rests on screen, in milliseconds, in one place so the pace is easy to tune.
+ * The first of each kind gets time to be read. After that the run speeds up.
+ */
 export const PACE = {
-  progress: 260, leak: 0, propose: 2600, check: 1500, rejected: 5200, passed: 900, other: 120, theftStep: 2100,
-};
+  hunt: 2400, propose: [2600, 900], check: [1400, 420], rejectedForCustomers: [4400, 1200], rejected: 1300, passed: 600, other: 120, theftStep: 2100,
+} as const;
 
-function restAfter(e: RunEvent): number {
+function restAfter(events: RunEvent[], i: number): number {
+  const e = events[i];
+  if (!e) return 0;
+  const seen = (match: (x: RunEvent) => boolean) => events.slice(0, i).filter(match).length;
   switch (e.type) {
-    case 'search.progress': return PACE.progress;
-    case 'fix.proposed': return PACE.propose;
-    case 'check.result': return PACE.check;
-    case 'fix.rejected': return PACE.rejected;
+    case 'search.progress': {
+      const n = events.filter((x) => x.type === e.type && x.agent === e.agent && x.round === e.round).length;
+      return Math.min(260, Math.max(16, PACE.hunt / n));
+    }
+    case 'fix.proposed': return PACE.propose[seen((x) => x.type === e.type) ? 1 : 0];
+    case 'check.result': return PACE.check[seen((x) => x.type === e.type) > 2 ? 1 : 0];
+    case 'fix.rejected': {
+      const forCustomers = (k: number) => { const c = events[k - 1]; return c?.type === 'check.result' && c.result.check === 'normal_same'; };
+      if (!forCustomers(i)) return PACE.rejected;
+      return PACE.rejectedForCustomers[events.slice(0, i).some((x, k) => x.type === e.type && forCustomers(k)) ? 1 : 0];
+    }
     case 'fix.passed': return PACE.passed;
     default: return PACE.other;
   }
@@ -50,8 +63,7 @@ export function usePlayback(events: RunEvent[], runKey: string) {
 
   useEffect(() => {
     if (paused || !next || atGate) return;
-    const last = events[shown - 1];
-    const id = setTimeout(() => setShown((n) => n + 1), last ? restAfter(last) : 0);
+    const id = setTimeout(() => setShown((n) => n + 1), shown ? restAfter(events, shown - 1) : 0);
     return () => clearTimeout(id);
   }, [events, shown, next, atGate, paused]);
 

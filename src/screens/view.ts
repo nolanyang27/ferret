@@ -4,7 +4,7 @@ import { money } from './money';
 /** What the screen shows, worked out from the events so far and nothing else. */
 export interface FixView { fix: Fix; checks: CheckResult[]; state: 'checking' | 'rejected' | 'passed'; reason?: string }
 
-export type Phase = 'idle' | 'hunting' | 'theft' | 'fixing' | 'rejected' | 'passed' | 'done';
+export type Phase = 'idle' | 'hunting' | 'theft' | 'fixing' | 'rejected' | 'passed' | 'auditing' | 'done';
 
 export interface RunView {
   phase: Phase;
@@ -14,6 +14,12 @@ export interface RunView {
   worst: number;
   leaks: Leak[];
   fixes: FixView[];
+  /** The leak the Fixer is working on. */
+  job?: Leak;
+  /** What a shopper could still take, once a fix has passed. */
+  worstLeft?: number;
+  /** The Auditor's own hunt through the repaired store. */
+  audit: { tried: number; leaking: number };
   problems: string[];
   model: string | null;
   note: string;
@@ -24,7 +30,7 @@ export interface RunView {
 export function viewOf(events: RunEvent[]): RunView {
   const v: RunView = {
     phase: 'idle', round: 0, tried: 0, leaking: 0, worst: 0,
-    leaks: [], fixes: [], problems: [], model: null, note: '',
+    leaks: [], fixes: [], audit: { tried: 0, leaking: 0 }, problems: [], model: null, note: '',
   };
   for (const e of events) {
     v.round = e.round;
@@ -34,15 +40,20 @@ export function viewOf(events: RunEvent[]): RunView {
       case 'memory.replayed': v.memory = { total: e.total, stillWork: e.stillWork }; break;
       case 'search.progress':
         if (e.agent === 'shopper') { v.tried = e.tried; v.leaking = e.leaking; v.worst = Math.max(v.worst, e.worst); }
+        if (e.agent === 'auditor' && v.phase !== 'theft') { v.phase = 'auditing'; v.audit = { tried: e.tried, leaking: e.leaking }; }
         break;
+      case 'agent.started': if (e.agent === 'auditor') v.phase = 'auditing'; break;
+      case 'agent.handoff': if (e.to === 'fixer') v.job = e.leak; break;
       case 'leak.found':
-        v.leaks = [...v.leaks, e.leak]; v.worst = Math.max(v.worst, e.leak.amount);
+        v.leaks = [...v.leaks, e.leak];
+        // From here on the number on screen is the biggest leak we can show, not a passing search reading.
+        v.worst = Math.max(...v.leaks.map((l) => l.amount));
         if (v.phase === 'hunting') v.phase = 'theft';
         break;
       case 'fix.proposed': v.phase = 'fixing'; v.fixes = [...v.fixes, { fix: e.fix, checks: [], state: 'checking' }]; break;
       case 'check.result': { const f = fixView(e.fixId); if (f) f.checks = [...f.checks, e.result]; break; }
       case 'fix.rejected': { const f = fixView(e.fixId); if (f) { f.state = 'rejected'; f.reason = e.reason; } v.phase = 'rejected'; break; }
-      case 'fix.passed': { const f = fixView(e.fixId); if (f) f.state = 'passed'; v.phase = 'passed'; break; }
+      case 'fix.passed': { const f = fixView(e.fixId); if (f) f.state = 'passed'; v.worstLeft = e.worstLeft; v.phase = 'passed'; break; }
       case 'model.problem': v.problems = [...v.problems, e.text]; break;
       case 'run.finished': v.report = e.report; v.phase = 'done'; break;
     }
@@ -50,19 +61,28 @@ export function viewOf(events: RunEvent[]): RunView {
   return v;
 }
 
-/** The theft in one past-tense line: what left the store, and what was paid for it. */
+/** Rule text and headlines as they read best on screen: curly quotes, a capital, no ".00". */
+export function tidy(text: string): string {
+  const t = text.replace(/"([^"]*)"/g, '“$1”').replace(/'/g, '’').replace(/\.00\b/g, '').replace(/, then ([A-Z])/g, (_, c: string) => `, then ${c.toLowerCase()}`);
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+const stop = (t: string) => t.replace(/\.?$/, '.');
+
+/** The theft in one line. Gift cards and points have their own wording, so those keep the engine's headline. */
 export function theftLine(leak: Leak, products: Product[]): string {
-  const goods = Object.entries(leak.kept).filter(([, n]) => n > 0)
-    .map(([id, n]) => { const name = products.find((p) => p.id === id)?.name ?? id; return n > 1 ? `${n} ${name}` : `the ${name}`; });
+  const kept = Object.entries(leak.kept).filter(([, n]) => n > 0).map(([id, n]) => ({ n, p: products.find((x) => x.id === id) }));
+  const cash = leak.receipt.at(-1)?.cashTotal;
+  if (!kept.length || cash !== leak.netPaid || kept.some((k) => !k.p || k.p.giftCard)) return stop(tidy(leak.headline));
+  const goods = kept.map((k) => (k.n > 1 ? `${k.n} × ${k.p?.name}` : `the ${k.p?.name}`));
   const list = goods.length > 1 ? `${goods.slice(0, -1).join(', ')} and ${goods.at(-1)}` : goods[0];
-  if (leak.netPaid < 0) return list ? `They kept ${list} and left ${money(-leak.netPaid)} richer.` : `They left ${money(-leak.netPaid)} richer.`;
-  return list ? `They kept ${list} and paid ${money(leak.netPaid)}.` : `They got away with ${money(leak.amount)}.`;
+  return leak.netPaid === 0 ? `They kept ${list} and paid $0.` : `They kept ${list} for ${money(leak.netPaid)}, not ${money(leak.shouldPay)}.`;
 }
 
 /** The same trick in the repaired store, once the engine sends it. */
 export function replayOf(leak: Leak, report: Report | undefined): Leak | undefined {
   const r = report?.replay;
-  return r && { ...leak, id: `${leak.id}-after`, receipt: r.receipt, kept: r.kept, netPaid: r.netPaid, amount: Math.max(0, leak.shouldPay - r.netPaid) };
+  return r && { ...leak, id: `${leak.id}-after`, receipt: r.receipt, kept: r.kept, netPaid: r.netPaid, amount: report.worstAfter };
 }
 
 /** What the shopper holds after each step of a plan. */
@@ -101,12 +121,17 @@ export function turnsOf(events: RunEvent[]): Turn[] {
   for (const e of events) {
     switch (e.type) {
       case 'agent.started': if (e.agent === 'shopper') put(e, e.text); break;
-      case 'search.progress': if (e.agent === 'shopper') { tried = e.tried; put(e, `Tried ${tried.toLocaleString('en-US')} orders`); } break;
+      case 'search.progress': {
+        const n = e.tried.toLocaleString('en-US');
+        if (e.agent === 'shopper') { tried = e.tried; put(e, `Tried ${n} orders`); }
+        if (e.agent === 'auditor') put(e, `Attacked the repaired store ${n} times. ${e.leaking ? `${e.leaking.toLocaleString('en-US')} worked` : 'Nothing worked'}`, e.leaking ? 'bad' : 'good');
+        break;
+      }
       case 'leak.found':
         found += 1;
         put(e, `Tried ${tried.toLocaleString('en-US')} orders and found ${found === 1 ? 'a leak' : `${found} leaks`}`);
         break;
-      case 'fix.proposed': put(e, e.fix.text.join('; ')); break;
+      case 'fix.proposed': put(e, e.fix.text.map(tidy).join('. ')); break;
       case 'check.result': put(e, e.result.detail, e.result.pass ? 'good' : 'bad'); break;
       default: break;
     }
@@ -118,7 +143,8 @@ export function turnsOf(events: RunEvent[]): Turn[] {
 export function ordersOf(check: CheckResult | undefined, report: Report | undefined): NormalOrder[] {
   const rows = [...(check?.changed ?? []), ...(check?.sample ?? []), ...(report?.normal.sample ?? [])];
   const seen = new Set<string>();
-  return rows.filter((o) => !seen.has(o.id) && seen.add(o.id));
+  const rank = (o: NormalOrder) => (o.before !== o.after ? 0 : o.before > 0 ? 1 : 2); // changed first, fully returned last
+  return rows.filter((o) => !seen.has(o.id) && seen.add(o.id)).sort((a, b) => rank(a) - rank(b));
 }
 
 export function logText(e: RunEvent): string {

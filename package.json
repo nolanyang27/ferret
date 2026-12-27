@@ -9,9 +9,11 @@
     "node": ">=22"
   },
   "scripts": {
-    "ferret": "tsx cli/ferret.ts",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "ferret": "tsx cli/ferret.ts"
   },
   "dependencies": {
     "react": "19.3.1",
