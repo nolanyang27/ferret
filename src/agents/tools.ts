@@ -7,7 +7,7 @@ import { play } from '../core/engine.ts';
 import { formatGuard, money } from '../core/language.ts';
 import { judge, type Finding } from '../core/promises.ts';
 import { heist, type HeistOptions, type HeistResult } from '../core/heist.ts';
-import { firstHunt, hunt, random, type HuntOptions, type HuntProgress, type HuntResult } from '../core/search.ts';
+import { firstHunt, hunt, random, type HuntOptions, type HuntProgress, type HuntResult, secondGuess } from '../core/search.ts';
 import type { AgentName, EventBody, Guard, Intent, LogLine, MemoryEntry, Plan, ReceiptLine, Store } from '../core/types.ts';
 import { sha } from './approvals.ts';
 import { smallestSet, type Answer, type Question } from './smallest.ts';
@@ -15,7 +15,7 @@ import { smallestSet, type Answer, type Question } from './smallest.ts';
 export const AGENT_TOOLS: Record<AgentName, readonly string[]> = Object.freeze({
   shopper: ['read_memory', 'search', 'long_game', 'try_plan'],
   fixer: ['propose_rule', 'smallest_set'],
-  auditor: ['search', 'long_game', 'try_plan'],
+  auditor: ['search', 'long_game', 'try_plan', 'second_guess'],
   cashier: ['ring_up'],
 });
 
@@ -132,6 +132,12 @@ export class Toolbelt {
       await breathe();
       if (this.signal?.aborted) throw new Stopped();
     }
+  }
+
+  /** Plays every plan twice, here and with every safeguard on, and follows up wherever the two differ. */
+  async secondGuess(everything: Guard[], opts: { budget: number; seed: number; seeds?: Plan[] }): Promise<HuntResult> {
+    this.need('second_guess', `up to ${opts.budget.toLocaleString('en-US')} plans, ${count(this.store)} against all ${everything.length}`);
+    return this.follow(secondGuess(this.store, { ...this.store, guards: everything }, this.intent, opts));
   }
 
   /** The long game: many steps, one wallet. */

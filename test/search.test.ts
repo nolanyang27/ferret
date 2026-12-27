@@ -2,9 +2,10 @@ import { describe, expect, test } from 'vitest';
 import { play } from '../src/core/engine.ts';
 import { describeLeak } from '../src/core/leak.ts';
 import { judge } from '../src/core/promises.ts';
-import { baskets, hunt } from '../src/core/search.ts';
+import { baskets, hunt, secondGuess } from '../src/core/search.ts';
+import { everySafeguard } from '../src/agents/fixer.ts';
 import { makeStore } from '../bench/stores.ts';
-import type { Intent, Rule, Store } from '../src/core/types.ts';
+import type { Guard, Intent, Rule, Store } from '../src/core/types.ts';
 import { back, big, boots, bootsSocks, buy, flask, socks, store, ten, wants } from './fixtures.ts';
 
 const run = (s: Store, intent: Intent = wants, over = {}) => {
@@ -186,4 +187,32 @@ test('finds a welcome code used again from a second account, and only when the o
   expect(found.promise).toBe('one_each');
   expect(found.plan.some((x) => x.do === 'buy' && x.as === 1)).toBe(true);
   expect(look({ words: '', promises: [{ type: 'no_free_money' }] }).leaks).toEqual([]);
+});
+
+describe('second-guessing a set of rules', () => {
+  const guess = (seed: number, picked: Guard[]) => {
+    const { store: s, intent } = makeStore(seed);
+    const now = { ...s, guards: picked };
+    const it = secondGuess(now, { ...s, guards: everySafeguard(s, intent) }, { ...intent, promises: intent.promises.filter((p) => p.type !== 'max_off') }, { budget: 25_000, seed: 1 });
+    for (;;) { const n = it.next(); if (n.done) return { ...n.value, now, intent }; }
+  };
+  test('finds the return that is too small to pay for what it breaks', () => {
+    // Practice store 3. Buy just over $80, use two codes, send back one $17 item: the refund can't cover the $20 it breaks.
+    const { store: s } = makeStore(3);
+    const each = (type: 'recheck' | 'skip_gift_cards', skip = '') => s.rules.filter((r) => r.name !== skip).map((r) => ({ type, rule: r.id }));
+    const { leaks, now, intent } = guess(3, [...each('recheck', 'WELCOME'), ...each('skip_gift_cards'), { type: 'gift_cards_no_points' }, { type: 'cards_cost_money' }, { type: 'points_settle' }]);
+    expect(leaks.length).toBeGreaterThan(0);
+    expect(judge(now, intent, leaks[0]!.plan)?.promise).toBe('earned_after_return');
+  });
+  test('finds a deal that quietly takes the place of another one', () => {
+    // Practice store 4. The free bowl comes from Bundle, then from GIFT, then from nothing, one return at a time.
+    const { store: s } = makeStore(4);
+    const id = (name: string) => s.rules.find((r) => r.name === name)!.id;
+    const { leaks } = guess(4, [{ type: 'skip_gift_cards', rule: id('GIFT') }, { type: 'recheck', rule: id('Bundle') }, { type: 'recheck', rule: id('GIFT') }, { type: 'refund_must_cover', rule: id('GIFT') }]);
+    expect(leaks.some((l) => l.promise === 'earned_after_return')).toBe(true);
+  });
+  test('has nothing to say when nothing was left out', () => {
+    const { store: s, intent } = makeStore(3);
+    expect(guess(3, everySafeguard(s, intent)).tried).toBe(0);
+  });
 });

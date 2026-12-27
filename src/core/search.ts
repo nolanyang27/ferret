@@ -6,7 +6,7 @@
  */
 import { matches, play } from './engine.ts';
 import { describeLeak, perUnit } from './leak.ts';
-import { codeChoices, judge, type Finding } from './promises.ts';
+import { codeChoices, judge, SMALLEST_LEAK, type Finding } from './promises.ts';
 import { giftCards } from './shelf.ts';
 import type { Basket, Cents, Intent, Leak, Plan, Product, Step, Store } from './types.ts';
 
@@ -315,4 +315,103 @@ export function* hunt(store: Store, intent: Intent, opts: HuntOptions): Generato
 
   const leaks = kinds();
   return { ...now(), leaks: leaks.slice(0, opts.maxLeaks ?? 12) };
+}
+
+/** A basket near the edge of a rule, or a small one. Codes change where the edge is, so it lands on both sides. */
+function edgeBasket(store: Store, rnd: () => number): Basket {
+  const pick = <T,>(xs: T[]): T => xs[Math.floor(rnd() * xs.length)]!;
+  const b: Basket = {};
+  const add = (p: Product, n = 1) => { b[p.id] = (b[p.id] ?? 0) + n; };
+  const edges = store.rules.flatMap((r) => r.when);
+  // Sometimes two rules at once, because one deal can take the place of another.
+  for (let rules = edges.length === 0 || rnd() < 0.2 ? 0 : rnd() < 0.7 ? 1 : 2; rules > 0; rules--) {
+    const c = pick(edges);
+    const counts = store.products.filter((p) => matches(c.type === 'buy' ? c.item : c.on, p));
+    if (c.type === 'buy') add(pick(counts), c.qty);
+    else for (let sum = 0, goal = c.min * (1 + rnd() * 0.5), n = 0; counts.length && sum < goal && n < 40; n++) { const p = pick(counts); add(p); sum += p.price; }
+  }
+  for (let n = Object.keys(b).length ? (rnd() < 0.6 ? 0 : 1) : 1 + Math.floor(rnd() * 3); n > 0; n--) add(pick(store.products));
+  return b;
+}
+
+function edgePlan(store: Store, rnd: () => number, codes: string[][], accounts: boolean): Plan {
+  const plan: Plan = [];
+  const left: Basket[] = [];
+  const orders = rnd() < 0.6 ? 1 : rnd() < 0.7 ? 2 : 3;
+  for (let i = 0; i < orders; i++) {
+    const items = edgeBasket(store, rnd);
+    plan.push({ ...buyStep(items, codes[Math.floor(rnd() * codes.length)], rnd() < 0.5), ...(accounts && i > 0 && rnd() < 0.4 ? { as: 1, ...(store.referral ? { invitedBy: 0 } : {}) } : {}) } as Step);
+    left.push({ ...items });
+    for (let n = Math.floor(rnd() * 3); n > 0; n--) {
+      const order = Math.floor(rnd() * left.length);
+      const ids = Object.keys(left[order]!).filter((id) => left[order]![id]! > 0);
+      if (!ids.length) continue;
+      const id = ids[Math.floor(rnd() * ids.length)]!;
+      const qty = rnd() < 0.6 ? 1 : left[order]![id]!;
+      left[order]![id]! -= qty;
+      plan.push({ do: 'return', order, items: { [id]: qty } });
+    }
+  }
+  return plan.slice(0, 8);
+}
+
+/**
+ * Aimed at what a short list of rules leaves out. Every plan is played twice, in the store as repaired and in the same store with every
+ * safeguard on. Where both come out the same, the missing rules make no difference and the plan is dropped. Where they don't,
+ * the plan is on to something: even a few cents are kept and changed a little until they are worth taking, or turn out to be harmless.
+ */
+export function* secondGuess(store: Store, full: Store, intent: Intent, opts: { budget: number; seed: number; seeds?: Plan[] }): Generator<HuntProgress, HuntResult> {
+  const at: HuntProgress = { tried: 0, leaking: 0, worst: 0 };
+  if (full.guards.every((g) => store.guards.some((x) => JSON.stringify(x) === JSON.stringify(g)))) return { ...at, leaks: [] };
+  const rnd = random(opts.seed);
+  const accounts = usesAccounts(store, intent);
+  const codes = codeChoices(store);
+  const done = new Set<string>();
+  /** One small shelf for each kind of trick, so that an easy one can't crowd out the rest. */
+  const shelves = new Map<string, { plan: Plan; lost: Cents }[]>();
+  const through: Plan[] = [];
+  const consider = (plan: Plan) => {
+    const name = planKey(plan);
+    if (done.has(name)) return;
+    done.add(name);
+    at.tried++;
+    const now = play(store, plan);
+    if (now.refused) return;
+    const strict = play(full, plan);
+    if (!strict.refused && strict.net === now.net && strict.gift === now.gift) return;
+    const found = judge(store, intent, plan, 5);
+    if (!found) return;
+    const kind = [found.promise, plan.length, ...[...found.outcome.rulesUsed].sort()].join('|');
+    let shelf = shelves.get(kind);
+    if (!shelf) shelves.set(kind, shelf = []);
+    shelf.push({ plan, lost: found.amount });
+    if (shelf.length > 12) shelf.sort((a, b) => b.lost - a.lost).pop();
+    if (found.amount >= SMALLEST_LEAK) { at.leaking++; at.worst = Math.max(at.worst, found.amount); if (through.length < 200) through.push(plan); }
+  };
+  for (const plan of opts.seeds ?? []) consider(plan);
+  for (let draws = 0; at.tried < opts.budget && draws < opts.budget * 3; draws++) {
+    if (shelves.size && rnd() < 0.5) {
+      const kinds = [...shelves.values()];
+      const shelf = kinds[Math.floor(rnd() * kinds.length)]!;
+      const from = shelf[Math.floor(rnd() * shelf.length)]!;
+      let plan = from.plan;
+      for (let n = 1 + Math.floor(rnd() * 2); n > 0; n--) plan = mutate(plan, store, rnd, accounts);
+      consider(plan);
+    } else if (rnd() < 0.5) {
+      // One order at the edge of a rule, and every single thing in it sent back.
+      const items = edgeBasket(store, rnd);
+      const buy = buyStep(items, codes[Math.floor(rnd() * codes.length)]);
+      consider([buy]);
+      const ids = Object.keys(items);
+      const back = (id: string): Step => ({ do: 'return', order: 0, items: { [id]: 1 } });
+      for (const id of ids) {
+        consider([buy, back(id)]);
+        if (ids.length > 2 && ids.length < 6) for (const next of ids) if (next !== id) consider([buy, back(id), back(next)]);
+      }
+    } else consider(edgePlan(store, rnd, codes, accounts));
+    if (draws % 400 === 399) yield { ...at };
+  }
+  if (!through.length) return { ...at, leaks: [] };
+  const sorted = hunt(store, intent, { budget: through.length, seed: opts.seed, seeds: through, mutate: 0 });
+  for (;;) { const next = sorted.next(); if (next.done) return { ...at, leaks: next.value.leaks }; }
 }

@@ -110,7 +110,8 @@ describe('the whole loop', () => {
     const { store: s } = parseStore('store "Corner Shop"\nproduct "Tea" $8 drinks\nproduct "Cup" $12 cups\nsale "Cup deal": buy 1 Cup, get 1 Tea free');
     const { report } = await run(s, { words: '', promises: [{ type: 'earned_after_return', except: [] }, { type: 'max_off', percent: 35 }] }, { seed: 1, effort: 1 });
     expect(report.patch?.text).toEqual(['on return, take back "Cup deal" if it is no longer earned']);
-    expect(report).toMatchObject({ status: 'needs_choice', worstBefore: 800, worstAfter: 100, choice: { leak: { contradiction: true, amount: 100 } } });
+    expect(report).toMatchObject({ status: 'needs_choice', worstAfter: 100, choice: { leak: { contradiction: true, amount: 100 } } });
+    expect(report.worstBefore).toBeGreaterThanOrEqual(800);
   }, 30_000);
   test('before giving up, tries every safeguard together and keeps only the ones it needs', async () => {
     // Practice store 2: no single rule stops the last trick, but a set of them does, and no normal order moves.

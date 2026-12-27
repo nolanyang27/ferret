@@ -14,7 +14,7 @@ import { mutate, random, usesAccounts } from '../core/search.ts';
 import type { Actor, AgentName, CheckResult, EventBody, Fix, Guard, Heist, Intent, Leak, MemoryEntry, Plan, Report, RunEvent, Store, Via } from '../core/types.ts';
 import { patchHash } from './approve.ts';
 import { compareNormal, normalPlans, ordinaryReturns, type NormalPlans } from './cashier.ts';
-import { candidateFixes, just } from './fixer.ts';
+import { candidateFixes, everySafeguard, just } from './fixer.ts';
 import { converse, Guarded, type Model } from './model.ts';
 import { readPlan, TRY_PLAN } from './plans.ts';
 import { auditorSystem, fixerSystem, fixTask, huntTask, PROPOSE_RULE, shopperSystem } from './prompts.ts';
@@ -255,7 +255,7 @@ class Run {
       this.answer = answer;
       this.round++;
       const before = new Set(this.known);
-      const found = (await this.huntAs('auditor', this.current, this.known.map((l) => l.plan), 40000)).filter((l) => !this.ownersOwn(l));
+      const found = [...await this.huntAs('auditor', this.current, this.known.map((l) => l.plan), 40000), ...await this.secondGuess()].filter((l) => !this.ownersOwn(l));
       this.remember(found);
       // Anything that still works counts, also what turned up during the checks a moment ago.
       const through = open().filter((l) => judge(this.current, this.asked(l), l.plan) !== null);
@@ -265,6 +265,18 @@ class Run {
       if (this.round >= rounds) return through[0]!;
     }
     return beyond.filter((l) => judge(this.current, intent, l.plan)).sort((a, b) => b.amount - a.amount)[0] ?? null;
+  }
+
+  /** Every rule that was left out gets its say: is there a plan that it would have stopped, and that takes money? */
+  private async secondGuess(): Promise<Leak[]> {
+    const { store, intent } = this.o;
+    const all = [...store.guards, ...everySafeguard(store, intent).filter((g) => !this.forOwner([g], store))];
+    // While the owner has to settle a rule that goes past the limit, everything goes past the limit. The other promises still count.
+    const promises = this.owners.length ? intent.promises.filter((p) => p.type !== 'max_off') : intent.promises;
+    const { leaks, tried } = await this.belt('auditor', this.current, 'search', { ...intent, promises }).secondGuess(all, { budget: Math.round(25_000 * this.effort), seed: this.seed + this.round * 17, seeds: this.known.map((l) => l.plan) });
+    this.tried += tried;
+    if (tried) this.as('auditor', 'search')({ type: 'tool.called', tool: 'second_guess', text: `Every safeguard that was left out, asked again: ${leaks.length ? `${leaks.length} ${leaks.length === 1 ? 'trick gets' : 'tricks get'} through without them` : 'none of them would have stopped anything more'}. ${tried.toLocaleString('en-US')} plans tried.` });
+    return leaks;
   }
 
   private async fewest(leaks: Leak[]): Promise<Answer> {
