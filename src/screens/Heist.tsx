@@ -7,8 +7,11 @@ import { bagsOf, tidy } from './view';
 const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
 const n = (x: number) => x.toLocaleString('en-US');
 
-/** The longest con: one shopper, a full wallet, and every step they get. Shown on one till roll, with their money under each step. */
-export function Heist({ before, after, products }: { before: Game; after?: Game; products: Product[] }) {
+/**
+ * The longest con: one shopper, a full wallet, and every step they get. Shown on one till roll, with their money under each step.
+ * `after` is null when the same search found nothing to take from the repaired store.
+ */
+export function Heist({ before, after, products }: { before: Game; after?: Game | null; products: Product[] }) {
   const ref = useRef<HTMLElement>(null);
   const [seen, setSeen] = useState(false);
   const [again, setAgain] = useState(0);
@@ -34,7 +37,7 @@ export function Heist({ before, after, products }: { before: Game; after?: Game;
         <h2 id="heist-h">One shopper. {money(wallet)}. {steps} steps.</h2>
         <dl>
           <div className={before.loss ? 'is-bad' : undefined}><dt>Before the fix, the store loses</dt><dd><Price cents={before.loss} /></dd></div>
-          {after && <div className={after.loss ? 'is-bad' : undefined}><dt>With the fix</dt><dd><Price cents={after.loss} /></dd></div>}
+          {after !== undefined && <div className={after?.loss ? 'is-bad' : undefined}><dt>With the fix</dt><dd><Price cents={after?.loss ?? 0} /></dd></div>}
         </dl>
       </div>
       {receipt.length > 0 && (
@@ -66,7 +69,7 @@ export function Heist({ before, after, products }: { before: Game; after?: Game;
         </ol>
       )}
       <div className="heist-foot">
-        <p>The bars show the cash left in the shopper’s pocket after each step{cards && ', with store gift cards on top'}. {before.by === 'network' ? 'Ferret’s own trained network' : 'Plain search'} found this theft in {n(before.tried)} simulated tries.{after && after.loss === 0 ? ` With the fix it tried ${n(after.tried)} more and took nothing.` : ''}</p>
+        <p>The bars show the cash left in the shopper’s pocket after each step{cards && ', with store gift cards on top'}. {before.by === 'network' ? 'Ferret’s own trained network' : 'Plain search'} found this theft in {n(before.tried)} simulated tries.{after !== undefined && !after?.loss ? ' With the fix, the same search took nothing.' : ''}</p>
         {receipt.length > 0 && <button type="button" className="quiet" onClick={() => setAgain(again + 1)}>Play it again</button>}
       </div>
     </section>

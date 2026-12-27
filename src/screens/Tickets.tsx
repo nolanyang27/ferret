@@ -57,16 +57,23 @@ interface RailProps {
 
 /** The shelf edge: every rule of the store as a yellow ticket. */
 export function RuleRail({ store, used = [], approved = [], onShowApproved, onAdd, onRemove }: RailProps) {
+  // What the store gives back over time. An owner sets these, so they are read here and not taken down.
+  const thanks = [
+    ...(store.points ? [`${store.points.perDollar.toLocaleString('en-US')} points per $1 spent`] : []),
+    ...(store.reward ? [`${money(store.reward.card)} card per ${money(store.reward.every)} spent`] : []),
+    ...(store.referral ? [`${money(store.referral.card)} card for inviting a ${money(store.referral.min)} shopper`] : []),
+  ];
   return (
     <div className="rail" role="region" aria-label="The store’s rules" tabIndex={0}>
-      {approved.length === 1 && <Ticket title={approved[0]} state="new" note="Approved by you" />}
-      {approved.length > 1 && <Ticket title={`${approved.length} rules you approved`} state="new">{onShowApproved && <button type="button" className="ticket-x" onClick={onShowApproved}>Read them</button>}</Ticket>}
+      {approved.length === 1 && <Ticket title={approved[0]} state="new" note="Protects this store" />}
+      {approved.length > 1 && <Ticket title={`${approved.length} rules protect this store`} state="new">{onShowApproved && <button type="button" className="ticket-x" onClick={onShowApproved}>Read them</button>}</Ticket>}
       {store.rules.map((r) => (
         <Ticket key={r.id} title={r.code ? `Code ${r.code}` : r.name} text={ruleText(r, store)}
           state={used.includes(r.id) ? 'used' : 'live'}
           note={used.includes(r.id) ? 'Used in this trick' : r.oncePerShopper ? 'Once per shopper' : r.oncePerOrder ? 'Once per order' : undefined}
           onRemove={onRemove && (() => onRemove(r.id))} />
       ))}
+      {thanks.length > 0 && <div className="ticket is-thanks"><strong>Thank-yous</strong>{thanks.map((t) => <span key={t}>{t}</span>)}</div>}
       {onAdd && <button type="button" className="ticket ticket-add" onClick={onAdd}><strong>Add a rule</strong><span>and see if it gets robbed</span></button>}
     </div>
   );

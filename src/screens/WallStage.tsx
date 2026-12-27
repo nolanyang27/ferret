@@ -57,13 +57,13 @@ export function WallStage({ source, wall, view, events, night, offered }: Props)
         <p>{!rungUp ? <>{n(wall.normal)} normal orders<small>Must stay white</small></> : dearer.length ? <><b className="red">{n(dearer.length)} cost more</b><small>of {n(wall.normal)} normal orders</small></> : <>{n(wall.normal)} normal orders<small>All cost the same</small></>}</p>
         <TagStrip total={wall.normal} dearer={dearer} night={night} waiting={!rungUp && view.phase === 'hunting'} />
       </div>
-      {!(done && !moves.length) && <Moves start={redIn(wall.lost, upTo)} moves={moves} rings={rings} current={shown?.id ?? (done ? look ?? 'end' : 'start')} onLook={done ? (id) => { setStory(null); setLook(id === look ? null : id); } : undefined} checking={(m) => !view.fixes.find((f) => f.fix.id === m.id)?.checks.some((c) => c.check === 'normal_same')} />}
+      {!(done && !moves.length) && <Moves start={upTo ? redIn(wall.lost, upTo) : null} moves={moves} rings={rings} current={shown?.id ?? (done ? look ?? 'end' : 'start')} onLook={done ? (id) => { setStory(null); setLook(id === look ? null : id); } : undefined} checking={(m) => !view.fixes.find((f) => f.fix.id === m.id)?.checks.some((c) => c.check === 'normal_same')} />}
     </div>
   );
 }
 
 /** One column for each rule the Fixer hung: how much red it left, and how many honest customers it hurt. */
-function Moves({ start, moves, rings, current, onLook, checking }: { start: number; moves: Move[]; rings: Map<string, Ring>; current: string; onLook?: (id: string) => void; checking: (m: Move) => boolean }) {
+function Moves({ start, moves, rings, current, onLook, checking }: { start: number | null; moves: Move[]; rings: Map<string, Ring>; current: string; onLook?: (id: string) => void; checking: (m: Move) => boolean }) {
   const cols = [{ id: 'start', label: 'Start', red: start, hurt: 0, state: 'start' as string, text: 'The store as it was' },
     ...moves.map((m, i) => {
       const r = rings.get(m.id);
@@ -77,7 +77,7 @@ function Moves({ start, moves, rings, current, onLook, checking }: { start: numb
       <ol>
         {cols.map((c) => {
           const inside = <><span className="bar"><i style={{ height: `${start && c.red !== null ? Math.max(c.red ? 4 : 0, (c.red / start) * 100) : 0}%` }} /></span>
-            <span className="sr">{c.state === 'start' ? 'At the start' : `Rule ${c.label}, ${c.state === 'passed' ? 'kept' : c.state === 'rejected' ? 'turned down' : 'on trial'}`}: {c.red === null ? 'being rung up' : `${n(c.red)} red`}{c.hurt ? `, ${n(c.hurt)} normal orders cost more` : ''}</span>
+            <span className="sr">{c.state === 'start' ? 'At the start' : `Rule ${c.label}, ${c.state === 'passed' ? 'kept' : c.state === 'rejected' ? 'turned down' : 'on trial'}`}: {c.red === null ? c.state === 'start' ? 'not tried yet' : 'being rung up' : `${n(c.red)} red`}{c.hurt ? `, ${n(c.hurt)} normal orders cost more` : ''}</span>
             <em aria-hidden="true">{c.red === null ? '' : n(c.red)}</em>{c.hurt > 0 && <strong aria-hidden="true">+{n(c.hurt)}</strong>}</>;
           return (
             <li key={c.id} className={`is-${c.state} ${c.id === current ? 'is-now' : ''}`}>

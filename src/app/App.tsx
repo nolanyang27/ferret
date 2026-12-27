@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { check, decide, install, type Decision, type Signed } from '../agents/approvals.ts';
 import { learn, replay } from '../agents/memory.ts';
 import { AGENT_TOOLS, issue, Toolbelt } from '../agents/tools.ts';
+import { hasLongGame } from '../core/heist.ts';
 import { formatGuard, formatRule, formatStore, parseRules } from '../core/language.ts';
 import { samples } from '../core/samples.ts';
 import type { Intent, Report, Rule, RunEvent, Store } from '../core/types.ts';
@@ -12,6 +13,9 @@ import type { Saved } from './saved.ts';
 import { signer } from './signer.ts';
 import { stopped } from './stopped.ts';
 import { changed, load, OWN, ownStore, save, startOver, withoutRule } from './saved.ts';
+
+/** Claude's viewer, where the one-file page is shown, blocks downloads. */
+const CAN_DOWNLOAD = import.meta.env.MODE !== 'page';
 
 function download(name: string, what: unknown) {
   const link = document.createElement('a');
@@ -191,9 +195,9 @@ function Ferret() {
         if (before) setSaved((s) => ({ ...s, ...before }));
         clear();
       }}
-      wall={wall} heist={report?.heist && { before: report.heist.before, ...(report.heist.after ? { after: report.heist.after } : {}) }} proof={report?.proof} log={report?.log}
+      wall={wall} heist={report?.heist} network={hasLongGame(store)} proof={report?.proof} log={report?.log}
       tools={AGENT_TOOLS} onAskGate={(agent, tool) => ({ allowed: new Toolbelt(issue(agent), store, intent, () => {}).may(tool) })}
-      approvals={saved.record} signer={saved.name} onCheckApprovals={check} onDownloadApprovals={() => download('ferret-approvals.json', saved.record)}
+      approvals={saved.record} signer={saved.name} onCheckApprovals={check} onDownloadApprovals={CAN_DOWNLOAD ? () => download('ferret-approvals.json', saved.record) : undefined}
       onReplayMemory={() => { const r = replay(saved.memory, store, intent); setReplayResult({ total: r.length, stillWork: r.filter((x) => x.loses > 0).length }); }}
       onUseModel={setUseModel}
       guardText={store.guards.map((g) => formatGuard(g, store))}

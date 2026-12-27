@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Product } from './core-types';
 
-export type ArtKind = 'boots' | 'socks' | 'shirt' | 'mug' | 'cap' | 'tote' | 'giftcard' | 'box' | 'jacket' | 'shoes';
+export type ArtKind = 'boots' | 'socks' | 'shirt' | 'mug' | 'cap' | 'tote' | 'giftcard' | 'box' | 'jacket' | 'shoes' | 'kettle' | 'grinder' | 'coffee';
 
 /**
  * Every product is one outline plus a little detail. The outline is also the
@@ -27,6 +27,12 @@ const OUTLINE: Record<ArtKind, string> = {
     'M42 74 L66 74 Q64 16 100 16 Q136 16 134 74 L158 74 L168 176 Q168 184 160 184 L40 184 Q32 184 32 176 Z M80 74 L120 74 Q121 30 100 30 Q79 30 80 74 Z',
   giftcard:
     'M30 52 L170 52 Q182 52 182 64 L182 144 Q182 156 170 156 L30 156 Q18 156 18 144 L18 64 Q18 52 30 52 Z',
+  kettle:
+    'M74 62 Q76 44 94 44 L94 32 L106 32 L106 44 Q124 44 126 62 L130 70 Q182 62 178 112 Q174 146 143 145 L146 168 Q147 178 137 178 L63 178 Q53 178 54 168 L58 138 Q30 132 28 96 L20 72 L36 66 L44 96 Q46 116 61 118 L70 62 Z M133 88 L140 128 Q162 128 162 108 Q162 85 133 88 Z',
+  grinder:
+    'M58 52 L94 52 L94 24 L148 24 L148 14 L164 14 L164 46 L150 46 L148 36 L106 36 L106 52 L142 52 L128 92 L134 92 L138 172 Q138 182 128 182 L72 182 Q62 182 62 172 L66 92 L72 92 Z',
+  coffee:
+    'M58 22 L142 22 L142 46 L154 66 L154 172 Q154 182 144 182 L56 182 Q46 182 46 172 L46 66 L58 46 Z',
   box:
     'M34 56 L100 32 L166 56 Q172 58 172 65 L172 148 Q172 155 166 157 L106 180 Q100 182 94 180 L34 157 Q28 155 28 148 L28 65 Q28 58 34 56 Z',
 };
@@ -106,6 +112,35 @@ const BODY: Record<ArtKind, ReactNode> = {
       <path d="M67 104 Q34 74 42 92 Q46 104 67 104 Q100 74 92 92 Q88 104 67 104Z" fill="#fffefb" stroke="#1f6b57" strokeWidth="4" />
     </>
   ),
+  kettle: (
+    <>
+      <path d={OUTLINE.kettle} fill="#4c6b8c" fillRule="evenodd" />
+      <path d="M130 70 Q182 62 178 112 Q174 146 143 145 L140 128 Q162 128 162 108 Q162 85 133 88Z" fill="#2b2320" />
+      <path d="M74 62 Q76 44 94 44 L94 32 L106 32 L106 44 Q124 44 126 62Z" fill="#37506b" />
+      <path d="M57 144 L142 144 L146 168 Q147 178 137 178 L63 178 Q53 178 54 168Z" fill="#37506b" />
+    </>
+  ),
+  grinder: (
+    <>
+      <path d={OUTLINE.grinder} fill="#2b2320" />
+      <path d="M58 52 L142 52 L128 92 L72 92Z" fill="#cbd6d2" />
+      <path d="M66 70 L134 70 L128 92 L72 92Z" fill="#7d3f1f" />
+      <path d="M66 92 L134 92 L138 172 Q138 182 128 182 L72 182 Q62 182 62 172Z" fill="#c4643f" />
+      <path d="M76 120h48v44h-48z" fill="#a14e2e" />
+      <path d="M94 138h12v8h-12z" fill="#fffefb" />
+      <path d="M148 14h16v32h-16z" fill="#7d3f1f" />
+    </>
+  ),
+  coffee: (
+    <>
+      <path d={OUTLINE.coffee} fill="#5d3a26" />
+      <path d="M58 22h84v14h-84z" fill="#3b2a22" />
+      <path d="M46 66 L58 46 L66 46 L62 182 L56 182 Q46 182 46 172Z" fill="#4a2d1d" />
+      <path d="M66 84h72v66h-72z" fill="#efe3cf" />
+      <path d="M102 96 Q124 96 122 117 Q120 138 102 138 Q82 138 82 117 Q82 96 102 96Z" fill="#7d3f1f" />
+      <path d="M104 97 Q94 108 103 117 Q112 126 100 138" fill="none" stroke="#efe3cf" strokeWidth="5" />
+    </>
+  ),
   box: (
     <>
       <path d={OUTLINE.box} fill="#b98d5c" />
@@ -123,6 +158,10 @@ const WORDS: [RegExp, ArtKind][] = [
   [/shirt|\btee\b|\btop\b|polo/i, 'shirt'],
   [/\bmugs?\b|\bcups?\b/i, 'mug'],
   [/cap|hat|beanie/i, 'cap'],
+  [/kettle|teapot|coffee ?pot/i, 'kettle'],
+  [/grinder|\bmill\b/i, 'grinder'],
+  [/\bbox\b/i, 'box'],
+  [/coffee|beans?\b|espresso|roast/i, 'coffee'],
   [/tote|bag|pack/i, 'tote'],
 ];
 

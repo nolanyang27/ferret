@@ -201,7 +201,8 @@ export function WallBoard({ wall, now, shown, night, picked, onPick }: Props) {
       <ul className="wall-rows" aria-label="Orders by the deals they used">
         {wall.rows.map((r, i) => (
           <li key={i} style={at ? { top: at.rows[i]!.top, height: at.rows[i]!.height } : undefined} className={at && at.rows[i]!.height > (w < 420 && rowName(r, most).length > 13 ? 44 : 33) ? 'is-tall' : at && at.rows[i]!.height > 24 ? 'is-mid' : undefined}>
-            <span title={r?.join(' + ')}>{rowName(r, most)}</span><small className={reds[i] ? 'is-red' : undefined}><span className="sr">, </span>{reds[i] ? `${n(reds[i]!)} red` : 'none red'}</small>
+            <span title={r?.join(' + ')}>{rowName(r, most)}</span>{/* "None red" is only true once every order has been tried. */}
+            {(reds[i]! > 0 || shown >= wall.lost.length) && <small className={reds[i] ? 'is-red' : undefined}><span className="sr">, </span>{reds[i] ? `${n(reds[i]!)} red` : 'none red'}</small>}
           </li>
         ))}
       </ul>

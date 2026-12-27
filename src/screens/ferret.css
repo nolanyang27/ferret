@@ -125,6 +125,7 @@ h3 { font-size: 1.125rem; font-weight: 680; line-height: 1.25; }
 .job { font-weight: 620; border-left: 0; }
 .ticket em { font-style: normal; font-size: var(--t-small); }
 .rail .ticket { flex: 1 0 146px; max-width: 230px; }
+.rail .is-thanks { flex-grow: 2; }
 @media (min-width: 901px) { .rail .ticket-add { position: sticky; right: 0; background: #b7d0c8; } }
 @media (max-width: 1240px) { .lanes { --cols: 4; } }
 .ticket.is-used { box-shadow: 0 0 0 3px var(--loss); }

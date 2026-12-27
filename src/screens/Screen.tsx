@@ -15,7 +15,7 @@ import { RuleRail } from './Tickets';
 import { usePlayback } from './usePlayback';
 import { useWall } from './useWall';
 import { ordersOf, replayOf, tidy } from './view';
-import type { ApprovalRecord, AskGate, CheckRecords, Heist as Game, LogLine, SmallestSet, Tools } from './trust-types';
+import type { ApprovalRecord, AskGate, CheckRecords, Heist as Game, LogLine, Proof as Smallest, Tools } from './trust-types';
 import { WallStage } from './WallStage';
 import type { WallSource } from './wall-types';
 import { YourTurn } from './YourTurn';
@@ -27,6 +27,8 @@ export type ModelStatus =
 export interface ScreenProps {
   /** Shown beside the store's name whenever the run isn't live, for example "Recorded run". */
   sourceLabel?: string;
+  /** Set only when the engine really runs Ferret's trained network. The first panel names it only then. */
+  network?: boolean;
   stores: { id: string; name: string }[];
   /** Absent while it loads. */
   store?: Store;
@@ -73,9 +75,9 @@ export interface ScreenProps {
   /** The calls the agents made in this run. */
   log?: LogLine[];
   /** Why no smaller set of rules would do. */
-  proof?: SmallestSet;
+  proof?: Smallest;
   /** The most one shopper could take, before the fix and after it. */
-  heist?: { before: Game; after?: Game };
+  heist?: { before: Game; after?: Game | null };
   onRetryLoad: () => void;
   onPickStore: (id: string) => void;
   /** Return false to keep the dialog open, for example when the text can't be read. */
@@ -95,6 +97,9 @@ export interface ScreenProps {
 
 /** The rest of the Cashier's sentence (orders already past the limit) is in the strip right below the wall. */
 const firstSentence = (text: string) => text.split(/(?<=\.)\s+(?=\d|[A-Z])/)[0] ?? text;
+
+/** Points, rewards, invitations and gift cards are what a theft over several orders feeds on. */
+const hasLongGame = (s?: Store) => Boolean(s && (s.points || s.reward || s.referral || s.products.some((x) => x.giftCard)));
 
 export function Screen(p: ScreenProps) {
   const wall = useWall(p.wall);
@@ -157,8 +162,8 @@ export function Screen(p: ScreenProps) {
         </label>
         {p.sourceLabel && <span className="source">{p.sourceLabel}</span>}
         <span className="model">
-          {p.model.kind === 'none' ? 'No AI model connected'
-            : <label><input type="checkbox" role="switch" checked={p.model.kind !== 'off'} disabled={running} onChange={(e) => p.onUseModel(e.target.checked)} /> <span>AI model{p.model.kind === 'ready' && <span className="model-name">: {p.model.name}</span>}</span></label>}
+          {p.model.kind === 'none' ? 'No language model connected'
+            : <label><input type="checkbox" role="switch" checked={p.model.kind !== 'off'} disabled={running} onChange={(e) => p.onUseModel(e.target.checked)} /> <span>Language model{p.model.kind === 'ready' && <span className="model-name">: {p.model.name}</span>}</span></label>}
         </span>
       </header>
 
@@ -171,7 +176,7 @@ export function Screen(p: ScreenProps) {
               <div className="actions"><button type="button" className="press" onClick={p.onRetryLoad}>Try again</button></div>
             </section>
           ) : (
-            <Panel besideWall={onWall} withModel={p.model.kind === 'ready'} view={view} storeName={p.store?.name ?? 'the store'} products={p.store?.products ?? []} intent={p.intent} step={play.step} busy={!p.store}
+            <Panel besideWall={onWall} withModel={p.model.kind === 'ready'} withNetwork={p.network && hasLongGame(p.store)} view={view} storeName={p.store?.name ?? 'the store'} products={p.store?.products ?? []} intent={p.intent} step={play.step} busy={!p.store}
               theftOver={play.theftOver} waiting={play.waiting} paused={play.paused} approved={p.approved} declined={p.declined} stale={p.stale}
               onRun={() => { setTab('wall'); toTop(); p.onRun(); }} stopped={play.stopped} onStop={() => { play.stop(); p.onStop(); }} onFix={() => { toTop(); play.openGate(); }} onReplayTheft={play.replayTheft} onSkipTheft={play.skipTheft} onSkipToEnd={play.skipToEnd}
               onPause={play.setPaused} onApprove={(hash) => answer('approved', report?.patch?.text ?? [], (name) => p.onApprove(hash, name))}
@@ -181,8 +186,8 @@ export function Screen(p: ScreenProps) {
           )}
 
           <div className="stage">
-            {p.model.kind === 'problem' && <Notice title={p.model.text}>The run carries on with plain search.</Notice>}
-            {p.model.kind !== 'problem' && view.problems.length > 0 && <Notice title={view.problems.at(-1) ?? ''}>The run carries on with plain search.</Notice>}
+            {p.model.kind === 'problem' && <Notice title={p.model.text}>The run carries on without it.</Notice>}
+            {p.model.kind !== 'problem' && view.problems.length > 0 && <Notice title={view.problems.at(-1) ?? ''}>The run carries on without it.</Notice>}
             {((finished && report?.replay) || (wall && choosing)) && (
               <div className="tabs" role="group" aria-label="What to look at">
                 {wall && <button type="button" aria-pressed={tab === 'wall'} onClick={() => setTab('wall')}>Every order</button>}
@@ -218,7 +223,7 @@ export function Screen(p: ScreenProps) {
         onClose={() => setDialog(null)} onIntent={p.onIntent} onReadWords={p.onReadWords} />}
       {p.store && p.storeText !== undefined && p.onStoreText && <StoreDialog open={dialog === 'store'} store={p.store} storeText={p.storeText} error={p.storeError} onClose={() => setDialog(null)}
         onStoreText={(t) => { if (p.onStoreText?.(t)) { setDialog(null); toTop(); } }} />}
-      <Dialog open={dialog === 'approved'} title={`${live.length} rules you approved`} onClose={() => setDialog(null)}>
+      <Dialog open={dialog === 'approved'} title={live.length === 1 ? 'One rule protects this store' : `${live.length} rules protect this store`} onClose={() => setDialog(null)}>
         <ul className="plain">{live.map((t) => <li key={t}>{tidy(t)}</li>)}</ul>
       </Dialog>
       <Dialog open={dialog === 'reset'} title="Start this store over?" onClose={() => setDialog(null)}>

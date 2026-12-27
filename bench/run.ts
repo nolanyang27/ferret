@@ -1,6 +1,7 @@
 /**
- * npm run bench                 the 60 locked test stores (seeds 3001 to 3060)
- * npm run bench -- 1 24         any other range
+ * npm run bench                 60 ordinary test stores (seeds 4001 to 4060)
+ * npm run bench -- deep         60 stores already safe against every single-order trick (seeds 4101 to 4160)
+ * npm run bench -- 1 24 [deep]  any other range
  * Compares Ferret with random shoppers and a paper checklist, then attacks every repaired store again.
  * With FERRET_MODEL_KEY set it also runs Ferret with the model, on the same stores and the same budget of plans.
  */
@@ -14,15 +15,20 @@ import type { Report, Store } from '../src/core/types.ts';
 import { chatModel } from '../server/model.ts';
 import { readSettings } from '../server/api.ts';
 import { blanketFix, checklist, paperFix, KINDS, longLook, note, randomShoppers, type Found, type Kind } from './others.ts';
+import { makeDeepStore } from './deep.ts';
 import { makeStore } from './stores.ts';
 
-const FIRST = 3001;
+const LOCKED = { ordinary: 4001, deep: 4101 };
 const COUNT = 60;
+const DEEP = process.argv.includes('deep') || process.env.BENCH_DEEP === '1';
+const make = DEEP ? makeDeepStore : makeStore;
 
 interface Row {
   id: string; seed: number;
   truth: Kind[]; looked: number;
-  ferret: { found: Kind[]; status: Report['status']; worst: number; plans: number; ms: number; guards: string[]; choice: string | null };
+  ferret: { found: Kind[]; status: Report['status']; worst: number; plans: number; ms: number; guards: string[]; choice: string | null; smaller: number | null; exact: boolean | null };
+  /** The most one shopper with $500 took: by Ferret's long game before the fix, and by three longer ones after each fix. */
+  heist: { before: number; afterFerret: number | null; afterBlanket: number };
   random: Kind[]; checklist: Kind[];
   /** The repaired store, attacked again by the long look and rung up with orders the run never saw. */
   repaired: { stillLeaks: Found; freshOrders: number; same: number; more: number; less: number } | null;
@@ -39,14 +45,14 @@ interface Row {
 
 const kinds = (f: Found) => KINDS.filter((k) => f[k]);
 const ferret = async (seed: number, withModel: boolean): Promise<Report> => {
-  const t = makeStore(seed);
+  const t = make(seed);
   const { model, modelCalls } = readSettings(process.env);
   for await (const e of runFerret({ store: t.store, intent: t.intent, seed: 1, model: withModel ? chatModel(model!) : null, modelCalls })) if (e.type === 'run.finished') return e.report;
   throw new Error('no report');
 };
 
 async function measure(seed: number): Promise<Row> {
-  const { id, store, intent } = makeStore(seed);
+  const { id, store, intent } = make(seed);
   const report = await ferret(seed, false);
   const found: Found = {};
   for (const l of report.leaks) note(found, store, intent, l.plan);
@@ -57,8 +63,11 @@ async function measure(seed: number): Promise<Row> {
 
   const { plans: orders, overLimit: past } = normalPlans(store, intent, seed + 4242);
   let repaired: Row['repaired'] = null;
+  let afterFerret: number | null = null;
   if (report.patch) {
-    const after = longLook(report.storeAfter, intent, seed + 70_000).found;
+    const again = longLook(report.storeAfter, intent, seed + 70_000);
+    const after = again.found;
+    afterFerret = again.most;
     const fresh = compareNormal(store, report.storeAfter, orders);
     repaired = { stillLeaks: after, freshOrders: fresh.orders, same: fresh.same, more: fresh.more, less: fresh.less };
   }
@@ -67,7 +76,8 @@ async function measure(seed: number): Promise<Row> {
   const paper = { stillLeaks: kinds(longLook(paperStore, intent, seed + 70_000, 0.3).found), freshOrders: paperOrders.orders, more: paperOrders.more };
   const blanketStore = blanketFix(store, intent);
   const blanketOrders = compareNormal(store, blanketStore, orders);
-  const blanket = { stillLeaks: truth.length ? kinds(longLook(blanketStore, intent, seed + 70_000).found) : [], freshOrders: blanketOrders.orders, more: blanketOrders.more, rules: blanketStore.guards.length };
+  const blanketAgain = truth.length ? longLook(blanketStore, intent, seed + 70_000) : null;
+  const blanket = { stillLeaks: blanketAgain ? kinds(blanketAgain.found) : [], freshOrders: blanketOrders.orders, more: blanketOrders.more, rules: blanketStore.guards.length - store.guards.length };
   const dearer = (after: Store) => compareNormal(store, after, past).more;
   const overLimit = { orders: past.length, ferret: dearer(report.storeAfter), blanket: dearer(blanketStore), paper: dearer(paperStore) };
   const back = (after: Store) => { const { tried, less, refused } = ordinaryReturns(store, after, seed + 99); return { tried, less, refused }; };
@@ -81,7 +91,8 @@ async function measure(seed: number): Promise<Row> {
   }
   return {
     id, seed, truth, looked: long.plans,
-    ferret: { found: kinds(found), status: report.status, worst: report.worstBefore, plans: report.plansTried, ms: report.ms, guards: report.patch?.text ?? [], choice: report.choice?.reason ?? null },
+    ferret: { found: kinds(found), status: report.status, worst: report.worstBefore, plans: report.plansTried, ms: report.ms, guards: report.patch?.text ?? [], choice: report.choice?.reason ?? null, smaller: report.proof?.smaller ?? null, exact: report.proof?.complete ?? null },
+    heist: { before: report.heist?.before.loss ?? 0, afterFerret, afterBlanket: blanketAgain?.most ?? 0 },
     random: kinds(chance), checklist: KINDS.filter((k) => list[k]), repaired, paper, blanket, overLimit, returns, model,
   };
 }
@@ -89,12 +100,13 @@ async function measure(seed: number): Promise<Row> {
 if (process.send) {
   process.on('message', async (seed: number) => { process.send!(await measure(seed)); });
 } else {
-  const [from = FIRST, count = COUNT] = process.argv.slice(2).map(Number);
+  const first = DEEP ? LOCKED.deep : LOCKED.ordinary;
+  const [from = first, count = COUNT] = process.argv.slice(2).filter((a) => a !== 'deep').map(Number);
   const began = Date.now();
   const todo = Array.from({ length: count }, (_, i) => from + i);
   const rows: Row[] = [];
   await Promise.all(Array.from({ length: Math.min(availableParallelism(), count) }, () => new Promise<void>((done, fail) => {
-    const child = fork(new URL(import.meta.url));
+    const child = fork(new URL(import.meta.url), { env: { ...process.env, BENCH_DEEP: DEEP ? '1' : '0' } });
     const next = () => { const s = todo.shift(); if (s === undefined) { child.disconnect(); done(); } else child.send(s); };
     child.on('message', (row) => { rows.push(row as Row); next(); });
     child.on('exit', (code) => { if (code) fail(new Error(`A worker stopped with code ${code}.`)); });
@@ -122,11 +134,18 @@ if (process.send) {
     blanket: { ordersCostMore: of.reduce((n, r) => n + r.blanket.more, 0), returnsGetLess: of.reduce((n, r) => n + r.returns.blanket.less, 0), refused: of.reduce((n, r) => n + r.returns.blanket.refused, 0) },
   });
   const summary = {
-    stores: rows.length, seeds: [from, from + count - 1], leaky: leaky.length, clean: clean.length,
+    kind: DEEP ? 'deep' : 'ordinary', stores: rows.length, seeds: [from, from + count - 1], leaky: leaky.length, clean: clean.length,
     ferret: tally((r) => r.ferret.found), randomShoppers: tally((r) => r.random), checklist: tally((r) => r.checklist),
     cleanStoresLeftAlone: clean.filter((r) => r.ferret.status === 'no_leak').length,
     ended: { fixed: fixed.length, needsOwner: rows.filter((r) => r.ferret.status === 'needs_choice').length, noLeak: rows.filter((r) => r.ferret.status === 'no_leak').length },
     fixedStoresThatHeld: fixed.filter((r) => kinds(r.repaired!.stillLeaks).length === 0).length,
+    leakyStoresClosed: { ferret: leaky.filter((r) => r.ferret.status === 'fixed' && kinds(r.repaired!.stillLeaks).length === 0).length, blanket: leaky.filter((r) => r.blanket.stillLeaks.length === 0).length, of: leaky.length },
+    smallestSet: { shownToBeSmallest: fixed.filter((r) => r.ferret.exact).length, of: fixed.length, smallerSetsRuledOut: fixed.reduce((n, r) => n + (r.ferret.smaller ?? 0), 0) },
+    longGame: {
+      storesRobbed: rows.filter((r) => r.heist.before > 0).length, taken: sum((r) => r.heist.before), most: Math.max(...rows.map((r) => r.heist.before)),
+      afterFerret: { stores: mended.length, robbed: mended.filter((r) => r.heist.afterFerret).length, taken: sum((r) => r.heist.afterFerret ?? 0) },
+      afterBlanket: { stores: leaky.length, robbed: leaky.filter((r) => r.heist.afterBlanket).length, taken: leaky.reduce((n, r) => n + r.heist.afterBlanket, 0) },
+    },
     paperFix: {
       leakyStoresClosed: leaky.filter((r) => r.paper.stillLeaks.length === 0).length,
       storesWhereNormalOrdersCostMore: rows.filter((r) => r.paper.more > 0).length,
@@ -161,5 +180,5 @@ if (process.send) {
     if (r.ferret.status === 'needs_choice') console.log(`ASKS ${r.id}: ${r.ferret.choice ?? 'no reason'} Still open: ${JSON.stringify(r.repaired?.stillLeaks ?? {})}`);
     if (r.repaired?.more) console.log(`COST MORE ${r.id}: ${r.repaired.more} of ${r.repaired.freshOrders} fresh normal orders`);
   }
-  if (from === FIRST && count === COUNT) writeFileSync(new URL('./result.json', import.meta.url), `${JSON.stringify({ summary, rows }, null, 1)}\n`);
+  if (from === first && count === COUNT) writeFileSync(new URL(DEEP ? './result-deep.json' : './result.json', import.meta.url), `${JSON.stringify({ summary, rows }, null, 1)}\n`);
 }

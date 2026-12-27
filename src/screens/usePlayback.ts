@@ -7,8 +7,18 @@ import { viewOf } from './view';
  * The first of each kind gets time to be read. After that the run speeds up.
  */
 export const PACE = {
-  hunt: 2400, longHunt: 5200, propose: [2600, 900], check: [1400, 420], rejectedForCustomers: [4400, 1200], rejected: 1300, passed: 600, other: 120, theftStep: 2100, longTheft: 11000,
+  hunt: 2400, longHunt: 5200, propose: [2600, 900], check: [1400, 420], rejectedForCustomers: [4400, 1200], rejected: 1300, passed: 600, other: 120, theftStep: 2100, longTheft: 11000, laterHunt: 1100, frames: 50,
 } as const;
+
+/** A long hunt sends hundreds of small updates. Showing every one would take longer than the hunt itself, so some are skipped. */
+function strideAt(events: RunEvent[], i: number): number {
+  const kind = (e?: RunEvent) => (e?.type === 'search.progress' ? e.agent : null);
+  const agent = kind(events[i]);
+  if (!agent) return 1;
+  let end = i;
+  while (kind(events[end + 1]) === agent) end++;
+  return Math.max(1, Math.min(end - i, Math.ceil((end - i + 1) / PACE.frames)));
+}
 
 function restAfter(events: RunEvent[], i: number, hunt: number): number {
   const e = events[i];
@@ -17,7 +27,8 @@ function restAfter(events: RunEvent[], i: number, hunt: number): number {
   switch (e.type) {
     case 'search.progress': {
       const n = events.filter((x) => x.type === e.type && x.agent === e.agent && x.round === e.round).length;
-      return Math.min(260, Math.max(16, hunt / n));
+      const again = seen((x) => x.type === e.type && x.agent === e.agent && x.round < e.round) > 0;
+      return Math.min(260, Math.max(16, ((again ? PACE.laterHunt : hunt) * strideAt(events, i)) / n));
     }
     case 'fix.proposed': return PACE.propose[seen((x) => x.type === e.type) ? 1 : 0];
     case 'check.result': return PACE.check[seen((x) => x.type === e.type) > 2 ? 1 : 0];
@@ -68,7 +79,7 @@ export function usePlayback(events: RunEvent[], runKey: string, { hold = false, 
 
   useEffect(() => {
     if (paused || stopped || !next || atGate || (hold && shown > 0)) return;
-    const id = setTimeout(() => setShown((n) => n + 1), shown ? restAfter(events, shown - 1, longHunt ? PACE.longHunt : PACE.hunt) : 0);
+    const id = setTimeout(() => setShown((n) => n + strideAt(events, n)), shown ? restAfter(events, shown - 1, longHunt ? PACE.longHunt : PACE.hunt) : 0);
     return () => clearTimeout(id);
   }, [events, shown, next, atGate, paused, stopped, hold, longHunt]);
 

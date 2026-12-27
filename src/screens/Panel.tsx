@@ -45,6 +45,8 @@ export function intentLines(intent: Intent): string[] {
 export interface PanelProps {
   /** A model is connected and on, so the agents may be called AI agents. */
   withModel?: boolean;
+  /** Ferret's own trained network takes part. It only helps in stores where a theft can run over several orders. */
+  withNetwork?: boolean;
   view: RunView;
   storeName: string;
   products: Product[];
@@ -119,7 +121,7 @@ export function Panel(p: PanelProps) {
           )}
         </div>
         )}>
-        <p className="lede">{p.withModel ? 'AI agents hunt' : 'Four agents hunt'} for the order that walks out of {p.storeName} with your money, then write the rule that stops it.{p.withModel ? '' : ' Here they run on plain code.'}</p>
+        <p className="lede">{p.withModel ? 'AI agents hunt' : 'Four agents hunt'} for the order that walks out of {p.storeName} with your money, then write the rule that stops it.{p.withModel ? '' : p.withNetwork ? ' They run on Ferret’s own trained network and plain code.' : ' Here they run on plain code.'}</p>
       </Sheet>
     );
   }
@@ -196,7 +198,7 @@ function Ending(p: PanelProps & { report: Report }) {
   if (report.status === 'no_leak') {
     return (
       <Sheet title="Nothing got out." actions={<><button type="button" className="press" onClick={p.onAddRule}>Add a rule and try again</button><button type="button" className="quiet" onClick={p.onRun}>Run it again</button></>}>
-        <p className="lede">The Shopper tried {report.plansTried.toLocaleString('en-US')} orders and every one kept the owner’s promises.{p.live ? ` The ${p.live === 1 ? 'rule' : `${p.live} rules`} you approved earlier ${p.live === 1 ? 'is' : 'are'} switched on.` : ''}</p>
+        <p className="lede">The Shopper tried {report.plansTried.toLocaleString('en-US')} orders and every one kept the owner’s promises.{p.live ? ` The ${p.live === 1 ? 'rule that protects it was' : `${p.live} rules that protect it were`} switched on.` : ''}</p>
         <ul className="plain">{intentLines(report.intent).map((t) => <li key={t}>{t}</li>)}</ul>
       </Sheet>
     );

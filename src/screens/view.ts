@@ -101,7 +101,7 @@ export const AGENT_NAME: Record<Actor, string> = {
 };
 
 export const VIA_TEXT: Record<Via, string> = {
-  search: 'plain code', network: 'Ferret’s network', model: 'AI model', memory: 'memory', person: 'a person', system: 'the system',
+  search: 'plain code', network: 'Ferret’s network', model: 'language model', memory: 'memory', person: 'a person', system: 'the system',
 };
 
 /** One stretch of work by one agent, and what it handed on. */
@@ -114,7 +114,9 @@ export function turnsOf(events: RunEvent[]): Turn[] {
   let attack: Turn | undefined;
   const put = (e: RunEvent, did: string, mood: Turn['mood'] = 'plain') => {
     const last = turns.at(-1);
-    if (last && last.agent === e.agent && last.mood === mood && mood !== 'bad') {
+    // What the trained network did stays on a card of its own.
+    const joins = last && (last.via === 'network') === (e.via === 'network');
+    if (last && joins && last.agent === e.agent && last.mood === mood && mood !== 'bad') {
       last.did = did;
       if (e.via === 'model') last.via = 'model';
     } else turns.push({ key: `${e.seq}`, agent: e.agent, via: e.via, did, mood });
@@ -136,6 +138,7 @@ export function turnsOf(events: RunEvent[]): Turn[] {
         }
         break;
       }
+      case 'tool.called': if (e.via === 'network') turns.push({ key: `${e.seq}`, agent: e.agent, via: e.via, did: tidy(e.text), mood: 'plain' }); break;
       case 'leak.found':
         found += 1;
         put(e, `Tried ${tried.toLocaleString('en-US')} orders and found ${found === 1 ? 'a leak' : `${found} leaks`}`);

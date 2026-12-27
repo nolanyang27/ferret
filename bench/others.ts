@@ -1,5 +1,8 @@
 /** What Ferret is compared with, and the long independent look that decides which stores really leak. */
 import { everySafeguard } from '../src/agents/fixer.ts';
+import { hasLongGame, heist, plainLook, playOut, type Look } from '../src/core/heist.ts';
+import { trainedLook } from '../src/core/nose.ts';
+import { nose } from '../src/core/trained.ts';
 import { codeChoices, judge } from '../src/core/promises.ts';
 import { hunt, random } from '../src/core/search.ts';
 import type { Basket, Guard, Intent, Plan, Promise_, Store } from '../src/core/types.ts';
@@ -46,7 +49,8 @@ export function randomPlan(store: Store, rnd: () => number, steps = 3, accounts 
 export function randomShoppers(store: Store, intent: Intent, seed: number, plans: number): Found {
   const rnd = random(seed);
   const found: Found = {};
-  for (let i = 0; i < plans; i++) note(found, store, intent, randomPlan(store, rnd));
+  const long = hasLongGame(store);
+  for (let i = 0; i < plans; i++) note(found, store, intent, long && i % 2 ? randomPlan(store, rnd, 8, true) : randomPlan(store, rnd, 3, intent.promises.some((p) => p.type === 'one_each')));
   return found;
 }
 
@@ -112,13 +116,29 @@ export function* small(store: Store): Generator<Plan> {
   }
 }
 
+/**
+ * The long game three ways: guided by the hand-written look, by chance, and by the network, each with a wider beam, more tries and
+ * another seed than a run gets. Returns the most that one shopper with $500 took.
+ */
+export function longGames(store: Store, intent: Intent, seed: number, effort = 1): { plans: Plan[]; most: number; tried: number } {
+  if (!hasLongGame(store)) return { plans: [], most: 0, tried: 0 };
+  const rnd = random(seed);
+  const looks: Look[] = [plainLook(store), (scenes) => scenes.map(() => rnd()), trainedLook(nose, store, intent, 50_000)];
+  const played = looks.map((look, i) => playOut(heist(store, intent, { tries: Math.round(40_000 * effort), wallet: 50_000, width: 48, look }, random(seed + i + 1))));
+  return { plans: played.flatMap((p) => (p.best ? [p.best.plan] : [])), most: Math.max(0, ...played.map((p) => p.best?.loss ?? 0)), tried: played.reduce((n, p) => n + p.tried, 0) };
+}
+
 /** Many times what any contestant gets. `effort` scales it. */
-export function longLook(store: Store, intent: Intent, seed: number, effort = 1): { found: Found; plans: number } {
+export function longLook(store: Store, intent: Intent, seed: number, effort = 1): { found: Found; plans: number; most: number } {
   const found: Found = {};
   let plans = 0;
   for (const plan of small(store)) { plans++; note(found, store, intent, plan); }
   const rnd = random(seed);
-  for (let i = 0; i < 60_000 * effort; i++) { plans++; note(found, store, intent, randomPlan(store, rnd)); }
+  const second = intent.promises.some((p) => p.type === 'one_each') || !!store.referral;
+  for (let i = 0; i < 60_000 * effort; i++) { plans++; note(found, store, intent, randomPlan(store, rnd, i % 2 ? 3 : 6, second)); }
+  const long = longGames(store, intent, seed, effort);
+  plans += long.tried;
+  for (const plan of long.plans) note(found, store, intent, plan);
   for (const p of intent.promises) {
     const it = hunt(store, { words: '', promises: [p] }, { budget: 60_000 * effort, seed, mutate: 0.5 });
     let step = it.next();
@@ -126,5 +146,5 @@ export function longLook(store: Store, intent: Intent, seed: number, effort = 1)
     plans += step.value.tried;
     for (const l of step.value.leaks) note(found, store, intent, l.plan);
   }
-  return { found, plans };
+  return { found, plans, most: long.most };
 }

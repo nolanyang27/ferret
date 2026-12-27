@@ -1,4 +1,4 @@
-import type { SmallestSet } from './trust-types';
+import type { Proof as Smallest } from './trust-types';
 import { money } from './money';
 import { tidy } from './view';
 
@@ -7,7 +7,7 @@ const word = (x: number) => WORDS[x] ?? String(x);
 const n = (x: number) => x.toLocaleString('en-US');
 
 /** Why this many rules and not fewer: every smaller set was tried, and here is what comes back without each one. */
-export function Proof({ rules, proof }: { rules: string[]; proof: SmallestSet }) {
+export function Proof({ rules, proof }: { rules: string[]; proof: Smallest }) {
   const all = rules.map(tidy);
   return (
     <section className="proof" aria-labelledby="proof-h">

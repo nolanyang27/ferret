@@ -256,7 +256,7 @@ function lostDeals(store: Store, order: Order, kept: number[]): { goods: Cents; 
 }
 
 const list = (items: Basket, store: Store) =>
-  inBasket(store, items).map((p) => `${items[p.id]} ${p.name}`).join(', ');
+  inBasket(store, items).map((p) => `${items[p.id]} ${p.name}${p.giftCard && items[p.id]! > 1 && !p.name.endsWith('s') ? 's' : ''}`).join(', ');
 
 /** Play a plan from the first purchase to the last return. */
 export function play(store: Store, plan: Plan, withReceipt = false): Outcome {
@@ -334,7 +334,7 @@ export function play(store: Store, plan: Plan, withReceipt = false): Outcome {
           ...(fromCard > 0 ? ['gift card'] : []),
           ...(pts > 0 ? ['points'] : []),
         ];
-        const from = !step.as ? '' : step.friend ? 'A friend buys' : invited || step.invitedBy !== undefined ? `Invite a second account${step.as > 1 ? ` (number ${step.as + 1})` : ''} and buy` : step.as === 1 ? 'From a second account, buy' : `From account ${step.as + 1}, buy`;
+        const from = !step.as ? '' : step.friend ? 'A friend buys' : invited || step.invitedBy !== undefined ? `Open account ${step.as + 1} on an invitation and buy` : step.as === 1 ? 'From a second account, buy' : `From account ${step.as + 1}, buy`;
         text = `${from || 'Buy'} ${list(step.items, store)}${with_.length ? ` with ${with_.join(', ')}` : ''}`;
         discounts = priced.applied.map((r, i) => ({
           rule: r.id,
