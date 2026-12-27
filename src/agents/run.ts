@@ -11,7 +11,7 @@ import { mutate, random } from '../core/search.ts';
 import type { Actor, CheckResult, EventBody, Fix, Guard, Intent, Leak, MemoryEntry, Plan, Report, RunEvent, Store, Via } from '../core/types.ts';
 import { patchHash } from './approve.ts';
 import { compareNormal, normalPlans, ordinaryReturns, type NormalPlans } from './cashier.ts';
-import { candidateFixes, everySafeguard } from './fixer.ts';
+import { candidateFixes, everySafeguard, just } from './fixer.ts';
 import { converse, Guarded, type Model } from './model.ts';
 import { readPlan, TRY_PLAN } from './plans.ts';
 import { auditorSystem, fixerSystem, fixTask, huntTask, PROPOSE_RULE, shopperSystem } from './prompts.ts';
@@ -402,7 +402,7 @@ class Run {
 
   /** The trick itself, then a few hundred variations of it. */
   private leakGone(leak: Leak, copy: Store): CheckResult {
-    const { intent } = this.o;
+    const intent = just(this.o.intent, leak.promise);
     const rnd = random(this.seed + 31 * this.fixes.length);
     const total = Math.max(60, Math.round(300 * this.effort));
     let described = 0;

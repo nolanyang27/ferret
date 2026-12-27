@@ -5,7 +5,7 @@ import { runFerret, type RunOptions } from '../src/agents/run.ts';
 import { AGENT_TOOLS, Toolbelt } from '../src/agents/tools.ts';
 import { approve, patchHash } from '../src/agents/approve.ts';
 import { makeStore } from '../bench/stores.ts';
-import { parseRules } from '../src/core/language.ts';
+import { parseRules, parseStore } from '../src/core/language.ts';
 import { samples } from '../src/core/samples.ts';
 import { hunt } from '../src/core/search.ts';
 import { judge } from '../src/core/promises.ts';
@@ -104,6 +104,13 @@ describe('the whole loop', () => {
     const bookmark = [buy({ novel: 1, bookmark: 1, atlas: 1 }, { codes: ['GIFT'] }), back({ bookmark: 1 })];
     expect(judge(s, intent, bookmark)).not.toBeNull();
     expect(report.status === 'fixed' && judge(report.storeAfter, intent, bookmark) !== null).toBe(false);
+  }, 30_000);
+  test('closes the trick it can close, and asks only about the part that is the owner’s', async () => {
+    // The deal is 40% off with no trick at all, and it can also be kept after a return. Only the first is a question.
+    const { store: s } = parseStore('store "Corner Shop"\nproduct "Tea" $8 drinks\nproduct "Cup" $12 cups\nsale "Cup deal": buy 1 Cup, get 1 Tea free');
+    const { report } = await run(s, { words: '', promises: [{ type: 'earned_after_return', except: [] }, { type: 'max_off', percent: 35 }] }, { seed: 1, effort: 1 });
+    expect(report.patch?.text).toEqual(['on return, take back "Cup deal" if it is no longer earned']);
+    expect(report).toMatchObject({ status: 'needs_choice', worstBefore: 800, worstAfter: 100, choice: { leak: { contradiction: true, amount: 100 } } });
   }, 30_000);
   test('before giving up, tries every safeguard together and keeps only the ones it needs', async () => {
     // Practice store 2: no single rule stops the last trick, but a set of them does, and no normal order moves.

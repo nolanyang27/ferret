@@ -11,6 +11,8 @@ export interface Candidate { guards: Guard[]; why: string }
 
 const key = (g: Guard) => JSON.stringify(g);
 
+export const just = (intent: Intent, promise: Leak['promise']): Intent => ({ words: '', promises: intent.promises.filter((p) => p.type === promise) });
+
 export function candidateFixes(store: Store, intent: Intent, leak: Pick<Leak, 'plan' | 'rules' | 'promise'>, max = 24): Candidate[] {
   const { plan, rules } = leak;
   const buys = plan.filter((s) => s.do === 'buy');
@@ -29,7 +31,9 @@ export function candidateFixes(store: Store, intent: Intent, leak: Pick<Leak, 'p
 
   const have = new Set(store.guards.map(key));
   const fresh = singles.filter((g) => !have.has(key(g)));
-  const stops = (guards: Guard[]) => judge({ ...store, guards: [...store.guards, ...guards] }, intent, plan) === null;
+  // Only the promise this trick was caught breaking. Anything else the same order does is a leak of its own, with its own turn.
+  const only = just(intent, leak.promise);
+  const stops = (guards: Guard[]) => judge({ ...store, guards: [...store.guards, ...guards] }, only, plan) === null;
 
   const sets: Guard[][] = fresh.map((g) => [g]);
   fresh.forEach((a, i) => fresh.slice(i + 1).forEach((b) => sets.push([a, b])));
@@ -44,7 +48,7 @@ export function candidateFixes(store: Store, intent: Intent, leak: Pick<Leak, 'p
     if (set.length > 1 && good.some((g) => g.every((x) => set.includes(x)) && g.length === 1) && good.length >= 6) continue;
     if (stops(set)) good.push(set);
   }
-  const built = buildUp(store, intent, plan, fresh);
+  const built = buildUp(store, only, plan, fresh);
   if (built && built.length > 2) good.push(built);
   return good.map((guards) => ({ guards, why: guards.map(reason).join(' ') }));
 }

@@ -7,6 +7,7 @@ import type { Intent, Report, Rule, RunEvent, Store } from '../core/types.ts';
 import { NotFound, Screen, type ModelStatus } from '../screens/index.ts';
 import { problemIn, startRun } from './runner.ts';
 import type { Saved } from './saved.ts';
+import { stopped } from './stopped.ts';
 import { changed, load, OWN, ownStore, save, startOver, withoutRule } from './saved.ts';
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -147,7 +148,7 @@ function Ferret() {
       onIntent={(i) => { clear(); setSaved((s) => ({ ...s, intents: { ...s.intents, [s.current]: i } })); }}
       onReadWords={onReadWords}
       onRun={() => begin(store)}
-      onStop={() => stop.current()}
+      onStop={() => { stop.current(); runs.current++; setRun((r) => ({ ...r, events: stopped(r.events, store, intent) })); }}
       onApprove={onApprove}
       onDecline={() => setEnding((e) => ({ ...e, declined: true }))}
       onUndo={() => { const { before } = ending; if (before) setSaved((s) => ({ ...s, ...before })); clear(); }}

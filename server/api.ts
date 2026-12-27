@@ -127,7 +127,7 @@ function readIntent(raw: unknown, store: Store): Intent {
   const read = (Array.isArray(promises) ? promises : []).map((p): Promise_ | null => {
     if (p?.type === 'earned_after_return') return { type: p.type, except: store.rules.map((r) => r.id).filter((id) => Array.isArray(p.except) && p.except.includes(id)) };
     if (p?.type === 'no_free_money') return { type: p.type };
-    if (p?.type === 'max_off' && Number.isFinite(p.percent) && p.percent >= 1 && p.percent <= 99) return { type: p.type, percent: p.percent };
+    if (p?.type === 'max_off' && Number.isFinite(p.percent) && p.percent >= 1 && p.percent <= 100) return { type: p.type, percent: p.percent };
     return null;
   });
   if (read.length === 0 || read.length > 3 || read.includes(null)) throw new Refused(400, 'Say what you want for the store first.');
@@ -153,7 +153,7 @@ function toPromises(args: unknown, store: Store): Promise_[] {
   return [
     ...(a.earned_after_return === true ? [{ type: 'earned_after_return' as const, except: store.rules.filter((r) => except.includes(r.name.toLowerCase())).map((r) => r.id) }] : []),
     ...(a.no_free_money === true ? [{ type: 'no_free_money' as const }] : []),
-    ...(percent >= 1 && percent <= 99 ? [{ type: 'max_off' as const, percent }] : []),
+    ...(percent >= 1 && percent <= 100 ? [{ type: 'max_off' as const, percent }] : []),
   ];
 }
 

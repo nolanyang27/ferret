@@ -86,8 +86,10 @@ export function describeLeak(store: Store, intent: Intent, rawPlan: Plan, raw: F
   const rules = blame(store, intent, plan, found);
   const cards = plan.some((s) => s.do === 'buy' && giftCards(store).some((p) => (s.items[p.id] ?? 0) > 0));
   const points = plan.some((s) => s.do === 'buy' && s.usePoints);
+  const contradiction = found.promise === 'max_off' && plan.length === 1 && rules.length <= 1;
   return {
-    id: [found.promise, ...[...rules].sort(), cards ? 'cards' : '', points ? 'points' : ''].filter(Boolean).join('+'),
+    // The owner's own rule at odds with their limit is a different thing from a trick that uses the same rule.
+    id: [found.promise, contradiction ? 'plain' : '', ...[...rules].sort(), cards ? 'cards' : '', points ? 'points' : ''].filter(Boolean).join('+'),
     promise: found.promise,
     amount: found.amount,
     plan,
@@ -98,6 +100,6 @@ export function describeLeak(store: Store, intent: Intent, rawPlan: Plan, raw: F
     rules,
     headline: sentence(store, found, plan),
     foundBy,
-    contradiction: found.promise === 'max_off' && plan.length === 1 && rules.length <= 1,
+    contradiction,
   };
 }
