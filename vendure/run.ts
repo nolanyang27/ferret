@@ -10,8 +10,10 @@ import { normalPlans } from '../src/agents/cashier.ts';
 import { runFerret } from '../src/agents/run.ts';
 import { play } from '../src/core/engine.ts';
 import { formatStore, money } from '../src/core/language.ts';
+import { describeLeak } from '../src/core/leak.ts';
+import { judge } from '../src/core/promises.ts';
 import { mutate, random } from '../src/core/search.ts';
-import type { Intent, Plan, Report } from '../src/core/types.ts';
+import type { Intent, Leak, Plan, Report } from '../src/core/types.ts';
 import type { Installed } from './refund-guard.ts';
 import { toInstalled, VendureShop, type Bought } from './shop.ts';
 import { products, promotions } from './trailhead.ts';
@@ -45,7 +47,15 @@ while (odd.length < RANDOM) {
   for (let i = 0; i < 3; i++) p = mutate(p, store, rnd, true);
   if (!play(store, p).refused) odd.push(p);
 }
-const everyone = [...report.leaks.map((l) => l.plan), ...normal, ...odd];
+// Some tricks turned up in a half-repaired copy. Here each one is told as it works in the store as it came, once for each kind.
+const tricks = new Map<string, Leak>();
+for (const l of report.leaks) {
+  const f = judge(store, intent, l.plan);
+  const now = f && describeLeak(store, intent, l.plan, f, l.foundBy);
+  if (now && now.amount > (tricks.get(now.id)?.amount ?? 0)) tricks.set(now.id, now);
+}
+const tried = [...tricks.values()].sort((a, b) => b.amount - a.amount);
+const everyone = [...tried.map((l) => l.plan), ...normal, ...odd];
 await shop.close();
 
 /** Each store runs in processes of its own. The plans are dealt out between them. */
@@ -64,11 +74,11 @@ const [real, fixed] = await Promise.all([ringUp(null), ringUp(toInstalled(report
 
 const guarded = report.storeAfter;
 const rows = everyone.map((plan, i) => ({ plan, was: real[i]!, now: fixed[i]!, modelWas: play(store, plan), modelNow: play(guarded, plan) }));
-const leaks = rows.slice(0, report.leaks.length).map((r, i) => ({
-  headline: report.leaks[i]!.headline, model: report.leaks[i]!.amount,
-  realLoss: report.leaks[i]!.shouldPay - r.was.cash, realLossAfter: r.now.refused ? 0 : report.leaks[i]!.shouldPay - r.now.cash, after: r.now.refused ?? r.now.steps.join(', '), steps: r.was.steps.join(', '),
+const leaks = rows.slice(0, tried.length).map((r, i) => ({
+  headline: tried[i]!.headline, model: tried[i]!.amount,
+  realLoss: tried[i]!.shouldPay - r.was.cash, realLossAfter: r.now.refused ? 0 : tried[i]!.shouldPay - r.now.cash, after: r.now.refused ?? r.now.steps.join(', '), steps: r.was.steps.join(', '),
 }));
-const ringed = rows.slice(report.leaks.length, report.leaks.length + normal.length);
+const ringed = rows.slice(tried.length, tried.length + normal.length);
 const agree = (off: number) => rows.filter((r) => Math.abs(r.was.cash - r.modelWas.cash) <= off).length;
 const agreeNow = (off: number) => rows.filter((r) => Math.abs(r.now.cash - r.modelNow.cash) <= off && !!r.now.refused === !!r.modelNow.refused).length;
 const result = {

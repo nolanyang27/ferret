@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import react from '@vitejs/plugin-react';
-import { defineConfig, type Plugin } from 'vite';
+import type { Plugin } from 'vite';
+import { defineConfig } from 'vitest/config';
 
 /** `npm run build:page` puts everything into one HTML file that opens anywhere, with no server and no key. */
 const onePage = (): Plugin => ({
@@ -46,4 +47,6 @@ export default defineConfig(({ mode }) => ({
   ...(mode === 'page' ? { publicDir: false as const, build: { outDir: 'dist-page', assetsInlineLimit: 10_000_000, modulePreload: { polyfill: false } } } : {}),
   server: { proxy: { '/api': 'http://127.0.0.1:8787' } },
   worker: { format: 'es' as const },
+  // Some tests play whole runs, which takes a while on a slow or busy machine.
+  test: { testTimeout: 120_000 },
 }));

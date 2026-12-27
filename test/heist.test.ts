@@ -82,6 +82,14 @@ describe('the smallest set', () => {
     expect(answer.guards).toHaveLength(fewest);
     expect(works(answer.guards!)).toBe(true);
   }, 60_000);
+  test('when there are too many sets to go through, still gives one that works and says it may not be the smallest', () => {
+    const x = q();
+    const { guards, complete } = solve({ ...x, most: 0 });
+    expect(complete).toBe(false);
+    const after = { ...x.store, guards: [...x.store.guards, ...guards!] };
+    expect(x.tricks.every((t) => !judge(after, x.intent, t.plan))).toBe(true);
+    expect(compareNormal(x.store, after, x.normal).more).toBe(0);
+  });
   test('says so when nothing on offer works', () => {
     expect(solve({ ...q(), choices: [{ type: 'gift_cards_no_points' }] }).guards).toBeNull();
   });

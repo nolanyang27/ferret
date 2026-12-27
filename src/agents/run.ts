@@ -245,7 +245,7 @@ class Run {
         else {
           this.as('shopper', 'system')({ type: 'agent.handoff', to: 'fixer', text: `${worst.headline}. Loses ${money(worst.amount)}.`, leak: worst });
           const count = answer.guards.length;
-          const why = `${count === 1 ? 'This one rule stops' : `These ${count} rules together stop`} every trick found so far. ${answer.smaller > 1 ? `None of the ${answer.smaller.toLocaleString('en-US')} smaller sets does.` : ''}`.trim();
+          const why = `${count === 1 ? 'This one rule stops' : `These ${count} rules together stop`} every trick found so far. ${answer.complete && answer.smaller > 1 ? `None of the ${answer.smaller.toLocaleString('en-US')} smaller sets does.` : ''}`.trim();
           const v = await this.tryFix(worst, answer.guards, why, 'search', store);
           // What gave it away is remembered, so the next answer has to stop that too.
           if (!v.passed) { if (this.round >= rounds) return worst; continue; }
@@ -273,7 +273,7 @@ class Run {
     const all = [...store.guards, ...everySafeguard(store, intent).filter((g) => !this.forOwner([g], store))];
     // While the owner has to settle a rule that goes past the limit, everything goes past the limit. The other promises still count.
     const promises = this.owners.length ? intent.promises.filter((p) => p.type !== 'max_off') : intent.promises;
-    const { leaks, tried } = await this.belt('auditor', this.current, 'search', { ...intent, promises }).secondGuess(all, { budget: Math.round(25_000 * this.effort), seed: this.seed + this.round * 17, seeds: this.known.map((l) => l.plan) });
+    const { leaks, tried } = await this.belt('auditor', this.current, 'search', { ...intent, promises }).secondGuess(all, { budget: Math.round(30_000 * this.effort), seed: this.seed + this.round * 17, seeds: this.known.map((l) => l.plan) });
     this.tried += tried;
     if (tried) this.as('auditor', 'search')({ type: 'tool.called', tool: 'second_guess', text: `${leaks.length ? `${leaks.length} ${leaks.length === 1 ? 'trick gets' : 'tricks get'} through that a left-out rule would stop.` : 'None of the rules left out would have stopped more.'} ${tried.toLocaleString('en-US')} plans tried.` });
     return leaks;

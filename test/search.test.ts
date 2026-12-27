@@ -5,6 +5,7 @@ import { judge } from '../src/core/promises.ts';
 import { baskets, hunt, secondGuess } from '../src/core/search.ts';
 import { everySafeguard } from '../src/agents/fixer.ts';
 import { makeStore } from '../bench/stores.ts';
+import { samples } from '../src/core/samples.ts';
 import type { Guard, Intent, Rule, Store } from '../src/core/types.ts';
 import { back, big, boots, bootsSocks, buy, flask, socks, store, ten, wants } from './fixtures.ts';
 
@@ -193,7 +194,7 @@ describe('second-guessing a set of rules', () => {
   const guess = (seed: number, picked: Guard[]) => {
     const { store: s, intent } = makeStore(seed);
     const now = { ...s, guards: picked };
-    const it = secondGuess(now, { ...s, guards: everySafeguard(s, intent) }, { ...intent, promises: intent.promises.filter((p) => p.type !== 'max_off') }, { budget: 25_000, seed: 1 });
+    const it = secondGuess(now, { ...s, guards: everySafeguard(s, intent) }, { ...intent, promises: intent.promises.filter((p) => p.type !== 'max_off') }, { budget: 30_000, seed: 1 });
     for (;;) { const n = it.next(); if (n.done) return { ...n.value, now, intent }; }
   };
   test('finds the return that is too small to pay for what it breaks', () => {
@@ -210,6 +211,16 @@ describe('second-guessing a set of rules', () => {
     const id = (name: string) => s.rules.find((r) => r.name === name)!.id;
     const { leaks } = guess(4, [{ type: 'skip_gift_cards', rule: id('GIFT') }, { type: 'recheck', rule: id('Bundle') }, { type: 'recheck', rule: id('GIFT') }, { type: 'refund_must_cover', rule: id('GIFT') }]);
     expect(leaks.some((l) => l.promise === 'earned_after_return')).toBe(true);
+  });
+  test('finds points turned into a gift card and spent again, over three orders', () => {
+    const { store: s, intent } = samples.find((x) => x.id === 'nightowl')!;
+    const all = [...s.guards, ...everySafeguard(s, intent).filter((g) => !s.guards.some((x) => JSON.stringify(x) === JSON.stringify(g)))];
+    for (const seed of [1, 2, 3]) {
+      const it = secondGuess({ ...s, guards: all.filter((g) => g.type !== 'cards_cost_money') }, { ...s, guards: all }, intent, { budget: 30_000, seed });
+      let n = it.next();
+      while (!n.done) n = it.next();
+      expect(n.value.leaks.length).toBeGreaterThan(0);
+    }
   });
   test('has nothing to say when nothing was left out', () => {
     const { store: s, intent } = makeStore(3);

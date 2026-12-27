@@ -337,9 +337,13 @@ function edgeBasket(store: Store, rnd: () => number): Basket {
 function edgePlan(store: Store, rnd: () => number, codes: string[][], accounts: boolean): Plan {
   const plan: Plan = [];
   const left: Basket[] = [];
-  const orders = rnd() < 0.6 ? 1 : rnd() < 0.7 ? 2 : 3;
+  const cards = giftCards(store);
+  const saves = !!store.points || !!store.reward || !!store.referral;
+  const orders = !saves && rnd() < 0.6 ? 1 : rnd() < 0.6 ? 2 : 3;
   for (let i = 0; i < orders; i++) {
-    const items = edgeBasket(store, rnd);
+    // Points and rewards add up over big orders, and gift cards bought with them are how they come back around.
+    const items = i > 0 && cards.length && rnd() < 0.35 ? { [cards[Math.floor(rnd() * cards.length)]!.id]: 1 } : edgeBasket(store, rnd);
+    if (saves && i === 0 && rnd() < 0.3) { const times = 2 + Math.floor(rnd() * 7); for (const id of Object.keys(items)) items[id] = Math.min(40, items[id]! * times); }
     plan.push({ ...buyStep(items, codes[Math.floor(rnd() * codes.length)], rnd() < 0.5), ...(accounts && i > 0 && rnd() < 0.4 ? { as: 1, ...(store.referral ? { invitedBy: 0 } : {}) } : {}) } as Step);
     left.push({ ...items });
     for (let n = Math.floor(rnd() * 3); n > 0; n--) {

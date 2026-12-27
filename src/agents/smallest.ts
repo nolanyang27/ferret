@@ -31,7 +31,7 @@ export interface Answer {
   needed: number;
   /** Sets with fewer rules than the answer. Each lacks a needed one, lets a trick through, or costs a normal customer more. */
   smaller: number;
-  /** True when every set with fewer rules was accounted for. */
+  /** True when every set with fewer rules was accounted for. If not, the answer still works, but a smaller one may exist. */
   complete: boolean;
 }
 
@@ -81,6 +81,18 @@ export function* smallestSet({ store, intent, tricks, normal, choices, most = 60
     return now.refused !== null || now.net > was.net || (now.net === was.net && now.cash !== was.cash);
   });
 
+  /** Too many sets to go through: start from everything and take away what isn't missed. It works, but a smaller one may exist. */
+  const workDown = (): Guard[] | null => {
+    if (through(choices) >= 0) return null;
+    const costly = (g: Guard) => (dearer(with_([g])) >= 0 ? 0 : 1);
+    let kept = choices;
+    for (const g of choices.map((g) => ({ g, first: costly(g) })).sort((a, b) => a.first - b.first).map((x) => x.g)) {
+      const less = kept.filter((x) => x !== g);
+      if (through(less) < 0) kept = less;
+    }
+    return dearer(with_(kept)) < 0 ? kept : null;
+  };
+
   // With everything in place and one safeguard taken out, a trick that comes back needs exactly that one.
   const needed = through(choices) >= 0 ? [] : choices.filter((g) => through(choices.filter((x) => x !== g)) >= 0);
   const open = choices.filter((g) => !needed.includes(g));
@@ -90,7 +102,7 @@ export function* smallestSet({ store, intent, tricks, normal, choices, most = 60
     if (size > 0) answer.smaller += choose(choices.length, size - 1);
     if (size < needed.length) continue;
     for (const at of sets(open.length, size - needed.length)) {
-      if (tried++ >= most) { answer.complete = false; return answer; }
+      if (tried++ >= most) return { ...answer, guards: workDown(), complete: false };
       if (tried % 200 === 0) yield tried;
       const guards = [...needed, ...at.map((i) => open[i]!)];
       const loose = through(guards);
