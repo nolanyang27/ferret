@@ -41,18 +41,19 @@ interface RailProps {
   store: Store;
   /** Rules the current leak used. */
   used?: string[];
-  /** Lines the owner has approved. */
+  /** Rules from the Fixer that are switched on, whether approved just now or on an earlier visit. */
   approved?: string[];
+  onShowApproved?: () => void;
   onAdd?: () => void;
   onRemove?: (id: string) => void;
 }
 
 /** The shelf edge: every rule of the store as a yellow ticket. */
-export function RuleRail({ store, used = [], approved = [], onAdd, onRemove }: RailProps) {
+export function RuleRail({ store, used = [], approved = [], onShowApproved, onAdd, onRemove }: RailProps) {
   return (
     <div className="rail" role="region" aria-label="The store’s rules" tabIndex={0}>
-      {approved.length === 1 && <Ticket title={approved[0]} state="new" note="Written by the Fixer, approved by you" />}
-      {approved.length > 1 && <Ticket title={`${approved.length} new rules`} text="Written by the Fixer, approved by you" state="new" />}
+      {approved.length === 1 && <Ticket title={approved[0]} state="new" note="Approved by you" />}
+      {approved.length > 1 && <Ticket title={`${approved.length} rules you approved`} state="new">{onShowApproved && <button type="button" className="ticket-x" onClick={onShowApproved}>Read them</button>}</Ticket>}
       {store.rules.map((r) => (
         <Ticket key={r.id} title={r.code ? `Code ${r.code}` : r.name} text={ruleText(r, store)}
           state={used.includes(r.id) ? 'used' : 'live'}

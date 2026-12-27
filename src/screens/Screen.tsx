@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Intent, MemoryEntry, Rule, RunEvent, Store } from './core-types';
 import { Mark } from './art';
-import { IntentDialog, RuleDialog } from './Dialogs';
+import { Dialog, IntentDialog, RuleDialog, StoreDialog } from './Dialogs';
 import { Memory } from './Memory';
 import { OrdersWall } from './OrdersWall';
 import { Notice, Panel } from './Panel';
@@ -39,6 +39,18 @@ export interface ScreenProps {
   textError?: { line: number; message: string } | null;
   readingWords?: boolean;
   readError?: string | null;
+  /** Every safeguard the store has now, in the rule language, including ones approved on an earlier visit. */
+  guardText?: string[];
+  /** The whole store as text, for the "Use your own store" dialog. */
+  storeText?: string;
+  storeError?: { line: number; message: string } | null;
+  /** Return false to keep the dialog open. */
+  onStoreText?: (text: string) => boolean;
+  /** This store, its limits or its memory differ from the start. */
+  canReset?: boolean;
+  onReset?: () => void;
+  /** Pick one of the options on "This one is your call", by its place in the list. */
+  onChoose?: (index: number) => void;
   onRetryLoad: () => void;
   onPickStore: (id: string) => void;
   /** Return false to keep the dialog open, for example when the text can't be read. */
@@ -62,7 +74,7 @@ const firstSentence = (text: string) => text.split(/(?<=\.)\s+(?=\d|[A-Z])/)[0] 
 export function Screen(p: ScreenProps) {
   const play = usePlayback(p.events, p.runKey);
   const { view } = play;
-  const [dialog, setDialog] = useState<'rule' | 'intent' | null>(null);
+  const [dialog, setDialog] = useState<'rule' | 'intent' | 'store' | 'approved' | 'reset' | null>(null);
   const [tab, setTab] = useState<'orders' | 'shop'>('orders');
 
   const report = view.report;
@@ -87,9 +99,11 @@ export function Screen(p: ScreenProps) {
   const closed = finished && !p.declined;
   const worst = view.phase === 'idle' ? undefined
     : closed ? report?.worstAfter
+    : view.phase === 'done' && report?.status === 'stopped' ? view.leaks[0]?.amount || view.worst || undefined
     : view.phase === 'done' && report ? report.worstBefore
     : view.phase === 'theft' && !play.theftOver ? undefined
     : leak ? view.worstLeft ?? view.worst : undefined;
+  const live = p.guardText ?? (p.approved ? p.approvedText ?? [] : []);
   // While the store is running nobody edits the rules under it.
   const running = view.phase !== 'idle' && view.phase !== 'done';
 
@@ -124,11 +138,11 @@ export function Screen(p: ScreenProps) {
               theftOver={play.theftOver} waiting={play.waiting} paused={play.paused} approved={p.approved} declined={p.declined} stale={p.stale}
               onRun={() => { setTab('orders'); toTop(); p.onRun(); }} onStop={p.onStop} onFix={() => { toTop(); play.openGate(); }} onReplayTheft={play.replayTheft} onSkipTheft={play.skipTheft} onSkipToEnd={play.skipToEnd}
               onPause={play.setPaused} onApprove={p.onApprove} onDecline={p.onDecline} onUndo={p.onUndo}
-              onEditIntent={() => setDialog('intent')} onAddRule={() => setDialog('rule')} />
+              onEditIntent={() => setDialog('intent')} onAddRule={() => setDialog('rule')} live={live.length} onChoose={p.onChoose && ((i) => { toTop(); p.onChoose?.(i); })}
+              onEditStore={p.onStoreText && p.storeText !== undefined ? () => setDialog('store') : undefined} onReset={p.canReset && p.onReset ? () => setDialog('reset') : undefined} />
           )}
 
           <div className="stage">
-            {(p.model.kind === 'none' && view.phase === 'idle' && !p.loadError) && <Notice title="No AI model is connected.">Plain search and the built-in fixer are running.</Notice>}
             {p.model.kind === 'problem' && <Notice title={p.model.text}>The run carries on with plain search.</Notice>}
             {p.model.kind !== 'problem' && view.problems.length > 0 && <Notice title={view.problems.at(-1) ?? ''}>The run carries on with plain search.</Notice>}
             {finished && report?.replay && (
@@ -143,7 +157,7 @@ export function Screen(p: ScreenProps) {
               : after && closed ? <PlayedStage products={p.store?.products ?? []} leak={after} />
               : <ShopStage products={p.store?.products ?? PLACEHOLDER} loading={!p.store} hunting={view.phase === 'hunting' && !play.paused}
                   leak={view.phase === 'theft' || (inFix && !normalCheck) || nothingOffered ? working : undefined} step={view.phase === 'theft' ? play.step : 99} />}
-            {p.store && <RuleRail store={p.store} used={play.theftOver && working && !closed && view.phase !== 'auditing' ? working.rules : []} approved={p.approved ? p.approvedText?.map(tidy) : []}
+            {p.store && <RuleRail store={p.store} used={play.theftOver && working && !closed && view.phase !== 'auditing' ? working.rules : []} approved={live.map(tidy)} onShowApproved={() => setDialog('approved')}
               onAdd={running ? undefined : () => setDialog('rule')} onRemove={running ? undefined : p.onRemoveRule} />}
           </div>
         </div>
@@ -157,6 +171,15 @@ export function Screen(p: ScreenProps) {
         onRuleText={(t) => { if (p.onRuleText(t)) { setDialog(null); toTop(); } }} />}
       {p.store && <IntentDialog open={dialog === 'intent'} intent={p.intent} store={p.store} canRead={p.model.kind === 'ready'} reading={p.readingWords} readError={p.readError}
         onClose={() => setDialog(null)} onIntent={p.onIntent} onReadWords={p.onReadWords} />}
+      {p.store && p.storeText !== undefined && p.onStoreText && <StoreDialog open={dialog === 'store'} store={p.store} storeText={p.storeText} error={p.storeError} onClose={() => setDialog(null)}
+        onStoreText={(t) => { if (p.onStoreText?.(t)) { setDialog(null); toTop(); } }} />}
+      <Dialog open={dialog === 'approved'} title={`${live.length} rules you approved`} onClose={() => setDialog(null)}>
+        <ul className="plain">{live.map((t) => <li key={t}>{tidy(t)}</li>)}</ul>
+      </Dialog>
+      <Dialog open={dialog === 'reset'} title="Start this store over?" onClose={() => setDialog(null)}>
+        <p>A sample store goes back to how it began, and your own store is removed. The rules you approved here and the tricks it remembers are cleared.</p>
+        <div className="actions"><button type="button" className="press" onClick={() => { p.onReset?.(); setDialog(null); toTop(); }}>Start over</button><button type="button" className="quiet" onClick={() => setDialog(null)}>Keep it</button></div>
+      </Dialog>
     </>
   );
 }

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { compareNormal, normalPlans, ordinaryReturns } from '../src/agents/cashier.ts';
-import { candidateFixes } from '../src/agents/fixer.ts';
+import { candidateFixes, everySafeguard } from '../src/agents/fixer.ts';
 import { runFerret, type RunOptions } from '../src/agents/run.ts';
 import { AGENT_TOOLS, Toolbelt } from '../src/agents/tools.ts';
 import { approve, patchHash } from '../src/agents/approve.ts';
@@ -104,6 +104,14 @@ describe('the whole loop', () => {
     const bookmark = [buy({ novel: 1, bookmark: 1, atlas: 1 }, { codes: ['GIFT'] }), back({ bookmark: 1 })];
     expect(judge(s, intent, bookmark)).not.toBeNull();
     expect(report.status === 'fixed' && judge(report.storeAfter, intent, bookmark) !== null).toBe(false);
+  }, 30_000);
+  test('before giving up, tries every safeguard together and keeps only the ones it needs', async () => {
+    // Practice store 2: no single rule stops the last trick, but a set of them does, and no normal order moves.
+    const { store: s, intent } = makeStore(2);
+    const { report } = await run(s, intent, { seed: 1, effort: 1 });
+    expect(report.status).toBe('fixed');
+    expect(report.normal.more).toBe(0);
+    expect(report.patch!.guards.length).toBeLessThan(everySafeguard(s, intent).length);
   }, 30_000);
   test('leaves a sound store alone', async () => {
     const { report } = await run(store({ rules: [{ ...ten, then: { type: 'percent', off: 10, on: { type: 'category', id: 'shoes' } } }] }));

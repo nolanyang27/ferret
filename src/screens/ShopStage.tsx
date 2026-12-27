@@ -95,7 +95,7 @@ export function ShopStage({ products, leak, step = 0, hunting = false, loading =
             <Shadow art={artFor(p)} lost={over && gone && stolen} />
             {!loading && (
               <div className={`tag ${over && gone && stolen ? 'is-lost' : ''}`} style={{ maxWidth: boardW / cols - 5 }}>
-                <span>{p.name}</span> <b>{money(p.price)}</b>
+                <span>{p.name.length > 24 ? `${p.name.slice(0, 23).trimEnd()}…` : p.name}</span> <b>{money(p.price)}</b>
               </div>
             )}
           </div>
@@ -119,6 +119,9 @@ export function ShopStage({ products, leak, step = 0, hunting = false, loading =
         <Mark />
       </div>
 
+      {!leak && !loading && products.length > wall.length && (
+        <p className="more" style={{ left: pad }}>And {products.length - wall.length} more on the shelves</p>
+      )}
       {leak && (
         <div className="till" style={{ left: pad, maxWidth: boardW }}>
           <span>{over ? 'Shopper paid' : 'Paid so far'}</span>

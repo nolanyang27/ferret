@@ -70,6 +70,12 @@ export interface PanelProps {
   onUndo: () => void;
   onEditIntent: () => void;
   onAddRule: () => void;
+  onEditStore?: () => void;
+  /** Set when this store, its limits or its memory differ from the start. */
+  onReset?: () => void;
+  /** Rules approved on this or an earlier visit that are switched on now. */
+  live?: number;
+  onChoose?: (index: number) => void;
 }
 
 /** The left side: what is happening, in one headline, and the one thing to do next. */
@@ -93,9 +99,15 @@ export function Panel(p: PanelProps) {
           {p.intent.words && <blockquote>“{p.intent.words}”</blockquote>}
           {!p.intent.words && <ul>{intentLines(p.intent).map((t) => <li key={t}>{t}</li>)}</ul>}
           <button type="button" className="quiet" onClick={p.onEditIntent}>Change this</button>
+          {(p.onEditStore || p.onReset) && (
+            <p className="store-line">
+              {p.onEditStore && <button type="button" className="link" onClick={p.onEditStore}>Use your own store</button>}
+              {p.onReset && <button type="button" className="link" onClick={p.onReset}>Start this store over</button>}
+            </p>
+          )}
         </div>
         )}>
-        <p className="lede">{p.withModel ? 'AI agents hunt' : 'Four agents hunt'} for the order that walks out of {p.storeName} with your money, then write the rule that stops it.</p>
+        <p className="lede">{p.withModel ? 'AI agents hunt' : 'Four agents hunt'} for the order that walks out of {p.storeName} with your money, then write the rule that stops it.{p.withModel ? '' : ' Here they run on plain code.'}</p>
       </Sheet>
     );
   }
@@ -151,6 +163,17 @@ export function Panel(p: PanelProps) {
   return null;
 }
 
+/** What the new rules do to an ordinary shopper who sends one thing back. An owner should know before saying yes. */
+function returnsLine(report: Report): string | null {
+  const r = report.returns;
+  if (!r?.tried) return null;
+  const n = (x: number) => x.toLocaleString('en-US');
+  const less = r.less ? `${n(r.less)} get less back${r.typicalLess ? `, usually ${money(r.typicalLess)} less` : ''}` : '';
+  const refused = r.refused ? `${n(r.refused)} ${r.refused === 1 ? 'is' : 'are'} refused` : '';
+  const of = `Of ${n(r.tried)} simulated one-item returns, `;
+  return less || refused ? `${of}${[less, refused].filter(Boolean).join(', and ')}.` : `${of}every one gets the same refund as before.`;
+}
+
 function Ending(p: PanelProps & { report: Report }) {
   const { report, view } = p;
   const after = view.leaks[0] && replayOf(view.leaks[0], report);
@@ -161,7 +184,7 @@ function Ending(p: PanelProps & { report: Report }) {
   if (report.status === 'no_leak') {
     return (
       <Sheet title="Nothing got out." actions={<><button type="button" className="press" onClick={p.onAddRule}>Add a rule and try again</button><button type="button" className="quiet" onClick={p.onRun}>Run it again</button></>}>
-        <p className="lede">The Shopper tried {report.plansTried.toLocaleString('en-US')} orders and every one kept the owner’s promises.</p>
+        <p className="lede">The Shopper tried {report.plansTried.toLocaleString('en-US')} orders and every one kept the owner’s promises.{p.live ? ` The ${p.live === 1 ? 'rule' : `${p.live} rules`} you approved earlier ${p.live === 1 ? 'is' : 'are'} switched on.` : ''}</p>
         <ul className="plain">{intentLines(report.intent).map((t) => <li key={t}>{t}</li>)}</ul>
       </Sheet>
     );
@@ -180,12 +203,16 @@ function Ending(p: PanelProps & { report: Report }) {
     const patch = report.patch;
     return (
       <Sheet title="This one is your call."
-        actions={<><button type="button" className="press" onClick={p.onEditIntent}>Change what you want</button>
-          {patch && !p.approved && !p.declined && <button type="button" className="quiet" onClick={() => p.onApprove(patch.hash)}>{patch.text.length > 1 ? `Approve the other ${patch.text.length} rules` : 'Approve the other rule'}</button>}
-          {!patch && <button type="button" className="quiet" onClick={p.onDecline} disabled={p.declined}>{p.declined ? 'Rules kept as they are' : 'Keep the rules as they are'}</button>}</>}>
+        actions={<><button type="button" className={p.onChoose && c.options.some((o) => o.pick) ? 'quiet' : 'press'} onClick={p.onEditIntent}>Change what you want</button>
+          {patch && !p.approved && !p.declined && <button type="button" className="quiet" onClick={() => p.onApprove(patch.hash)}>{patch.text.length > 1 ? `Approve only these ${patch.text.length} rules` : 'Approve only this rule'}</button>}
+          {!patch && !(p.onChoose && c.options.some((o) => o.pick?.kind === 'leave')) && <button type="button" className="quiet" onClick={p.onDecline} disabled={p.declined}>{p.declined ? 'Rules kept as they are' : 'Keep the rules as they are'}</button>}</>}>
         <p className="lede">{tidy(c.reason)}</p>
-        <div className="trade">{c.options.map((o) => <div key={o.text}><h2>{tidy(o.text)}</h2><p>{o.effect}</p></div>)}</div>
+        <div className="trade">{c.options.map((o, i) => p.onChoose && o.pick
+          ? <button type="button" key={o.text} onClick={() => p.onChoose?.(i)} disabled={p.declined}><strong>{tidy(o.text)}</strong><span>{o.effect}</span></button>
+          : <div key={o.text}><h2>{tidy(o.text)}</h2><p>{o.effect}</p></div>)}</div>
+        {p.declined && !p.approved && <p className="lede"><b>Your rules stay as they are.</b></p>}
         {patch && <Ticket lines={patch.text.map(tidy)} state="new" note={p.approved ? 'Approved by you' : 'This one passed all three checks. It’s waiting for you.'} />}
+        {patch && !p.approved && !p.declined && returnsLine(report) && <p className="small">{returnsLine(report)}</p>}
       </Sheet>
     );
   }
@@ -206,7 +233,7 @@ function Ending(p: PanelProps & { report: Report }) {
         : <><button type="button" className="press" onClick={() => report.patch && p.onApprove(report.patch.hash)}>{many ? `Approve these ${lines.length} rules` : 'Approve this rule'}</button><button type="button" className="quiet" onClick={p.onDecline}>{many ? 'Turn them down' : 'Turn it down'}</button></>}>
       {p.stale && <Notice tone="bad" title="The store changed after this rule was tested.">Run it again so the rules are checked against the store as it is now.</Notice>}
       {many || lines.length ? <Ticket lines={lines} state={p.declined ? 'rejected' : 'new'} note={p.declined ? 'Not in use' : 'Waiting for you. No agent can turn a rule on.'} /> : null}
-      {passed && !p.declined && <><p className="lede">{tidy(passed.checks.find((c) => c.check === 'normal_same')?.detail ?? '')}</p><CheckList fix={passed} brief /></>}
+      {passed && !p.declined && <><p className="lede">{returnsLine(report) ?? tidy(passed.checks.find((c) => c.check === 'normal_same')?.detail ?? '')}</p><CheckList fix={passed} brief /></>}
       {p.declined && <p className="lede">Your rules are exactly as they were, so the leak is still open.</p>}
     </Sheet>
   );

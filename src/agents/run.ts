@@ -11,7 +11,7 @@ import { mutate, random } from '../core/search.ts';
 import type { Actor, CheckResult, EventBody, Fix, Guard, Intent, Leak, MemoryEntry, Plan, Report, RunEvent, Store, Via } from '../core/types.ts';
 import { patchHash } from './approve.ts';
 import { compareNormal, normalPlans, ordinaryReturns, type NormalPlans } from './cashier.ts';
-import { candidateFixes } from './fixer.ts';
+import { candidateFixes, everySafeguard } from './fixer.ts';
 import { converse, Guarded, type Model } from './model.ts';
 import { readPlan, TRY_PLAN } from './plans.ts';
 import { auditorSystem, fixerSystem, fixTask, huntTask, PROPOSE_RULE, shopperSystem } from './prompts.ts';
@@ -106,9 +106,9 @@ class Run {
 
   /** Rules of the owner's that go past their own limit with no trick. Only they can settle those. */
   private owners: Leak[] = [];
-  private forOwner(guards: Guard[]): boolean {
-    const copy = { ...this.current, guards: [...this.current.guards, ...guards] };
-    return compareNormal(this.current, copy, this.owners.map((l) => l.plan)).more > 0;
+  private forOwner(guards: Guard[], base = this.current): boolean {
+    const copy = { ...base, guards: [...base.guards, ...guards] };
+    return compareNormal(base, copy, this.owners.map((l) => l.plan)).more > 0;
   }
 
   private async loop(): Promise<{ status: Report['status']; choice?: Report['choice'] }> {
@@ -137,13 +137,29 @@ class Run {
       if (seen.size >= 2) setAside.add(l.id);
     };
     let progressed = false;
-    const rounds = this.o.maxRounds ?? 20;
-    while (this.round < rounds) {
+    let swept = false;
+    let rounds = this.o.maxRounds ?? 20;
+    /** One rule at a time has run out. Before handing it to the owner, see if every safeguard together is safe. */
+    const lastResort = async () => {
+      const left = this.stillOpen([]).filter((l) => !this.owners.some((o) => leansOn(l, o)));
+      if (swept || !left[0]) return false;
+      swept = true;
+      const together = await this.sweep(left[0]);
+      if (!together) return false;
+      this.current = together.store;
+      rounds = this.round + 8;
+      progressed = true;
+      failures.clear();
+      for (const l of left) setAside.delete(l.id);
+      open = this.stillOpen(together.next);
+      return true;
+    };
+    while (this.round < rounds || await lastResort()) {
       const own = open.find((l) => l.contradiction && !setAside.has(l.id));
       if (own) {
         // Any trick that leans on the same rule waits for the same decision.
         this.owners.push(own);
-        for (const l of open) if (l.promise === own.promise && own.rules.every((r) => l.rules.includes(r))) setAside.add(l.id);
+        for (const l of open) if (leansOn(l, own)) setAside.add(l.id);
         const rule = store.rules.find((r) => r.id === own.rules[0]);
         choice ??= { leak: own, reason: `"${rule?.name ?? 'This rule'}" goes past your own limit with no trick involved. Change the rule or change the limit.`, options: [] };
         continue;
@@ -176,7 +192,10 @@ class Run {
       // Everything it finds counts against calling the store fixed, even a kind that was already given up on.
       this.remember(found);
       const late = found.filter((l) => !waiting(l));
-      if (late.length === 0) break;
+      if (late.length === 0) {
+        if (await lastResort()) continue;
+        break;
+      }
       for (const l of late) this.as('auditor', viaOf(l))({ type: 'leak.found', leak: l });
       open = late;
     }
@@ -187,6 +206,18 @@ class Run {
       choice ??= same ?? this.stuckOn(left[0]);
     }
     return choice ? { status: 'needs_choice', choice } : { status: 'fixed' };
+  }
+
+  /** Starts again from the store as it came, because a rule written for one trick can be what opens another. */
+  private async sweep(leak: Leak): Promise<Verdict | null> {
+    const { store, intent } = this.o;
+    const has = store.guards.map((g) => JSON.stringify(g));
+    // What would settle the owner's own question stays out.
+    const guards = everySafeguard(store, intent).filter((g) => !has.includes(JSON.stringify(g)) && !this.forOwner([g], store));
+    if (guards.length === 0) return null;
+    this.as('shopper', 'system')({ type: 'agent.handoff', to: 'fixer', text: `${leak.headline}. Loses ${money(leak.amount)}.`, leak });
+    const v = await this.tryFix(leak, guards, 'One rule at a time wasn’t enough. This starts over with every safeguard together, and drops the ones it can do without at the end.', 'search', store);
+    return v.passed ? v : null;
   }
 
   private replayMemory(): Plan[] {
@@ -322,9 +353,9 @@ class Run {
   }
 
   /** The three checks, cheapest first. */
-  private async tryFix(leak: Leak, guards: Guard[], why: string, via: 'search' | 'model'): Promise<Verdict> {
+  private async tryFix(leak: Leak, guards: Guard[], why: string, via: 'search' | 'model', base = this.current): Promise<Verdict> {
     const { intent, store: original } = this.o;
-    const { text, copy } = this.belt('fixer', this.current, via).proposeRule(guards);
+    const { text, copy } = this.belt('fixer', base, via).proposeRule(guards);
     const fix: Fix = { id: `f${this.fixes.length + 1}`, round: this.round, guards, text, why, via, forLeak: leak.id, status: 'proposed', checks: [] };
     this.fixes.push(fix);
     this.as('fixer', via)({ type: 'fix.proposed', fix: structuredClone(fix) });
@@ -480,5 +511,7 @@ class Run {
   }
 }
 
+/** The trick uses the very rule the owner has to decide on. */
+const leansOn = (l: Leak, own: Leak) => l.promise === own.promise && own.rules.every((r) => l.rules.includes(r));
 const viaOf = (l: Leak): Via => l.foundBy;
 export const ruleText = (store: Store) => store.rules.map((r) => formatRule(r, store));

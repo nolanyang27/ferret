@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { approve } from '../agents/approve.ts';
 import { learn, replay } from '../agents/memory.ts';
-import { formatRule, formatStore, parseRules } from '../core/language.ts';
+import { formatGuard, formatRule, formatStore, parseRules } from '../core/language.ts';
 import { samples } from '../core/samples.ts';
 import type { Intent, Report, Rule, RunEvent, Store } from '../core/types.ts';
 import { NotFound, Screen, type ModelStatus } from '../screens/index.ts';
 import { problemIn, startRun } from './runner.ts';
-import { load, save, withoutRule } from './saved.ts';
+import type { Saved } from './saved.ts';
+import { changed, load, OWN, ownStore, save, startOver, withoutRule } from './saved.ts';
 
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -19,10 +20,11 @@ export function App() {
 function Ferret() {
   const [saved, setSaved] = useState(load);
   const [run, setRun] = useState({ key: 0, events: [] as RunEvent[], problem: null as string | null });
-  const [ending, setEnding] = useState<{ approved: boolean; declined: boolean; stale: boolean; before: Store | null }>({ approved: false, declined: false, stale: false, before: null });
+  const [ending, setEnding] = useState<{ approved: boolean; declined: boolean; stale: boolean; before: Pick<Saved, 'stores' | 'memory'> | null }>({ approved: false, declined: false, stale: false, before: null });
   const [modelName, setModelName] = useState<string | null>(null);
   const [useModel, setUseModel] = useState(true);
   const [textError, setTextError] = useState<{ line: number; message: string } | null>(null);
+  const [storeError, setStoreError] = useState<{ line: number; message: string } | null>(null);
   const [reading, setReading] = useState({ busy: false, error: null as string | null });
   const [replayResult, setReplayResult] = useState<{ total: number; stillWork: number }>();
   const stop = useRef<() => void>(() => {});
@@ -49,7 +51,7 @@ function Ferret() {
   };
   const setStore = (next: Store) => setSaved((s) => ({ ...s, stores: { ...s.stores, [next.id]: next } }));
 
-  const begin = (on: Store) => {
+  const begin = (on: Store, wants: Intent = intent) => {
     clear();
     const mine = runs.current;
     const add = (e: RunEvent) => {
@@ -58,7 +60,7 @@ function Ferret() {
       if (e.type === 'run.finished') setSaved((s) => ({ ...s, memory: learn(s.memory, e.report, false, today()) }));
     };
     const trouble = (problem: string) => { if (mine === runs.current) setRun((r) => ({ ...r, problem })); };
-    stop.current = startRun({ store: on, intent, memory: saved.memory, seed: 1 }, modelName !== null && useModel, add, trouble);
+    stop.current = startRun({ store: on, intent: wants, memory: saved.memory, seed: 1 }, modelName !== null && useModel, add, trouble);
   };
 
   const addRules = (rules: Rule[]) => {
@@ -82,7 +84,33 @@ function Ferret() {
     if (!r.ok) return setEnding((e) => ({ ...e, stale: true }));
     setStore(r.store);
     setSaved((s) => ({ ...s, memory: learn(s.memory, report, true, today()) }));
-    setEnding({ approved: true, declined: false, stale: false, before: store });
+    setEnding({ approved: true, declined: false, stale: false, before: { stores: saved.stores, memory: saved.memory } });
+  };
+
+  /** The person settles what Ferret asked. Either change is attacked again at once. */
+  const onChoose = async (index: number) => {
+    const pick = report?.choice?.options[index]?.pick;
+    if (!report || !pick) return;
+    if (pick.kind === 'leave') return setEnding((e) => ({ ...e, declined: true }));
+    if (pick.kind === 'limit') {
+      // The owner's old words no longer say what they want, so they go.
+      const next: Intent = { words: '', promises: intent.promises.map((p) => (p.type === 'max_off' ? { ...p, percent: pick.percent } : p)) };
+      setSaved((s) => ({ ...s, intents: { ...s.intents, [s.current]: next } }));
+      return begin(store, next);
+    }
+    const r = await approve(store, report, pick.hash);
+    if (!r.ok) return setEnding((e) => ({ ...e, stale: true }));
+    setStore(r.store);
+    begin(r.store);
+  };
+
+  const onStoreText = (text: string) => {
+    const r = ownStore(saved, text);
+    setStoreError(r.ok ? null : r.error);
+    if (!r.ok) return false;
+    clear();
+    setSaved(r.saved);
+    return true;
   };
 
   const onReadWords = useCallback(async (words: string) => {
@@ -105,7 +133,7 @@ function Ferret() {
 
   return (
     <Screen
-      stores={samples.map((s) => ({ id: s.store.id, name: s.title }))}
+      stores={[...samples.map((s) => ({ id: s.store.id, name: s.title })), ...(saved.stores[OWN] ? [{ id: OWN, name: saved.stores[OWN].name }] : [])]}
       store={store} intent={intent} events={run.events} runKey={String(run.key)} model={model}
       loadError={modelName === null ? run.problem : null}
       memory={saved.memory.filter((m) => m.storeId === store.id)} replayResult={replayResult}
@@ -122,9 +150,13 @@ function Ferret() {
       onStop={() => stop.current()}
       onApprove={onApprove}
       onDecline={() => setEnding((e) => ({ ...e, declined: true }))}
-      onUndo={() => { if (ending.before) setStore(ending.before); clear(); }}
+      onUndo={() => { const { before } = ending; if (before) setSaved((s) => ({ ...s, ...before })); clear(); }}
       onReplayMemory={() => { const r = replay(saved.memory, store, intent); setReplayResult({ total: r.length, stillWork: r.filter((x) => x.loses > 0).length }); }}
       onUseModel={setUseModel}
+      guardText={store.guards.map((g) => formatGuard(g, store))}
+      storeText={formatStore(store)} storeError={storeError} onStoreText={onStoreText}
+      canReset={changed(saved)} onReset={() => { clear(); setSaved(startOver); }}
+      onChoose={onChoose}
     />
   );
 }

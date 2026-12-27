@@ -49,6 +49,22 @@ export function candidateFixes(store: Store, intent: Intent, leak: Pick<Leak, 'p
   return good.map((guards) => ({ guards, why: guards.map(reason).join(' ') }));
 }
 
+/**
+ * Every safeguard that needs no choice, on every rule, with a cap at the owner's limit. It leaves out what would change a sale
+ * by itself: stopping two deals from combining, and refusing to take gift cards back.
+ */
+export function everySafeguard(store: Store, intent: Intent): Guard[] {
+  const cards = giftCards(store).length > 0;
+  const limit = intent.promises.find((p) => p.type === 'max_off');
+  const each = (type: 'recheck' | 'refund_must_cover' | 'skip_gift_cards') => store.rules.map((r) => ({ type, rule: r.id }));
+  return [
+    ...each('recheck'), ...each('refund_must_cover'),
+    ...(cards ? [...each('skip_gift_cards'), { type: 'gift_cards_no_points' as const }] : []),
+    ...(store.points ? [{ type: 'points_settle' as const }] : []),
+    ...(limit ? [{ type: 'cap' as const, percent: limit.percent }] : []),
+  ];
+}
+
 /** For a trick that leans on several rules at once: keep adding the guard that helps most, then drop any that turn out spare. */
 function buildUp(store: Store, intent: Intent, plan: Leak['plan'], choices: Guard[]): Guard[] | null {
   const loss = (guards: Guard[]) => judge({ ...store, guards: [...store.guards, ...guards] }, intent, plan)?.amount ?? 0;

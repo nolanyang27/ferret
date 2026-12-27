@@ -12,6 +12,8 @@ const LANES: { id: Actor; job: string }[] = [
 
 /** Space between two columns, the same as in ferret.css. */
 const GAP = 22;
+/** How many steps a phone lists before asking. ferret.css hides the rest. */
+const PHONE_STEPS = 6;
 
 interface Props { events: RunEvent[]; waitingForPerson?: boolean; approved?: boolean }
 
@@ -22,6 +24,7 @@ export function Relay({ events, waitingForPerson, approved }: Props) {
     turns.push({ key: 'you', agent: 'person', via: 'person', did: approved ? 'Approved the change' : 'Your turn: approve it or turn it down', mood: approved ? 'good' : 'plain' });
   }
   const track = useRef<HTMLOListElement>(null);
+  const [all, setAll] = useState(false);
   const [view, setView] = useState({ from: 1, to: 1 });
   // Columns always fit a whole number of times, so no card is ever cut in half.
   const read = useCallback(() => {
@@ -47,7 +50,7 @@ export function Relay({ events, waitingForPerson, approved }: Props) {
         <div className="lane-names">
           {LANES.map((l) => <div key={l.id}><strong>{AGENT_NAME[l.id]}</strong><span>{l.job}</span></div>)}
         </div>
-        <ol ref={track} tabIndex={0} aria-label="What each agent did, in order" onScroll={read}>
+        <ol ref={track} className={all ? 'is-all' : undefined} tabIndex={0} aria-label="What each agent did, in order" onScroll={read}>
           {LANES.map((l, i) => <li key={l.id} className="lane-line" aria-hidden="true" style={{ gridRow: i + 1, gridColumn: `1 / span ${Math.max(turns.length, 6)}` }} />)}
           {turns.map((t, i) => {
             const prev = turns[i - 1];
@@ -65,6 +68,7 @@ export function Relay({ events, waitingForPerson, approved }: Props) {
         </ol>
         {turns.length === 0 && <p className="lanes-empty">Run the store and this fills in as the agents work.</p>}
       </div>
+      {turns.length > PHONE_STEPS && <button type="button" className="quiet all-steps" onClick={() => setAll(!all)} aria-expanded={all}>{all ? `Show the last ${PHONE_STEPS} steps` : `Show all ${turns.length} steps`}</button>}
       {(view.from > 1 || view.to < turns.length) && (
         <div className="lane-nav">
           <button type="button" className="quiet" onClick={() => move(-1)} disabled={view.from <= 1}>Earlier</button>
