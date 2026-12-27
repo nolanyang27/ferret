@@ -46,7 +46,8 @@ export function shrink(store: Store, intent: Intent, plan: Plan, found: Finding)
     again = false;
     for (const p of smaller(plan)) {
       const f = judge(store, intent, p);
-      if (f && f.promise === found.promise && perUnit(p, f.amount) >= perUnit(plan, found.amount)) {
+      // A smaller plan that takes at least as much is the better example, even if it breaks another promise.
+      if (f && (f.promise === found.promise ? perUnit(p, f.amount) >= perUnit(plan, found.amount) : f.amount >= found.amount)) {
         plan = p;
         found = f;
         again = true;

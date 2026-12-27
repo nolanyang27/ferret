@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { compareNormal } from '../src/agents/cashier.ts';
 import { runFerret } from '../src/agents/run.ts';
 import { samples } from '../src/core/samples.ts';
 import type { Report, RunEvent } from '../src/core/types.ts';
@@ -16,6 +17,9 @@ test.each(samples.map((s) => [s.id, s] as const))('sample %s ends the way its bl
   if (expected[id] !== 'needs_choice') expect(last!.leaking).toBe(0);
   expect(report!.status).toBe(expected[id]);
   expect(report!.normal.more).toBe(0);
+  // A question put to the owner is never settled quietly by the rules on offer.
+  const asked = report!.choice?.leak;
+  if (asked?.contradiction) expect(compareNormal(s.store, report!.storeAfter, [asked.plan]).same).toBe(1);
   // A repair never makes the shown loss bigger: before and after are told on the same scale.
   expect(report!.worstAfter).toBeLessThanOrEqual(report!.worstBefore);
 });

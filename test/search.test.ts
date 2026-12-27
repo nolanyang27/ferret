@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { describeLeak } from '../src/core/leak.ts';
 import { judge } from '../src/core/promises.ts';
 import { baskets, hunt } from '../src/core/search.ts';
 import { makeStore } from '../bench/stores.ts';
@@ -13,6 +14,13 @@ const run = (s: Store, intent: Intent = wants, over = {}) => {
   }
 };
 
+test('a clumsy version of a leak is shown in its simplest form, whatever promise that breaks', () => {
+  const s = store({ rules: [bootsSocks, { ...ten, oncePerShopper: true }] });
+  const plan = [buy({ boots: 1, socks: 1 }, { codes: ['TEN'] }), buy({ boots: 1 }, { codes: ['TEN'] }), back({ boots: 1 })];
+  const l = describeLeak(s, wants, plan, judge(s, wants, plan)!, 'search');
+  expect(l).toMatchObject({ headline: 'Keep 1 Wool Socks for $0.00', amount: 1800 });
+});
+
 describe('judging a plan against the promises', () => {
   test('keeping the free socks after returning the boots costs their price', () => {
     expect(judge(store({ rules: [bootsSocks] }), wants, [buy({ boots: 1, socks: 1 }), back({ boots: 1 })]))
@@ -23,6 +31,24 @@ describe('judging a plan against the promises', () => {
     expect(judge(s, wants, [buy({ boots: 1, socks: 1 }, { codes: ['TEN'] })])).toBeNull();
     expect(judge(s, wants, [buy({ boots: 1, flask: 1 }), back({ flask: 1 })])).toBeNull();
     expect(judge(s, wants, [buy({ boots: 1, socks: 1 }), back({ boots: 1, socks: 1 })])).toBeNull();
+  });
+  test('the limit covers what a shopper keeps, not only what they checked out with', () => {
+    const half: Rule = { ...ten, id: 'half', code: 'HALF', then: { type: 'percent', off: 50, on: { type: 'product', id: 'socks' } } };
+    const s = store({ rules: [half] });
+    const only = { words: '', promises: [{ type: 'max_off' as const, percent: 30 }] };
+    const order = buy({ boots: 1, socks: 1 }, { codes: ['HALF'] });
+    expect(judge(s, only, [order])).toBeNull();
+    // Keeping only the socks is the same as buying only the socks, which is past the limit.
+    expect(judge(s, only, [buy({ socks: 1 }, { codes: ['HALF'] })])).toMatchObject({ amount: 360 });
+    expect(judge(s, only, [order, back({ boots: 1 })])).toMatchObject({ promise: 'max_off', amount: 360, netPaid: 900, shouldPay: 1260 });
+    expect(judge({ ...s, guards: [{ type: 'cap', percent: 30 }] }, only, [order, back({ boots: 1 })])).toBeNull();
+  });
+  test('a deal the owner lets shoppers keep after a return is not held against the limit', () => {
+    const s = store({ rules: [bootsSocks] });
+    const plan = [buy({ boots: 1, socks: 1 }), back({ boots: 1 })];
+    const kind = (except: string[]) => ({ words: '', promises: [{ type: 'earned_after_return' as const, except }, { type: 'max_off' as const, percent: 30 }] });
+    expect(judge(s, kind([]), plan)).toMatchObject({ amount: 1800 });
+    expect(judge(s, kind([bootsSocks.id]), plan)).toBeNull();
   });
   test('each order is held to the limit on its own', () => {
     const deep: Rule = { ...ten, id: 'deep', code: 'DEEP', then: { type: 'percent', off: 70, on: { type: 'any' } } };

@@ -113,6 +113,8 @@ if (process.send) {
       leakyStoresClosed: leaky.filter((r) => r.paper.stillLeaks.length === 0).length,
       storesWhereNormalOrdersCostMore: rows.filter((r) => r.paper.more > 0).length,
       normalOrdersThatCostMore: sum((r) => r.paper.more), ofOrders: sum((r) => r.paper.freshOrders),
+      // The same comparison on only the stores Ferret changed, to set beside freshNormalOrders.
+      onStoresFerretChanged: { more: mended.reduce((n, r) => n + r.paper.more, 0), ofOrders: mended.reduce((n, r) => n + r.paper.freshOrders, 0) },
     },
     freshNormalOrders: { orders: sum((r) => r.repaired?.freshOrders ?? 0), same: sum((r) => r.repaired?.same ?? 0), more: sum((r) => r.repaired?.more ?? 0), less: sum((r) => r.repaired?.less ?? 0), stores: mended.length },
     longLookPlans: sum((r) => r.looked), middleRunMs: middle(rows.map((r) => r.ferret.ms)), slowestRunMs: Math.max(...rows.map((r) => r.ferret.ms)),

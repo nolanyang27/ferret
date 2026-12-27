@@ -42,6 +42,8 @@ export function intentLines(intent: Intent): string[] {
 }
 
 export interface PanelProps {
+  /** A model is connected and on, so the agents may be called AI agents. */
+  withModel?: boolean;
   view: RunView;
   storeName: string;
   products: Product[];
@@ -93,7 +95,7 @@ export function Panel(p: PanelProps) {
           <button type="button" className="quiet" onClick={p.onEditIntent}>Change this</button>
         </div>
         )}>
-        <p className="lede">AI agents hunt for the order that walks out of {p.storeName} with your money, then write the rule that stops it.</p>
+        <p className="lede">{p.withModel ? 'AI agents hunt' : 'Four agents hunt'} for the order that walks out of {p.storeName} with your money, then write the rule that stops it.</p>
       </Sheet>
     );
   }

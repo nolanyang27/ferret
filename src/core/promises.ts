@@ -81,15 +81,14 @@ export function judge(store: Store, intent: Intent, plan: Plan, smallest = SMALL
   const clean = returned ? withoutReturned(plan) : plan;
   const cleanNet = returned ? play(store, clean).net : outcome.net;
 
+  // Deals the owner lets shoppers keep after a return count as if they had been paid for.
+  const kept = returned ? intent.promises.flatMap((p) => (p.type === 'earned_after_return' ? p.except : [])) : [];
+  const excused = kept.length > 0 ? play({ ...store, guards: [...store.guards, ...kept.map((rule) => ({ type: 'recheck' as const, rule }))] }, plan) : null;
+
   for (const p of intent.promises) {
     if (p.type === 'earned_after_return') {
       if (!returned) continue;
-      let net = outcome.net;
-      if (p.except.length > 0) {
-        // Deals the owner lets go count as if they had been paid for.
-        const lenient = { ...store, guards: [...store.guards, ...p.except.map((rule) => ({ type: 'recheck' as const, rule }))] };
-        net = Math.max(net, play(lenient, plan).net);
-      }
+      const net = Math.max(outcome.net, excused?.net ?? -Infinity);
       // The honest price is slow to work out and can only be lower, so it waits until there is something to doubt.
       if (cleanNet - net >= smallest) consider(p.type, net, honestNet(store, clean));
     } else if (p.type === 'no_free_money') {
@@ -98,7 +97,12 @@ export function judge(store: Store, intent: Intent, plan: Plan, smallest = SMALL
         consider(p.type, cleanNet, play(store, withoutCards(store, clean)).net);
       }
     } else {
-      for (const o of outcome.orders) consider(p.type, o.paid, Math.ceil((o.list * (100 - p.percent)) / 100));
+      const least = (list: Cents) => Math.ceil((list * (100 - p.percent)) / 100);
+      for (const [i, o] of outcome.orders.entries()) {
+        consider(p.type, o.paid, least(o.list));
+        // What is left after a return is held to the same limit, or sending things back would be a way around it.
+        if (o.after) consider(p.type, Math.max(o.after.paid, excused?.orders[i]?.after?.paid ?? 0), least(o.after.list));
+      }
     }
   }
   return worst;

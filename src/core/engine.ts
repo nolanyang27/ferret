@@ -32,6 +32,8 @@ interface Order {
   pointsCents: Cents;
   earned: number;
   earnedLeft: number;
+  /** After a return: goods still with the shopper, and what the store holds for them. */
+  after?: { list: Cents; paid: Cents };
 }
 
 export interface Outcome {
@@ -44,7 +46,7 @@ export interface Outcome {
   shippingPaid: Cents;
   kept: Basket;
   /** Goods in each order as first bought, gift cards left out. */
-  orders: { list: Cents; paid: Cents }[];
+  orders: { list: Cents; paid: Cents; after?: { list: Cents; paid: Cents } }[];
   rulesUsed: string[];
   receipt: ReceiptLine[];
   /** Why the store said no. The plan stopped there. */
@@ -356,6 +358,12 @@ export function play(store: Store, plan: Plan, withReceipt = false): Outcome {
     order.pointsCents -= pointsBack;
     order.held -= back;
     order.kept = kept;
+    const held = { list: 0, paid: order.held - (nothingLeft ? 0 : order.priced.shipping + lost.shipping) };
+    lines.forEach((l, i) => {
+      if (l.product.giftCard) held.paid -= keptNet(l, kept[i]!);
+      else held.list += l.product.price * kept[i]!;
+    });
+    order.after = held;
     points += toPoints;
     gift += toCard - (settle - fromCash);
     cash -= toCash - fromCash;
@@ -372,7 +380,7 @@ export function play(store: Store, plan: Plan, withReceipt = false): Outcome {
       kept[l.product.id] = (kept[l.product.id] ?? 0) + k;
     });
   }
-  return { cash, gift, points, net: cash - gift - Math.floor(points * cpp), shippingPaid, kept, orders: orders.map((o) => goodsOf(o.priced.lines)), rulesUsed: [...rulesUsed], receipt, refused };
+  return { cash, gift, points, net: cash - gift - Math.floor(points * cpp), shippingPaid, kept, orders: orders.map((o) => ({ ...goodsOf(o.priced.lines), ...(o.after && { after: o.after }) })), rulesUsed: [...rulesUsed], receipt, refused };
 }
 
 function goodsOf(lines: Line[]) {

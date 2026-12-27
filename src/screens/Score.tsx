@@ -44,11 +44,11 @@ export function Score({ worst, normal, proposed, trying, noChange }: Props) {
   return (
     <dl className="score">
       <div className={worst ? 'is-bad' : ''}>
-        <dt>{proposed ? 'With the new rules, a shopper can walk out with' : 'A shopper can walk out with'}</dt>
+        <dt>{proposed ? 'With the fix, a shopper can walk out with' : 'A shopper can walk out with'}</dt>
         <dd>{worst === undefined ? <span className="unknown">Not tested yet</span> : <Price cents={shown} />}</dd>
       </div>
       <div className={normal && normal.more > 0 ? 'is-bad' : ''}>
-        <dt>Normal orders that cost the same{proposed || (trying && normal) ? ', with the new rules' : ''}</dt>
+        <dt>Normal orders that cost the same{proposed || (trying && normal) ? ', with the fix' : ''}</dt>
         <dd>{normal ? <>{normal.same}<small> of {normal.orders + normal.overLimit}</small>
           {normal.overLimit > 0 && <span className="why">{normal.overLimit} {normal.overLimit === 1 ? 'was' : 'were'} already past your limit, so {normal.overLimit === 1 ? 'it costs' : 'they cost'} more now</span>}</> : <span className="unknown">{noChange ? 'All of them, nothing changed' : 'Not tested yet'}</span>}</dd>
       </div>

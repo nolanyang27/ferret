@@ -68,16 +68,18 @@ export function Screen(p: ScreenProps) {
   const report = view.report;
   const leak = view.leaks[0];
   const fix = view.fixes.at(-1);
-  const normalCheck = fix?.checks.find((c) => c.check === 'normal_same');
   const inFix = view.phase === 'fixing' || view.phase === 'rejected' || view.phase === 'passed' || view.phase === 'auditing';
   const working = inFix ? view.job ?? leak : leak;
   const finished = view.phase === 'done' && report?.status === 'fixed';
   const choosing = view.phase === 'done' && report?.status === 'needs_choice';
+  // Once the run is over, the orders shown belong to the rules on offer, not to a later try that was turned down.
+  const offered = view.phase === 'done' && report?.patch ? view.fixes.filter((f) => f.state === 'passed').at(-1) : undefined;
+  const normalCheck = (offered ?? fix)?.checks.find((c) => c.check === 'normal_same');
   const canShowOrders = (inFix || finished || choosing) && Boolean(normalCheck || report?.normal.orders);
   const after = leak && replayOf(leak, report);
   const showOrders = canShowOrders && !(finished && tab === 'shop');
 
-  const normal = finished && report ? report.normal
+  const normal = (finished || offered) && report ? report.normal
     : normalCheck ? normalCheck.counts : undefined;
   const closed = finished && !p.declined;
   const worst = view.phase === 'idle' ? undefined
@@ -115,7 +117,7 @@ export function Screen(p: ScreenProps) {
               <div className="actions"><button type="button" className="press" onClick={p.onRetryLoad}>Try again</button></div>
             </section>
           ) : (
-            <Panel view={view} storeName={p.store?.name ?? 'the store'} products={p.store?.products ?? []} intent={p.intent} step={play.step} busy={!p.store}
+            <Panel withModel={p.model.kind === 'ready'} view={view} storeName={p.store?.name ?? 'the store'} products={p.store?.products ?? []} intent={p.intent} step={play.step} busy={!p.store}
               theftOver={play.theftOver} waiting={play.waiting} paused={play.paused} approved={p.approved} declined={p.declined} stale={p.stale}
               onRun={() => { setTab('orders'); toTop(); p.onRun(); }} onStop={p.onStop} onFix={() => { toTop(); play.openGate(); }} onReplayTheft={play.replayTheft} onSkipTheft={play.skipTheft} onSkipToEnd={play.skipToEnd}
               onPause={play.setPaused} onApprove={p.onApprove} onDecline={p.onDecline} onUndo={p.onUndo}
@@ -142,7 +144,7 @@ export function Screen(p: ScreenProps) {
               onAdd={running ? undefined : () => setDialog('rule')} onRemove={running ? undefined : p.onRemoveRule} />}
           </div>
         </div>
-        <Score worst={worst} normal={normal} proposed={(closed && !p.approved) || (inFix && view.worstLeft !== undefined)} trying={inFix || choosing} noChange={view.phase === 'done' && report?.status === 'no_leak'} />
+        <Score worst={worst} normal={normal} proposed={(closed && !p.approved) || (inFix && view.worstLeft !== undefined)} trying={inFix || (choosing && !p.approved)} noChange={view.phase === 'done' && report?.status === 'no_leak'} />
         <Relay events={play.visible} waitingForPerson={finished && !p.approved && !p.declined} approved={p.approved} />
         <Memory entries={p.memory} replaying={p.replaying} result={p.replayResult} onReplay={p.onReplayMemory} />
       </main>

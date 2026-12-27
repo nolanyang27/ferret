@@ -104,6 +104,13 @@ class Run {
     }
   }
 
+  /** Rules of the owner's that go past their own limit with no trick. Only they can settle those. */
+  private owners: Leak[] = [];
+  private forOwner(guards: Guard[]): boolean {
+    const copy = { ...this.current, guards: [...this.current.guards, ...guards] };
+    return compareNormal(this.current, copy, this.owners.map((l) => l.plan)).more > 0;
+  }
+
   private async loop(): Promise<{ status: Report['status']; choice?: Report['choice'] }> {
     const { store, intent } = this.o;
     this.normal = normalPlans(store, intent, this.seed);
@@ -135,6 +142,7 @@ class Run {
       const own = open.find((l) => l.contradiction && !setAside.has(l.id));
       if (own) {
         // Any trick that leans on the same rule waits for the same decision.
+        this.owners.push(own);
         for (const l of open) if (l.promise === own.promise && own.rules.every((r) => l.rules.includes(r))) setAside.add(l.id);
         const rule = store.rules.find((r) => r.id === own.rules[0]);
         choice ??= { leak: own, reason: `"${rule?.name ?? 'This rule'}" goes past your own limit with no trick involved. Change the rule or change the limit.`, options: this.ownRuleOptions(own) };
@@ -291,6 +299,7 @@ class Run {
         const lines = Array.isArray(a?.lines) ? a.lines.map(String).slice(0, 3) : [];
         const read = parseGuards(lines.join('\n'), this.current);
         if (lines.length === 0 || read.problems.length) return { reply: read.problems[0]?.message ?? 'Give at least one line.' };
+        if (this.forOwner(read.guards)) return { reply: 'That would settle a question only the owner can answer. Stop the trick another way.' };
         if (!once(read.guards)) return { reply: 'You already tried that. Try something different.' };
         const v = await this.tryFix(leak, read.guards, String(a.why ?? '').slice(0, 240), 'model');
         if (v.passed) won = v;
@@ -302,7 +311,7 @@ class Run {
     const unfair: Guard[][] = [];
     for (const c of candidateFixes(this.current, this.o.intent, leak)) {
       if (unfair.some((u) => u.every((g) => c.guards.some((x) => formatGuard(x, this.current) === formatGuard(g, this.current))))) continue;
-      if (!once(c.guards)) continue;
+      if (this.forOwner(c.guards) || !once(c.guards)) continue;
       const v = await this.tryFix(leak, c.guards, c.why, 'search');
       if (v.passed) return v;
       if (this.fixes.at(-1)?.checks.at(-1)?.check === 'normal_same') unfair.push(c.guards);
@@ -392,7 +401,7 @@ class Run {
 
   private stuckOn(leak: Leak): NonNullable<Report['choice']> {
     const near = this.nearest(leak);
-    return { leak, reason: 'Every rule that stops this also changes what normal customers pay.', options: this.stuckOptions(leak, near), ...(near ? { bestFix: near } : {}) };
+    return { leak, reason: near ? 'Every rule that stops this also changes what normal customers pay.' : 'Ferret found no rule that stops this without causing another problem.', options: this.stuckOptions(leak, near), ...(near ? { bestFix: near } : {}) };
   }
 
   private stuckOptions(leak: Leak, near?: Fix) {
