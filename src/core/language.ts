@@ -95,9 +95,15 @@ function readEffect(text: string, store: Store): Effect {
   return fail(`I can't tell what the shopper gets from "${text}". Try "10% off everything", "$20 off", "1 Wool Socks free" or "free shipping".`);
 }
 
+const LONG = 'Keep the name to 60 characters.';
+
 function readRule(line: string, store: Store, taken: Set<string>): Rule {
   const head = /^(?:sale\s+"([^"]{1,60})"|code\s+([A-Za-z0-9_-]{2,24}))\s*:\s*(.*)$/i.exec(line);
-  if (!head) return fail('Start with  sale "Name":  or  code NAME:');
+  if (!head) {
+    if (/^sale\s+"[^"]{61,}"/i.test(line)) fail(LONG);
+    if (/^code\s+[^\s:]+\s*:/i.test(line)) fail('A code is 2 to 24 letters, numbers, dashes or underscores.');
+    return fail('Start with  sale "Name":  or  code NAME:');
+  }
   const code = head[2]?.toUpperCase();
   if (code && taken.has(slug(code))) fail(`There is already a code ${code}.`);
   // Guards and people both find a rule by its name, so two sales never share one.
@@ -177,9 +183,11 @@ export function parseStore(text: string): { store: Store; problems: Problem[] } 
   const problems = eachLine(text, (line) => {
     let m: RegExpExecArray | null;
     if ((m = /^store\s+"(.+)"$/i.exec(line))) {
+      if (m[1]!.length > 60) fail(LONG);
       store.name = m[1]!;
       store.id = slug(m[1]!);
     } else if ((m = /^product\s+"(.+)"\s+(\$?[\d.,]+)\s+(.+)$/i.exec(line))) {
+      if (m[1]!.length > 60) fail(LONG);
       const card = /^gift cards?$/i.test(m[3]!);
       const p: Product = { id: slug(m[1]!), name: m[1]!, price: readMoney(m[2]!), category: card ? 'gift cards' : m[3]!, ...(card ? { giftCard: true } : {}) };
       if (store.products.some((x) => x.id === p.id)) fail(`"${p.name}" is listed twice.`);
@@ -188,6 +196,10 @@ export function parseStore(text: string): { store: Store; problems: Problem[] } 
     else if ((m = /^points\s*:\s*earn ([\d.]+) per \$1, worth ([\d.]+) cents? each, (taken back|kept) on return$/i.exec(line))) {
       store.points = { perDollar: Number(m[1]), centsPerPoint: Number(m[2]), takenBackOnReturn: m[3]!.toLowerCase() === 'taken back' };
     } else if ((m = /^guard\s*:\s*(.+)$/i.exec(line))) store.guards.push(readGuard(m[1]!, store));
+    else if (/^store\b/i.test(line)) fail('Write the name like this:  store "Your store"');
+    else if (/^product\b/i.test(line)) fail('Write a product like this:  product "Trail Boots" $120 shoes');
+    else if (/^shipping\b/i.test(line)) fail('Write shipping like this:  shipping: $5');
+    else if (/^points\b/i.test(line)) fail('Write points like this:  points: earn 1 per $1, worth 2 cents each, taken back on return');
     else store.rules.push(readRule(line, store, taken));
   });
   return { store, problems };

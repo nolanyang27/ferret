@@ -7,13 +7,13 @@
 import { fork } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { availableParallelism, cpus } from 'node:os';
-import { compareNormal, normalPlans } from '../src/agents/cashier.ts';
+import { compareNormal, normalPlans, ordinaryReturns } from '../src/agents/cashier.ts';
 import { runFerret } from '../src/agents/run.ts';
 import { judge } from '../src/core/promises.ts';
-import type { Report } from '../src/core/types.ts';
+import type { Report, Store } from '../src/core/types.ts';
 import { chatModel } from '../server/model.ts';
 import { readSettings } from '../server/api.ts';
-import { checklist, paperFix, KINDS, longLook, note, randomShoppers, type Found, type Kind } from './others.ts';
+import { blanketFix, checklist, paperFix, KINDS, longLook, note, randomShoppers, type Found, type Kind } from './others.ts';
 import { makeStore } from './stores.ts';
 
 const FIRST = 2001;
@@ -28,6 +28,12 @@ interface Row {
   repaired: { stillLeaks: Found; freshOrders: number; same: number; more: number; less: number } | null;
   /** The same two questions for a store fixed from the checklist alone. */
   paper: { stillLeaks: Kind[]; freshOrders: number; more: number };
+  /** Every safeguard at once, looked at as hard as Ferret's repair is. */
+  blanket: { stillLeaks: Kind[]; freshOrders: number; more: number; rules: number };
+  /** Plain orders already past the owner's limit, and how many each repair makes dearer. Not part of freshOrders. */
+  overLimit: { orders: number; ferret: number; blanket: number; paper: number };
+  /** Ordinary shoppers who send one item back: how many get less, or are refused. */
+  returns: Record<'ferret' | 'blanket', { tried: number; less: number; refused: number }>;
   model: { found: Kind[]; calls: number; extraLeaks: number; ms: number } | null;
 }
 
@@ -49,7 +55,7 @@ async function measure(seed: number): Promise<Row> {
   const truth = KINDS.filter((k) => long.found[k] || found[k] || chance[k]);
   const list = checklist(store, intent);
 
-  const orders = normalPlans(store, intent, seed + 4242).plans;
+  const { plans: orders, overLimit: past } = normalPlans(store, intent, seed + 4242);
   let repaired: Row['repaired'] = null;
   if (report.patch) {
     const after = longLook(report.storeAfter, intent, seed + 70_000).found;
@@ -59,6 +65,13 @@ async function measure(seed: number): Promise<Row> {
   const paperStore = paperFix(store, intent);
   const paperOrders = compareNormal(store, paperStore, orders);
   const paper = { stillLeaks: kinds(longLook(paperStore, intent, seed + 70_000, 0.3).found), freshOrders: paperOrders.orders, more: paperOrders.more };
+  const blanketStore = blanketFix(store, intent);
+  const blanketOrders = compareNormal(store, blanketStore, orders);
+  const blanket = { stillLeaks: truth.length ? kinds(longLook(blanketStore, intent, seed + 70_000).found) : [], freshOrders: blanketOrders.orders, more: blanketOrders.more, rules: blanketStore.guards.length };
+  const dearer = (after: Store) => compareNormal(store, after, past).more;
+  const overLimit = { orders: past.length, ferret: dearer(report.storeAfter), blanket: dearer(blanketStore), paper: dearer(paperStore) };
+  const back = (after: Store) => { const { tried, less, refused } = ordinaryReturns(store, after, seed + 99); return { tried, less, refused }; };
+  const returns = { ferret: back(report.storeAfter), blanket: back(blanketStore) };
   let model: Row['model'] = null;
   if (readSettings(process.env).model) {
     const r = await ferret(seed, true);
@@ -69,7 +82,7 @@ async function measure(seed: number): Promise<Row> {
   return {
     id, seed, truth, looked: long.plans,
     ferret: { found: kinds(found), status: report.status, worst: report.worstBefore, plans: report.plansTried, ms: report.ms, guards: report.patch?.text ?? [], choice: report.choice?.reason ?? null },
-    random: kinds(chance), checklist: KINDS.filter((k) => list[k]), repaired, paper, model,
+    random: kinds(chance), checklist: KINDS.filter((k) => list[k]), repaired, paper, blanket, overLimit, returns, model,
   };
 }
 
@@ -116,6 +129,18 @@ if (process.send) {
       // The same comparison on only the stores Ferret changed, to set beside freshNormalOrders.
       onStoresFerretChanged: { more: mended.reduce((n, r) => n + r.paper.more, 0), ofOrders: mended.reduce((n, r) => n + r.paper.freshOrders, 0) },
     },
+    blanketFix: {
+      leakyStoresClosed: leaky.filter((r) => r.blanket.stillLeaks.length === 0).length,
+      onStoresFerretChanged: { more: mended.reduce((n, r) => n + r.blanket.more, 0), ofOrders: mended.reduce((n, r) => n + r.blanket.freshOrders, 0) },
+      // Where both have an answer: how many rules each one adds.
+      onStoresFerretCalledFixed: { stores: fixed.length, ferretRules: fixed.reduce((n, r) => n + r.ferret.guards.length, 0), blanketRules: fixed.reduce((n, r) => n + r.blanket.rules, 0), closedByBlanket: fixed.filter((r) => r.blanket.stillLeaks.length === 0).length },
+      // The owner's own rule breaks the owner's own limit. Ferret asks. The blanket overrides one of the two without saying so.
+      ownerNeverAsked: rows.filter((r) => r.ferret.choice?.includes('past your own limit') && r.blanket.stillLeaks.length === 0).length,
+    },
+    ordersAlreadyPastTheLimit: { orders: mended.reduce((n, r) => n + r.overLimit.orders, 0), moreWithFerret: mended.reduce((n, r) => n + r.overLimit.ferret, 0), moreWithBlanket: mended.reduce((n, r) => n + r.overLimit.blanket, 0), moreWithChecklist: mended.reduce((n, r) => n + r.overLimit.paper, 0) },
+    ordinaryReturns: Object.fromEntries((['ferret', 'blanket'] as const).map((who) => [who, {
+      returns: mended.reduce((n, r) => n + r.returns[who].tried, 0), getLess: mended.reduce((n, r) => n + r.returns[who].less, 0), refused: mended.reduce((n, r) => n + r.returns[who].refused, 0),
+    }])),
     freshNormalOrders: { orders: sum((r) => r.repaired?.freshOrders ?? 0), same: sum((r) => r.repaired?.same ?? 0), more: sum((r) => r.repaired?.more ?? 0), less: sum((r) => r.repaired?.less ?? 0), stores: mended.length },
     longLookPlans: sum((r) => r.looked), middleRunMs: middle(rows.map((r) => r.ferret.ms)), slowestRunMs: Math.max(...rows.map((r) => r.ferret.ms)),
     model: rows.every((r) => r.model) ? { ...tally((r) => r.model!.found), extraLeaks: sum((r) => r.model!.extraLeaks), calls: sum((r) => r.model!.calls) } : 'not yet measured',

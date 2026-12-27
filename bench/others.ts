@@ -83,6 +83,24 @@ export function paperFix(store: Store, intent: Intent): Store {
   return { ...store, guards: [...store.guards, ...guards] };
 }
 
+/**
+ * Every safeguard Ferret can write that needs no choice, on every rule, with a cap at the owner's limit. No search and no agents.
+ * Added after the locked test, when a review asked how far that gets. It leaves out only what would change a sale by itself:
+ * stopping two deals from combining, and refusing to take gift cards back.
+ */
+export function blanketFix(store: Store, intent: Intent): Store {
+  const cards = store.products.some((p) => p.giftCard);
+  const limit = intent.promises.find((p) => p.type === 'max_off');
+  const each = (type: 'recheck' | 'refund_must_cover' | 'skip_gift_cards') => store.rules.map((r) => ({ type, rule: r.id }));
+  const guards: Guard[] = [
+    ...each('recheck'), ...each('refund_must_cover'),
+    ...(cards ? [...each('skip_gift_cards'), { type: 'gift_cards_no_points' as const }] : []),
+    ...(store.points ? [{ type: 'points_settle' as const }] : []),
+    ...(limit ? [{ type: 'cap' as const, percent: limit.percent }] : []),
+  ];
+  return { ...store, guards: [...store.guards, ...guards] };
+}
+
 /** Everything small, in order, with no cleverness: up to three items (or a stack of one plus one), every code, every way to send it back. */
 export function* small(store: Store): Generator<Plan> {
   const p = store.products;

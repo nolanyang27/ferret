@@ -10,7 +10,7 @@ import { judge } from '../core/promises.ts';
 import { mutate, random } from '../core/search.ts';
 import type { Actor, CheckResult, EventBody, Fix, Guard, Intent, Leak, MemoryEntry, Plan, Report, RunEvent, Store, Via } from '../core/types.ts';
 import { patchHash } from './approve.ts';
-import { compareNormal, normalPlans, type NormalPlans } from './cashier.ts';
+import { compareNormal, normalPlans, ordinaryReturns, type NormalPlans } from './cashier.ts';
 import { candidateFixes } from './fixer.ts';
 import { converse, Guarded, type Model } from './model.ts';
 import { readPlan, TRY_PLAN } from './plans.ts';
@@ -145,7 +145,7 @@ class Run {
         this.owners.push(own);
         for (const l of open) if (l.promise === own.promise && own.rules.every((r) => l.rules.includes(r))) setAside.add(l.id);
         const rule = store.rules.find((r) => r.id === own.rules[0]);
-        choice ??= { leak: own, reason: `"${rule?.name ?? 'This rule'}" goes past your own limit with no trick involved. Change the rule or change the limit.`, options: this.ownRuleOptions(own) };
+        choice ??= { leak: own, reason: `"${rule?.name ?? 'This rule'}" goes past your own limit with no trick involved. Change the rule or change the limit.`, options: [] };
         continue;
       }
       const leak = open.find((l) => !waiting(l));
@@ -389,28 +389,42 @@ class Run {
     return { check: 'leak_gone', pass: true, detail: `The trick and ${total} variations of it no longer work.`, tried: total + 1 };
   }
 
-  private ownRuleOptions(leak: Leak) {
-    const limit = this.o.intent.promises.find((p) => p.type === 'max_off');
-    if (!limit) return [];
-    const guard: Guard = { type: 'cap', percent: limit.percent };
-    const plain = [...this.normal.plans, ...this.normal.overLimit].filter((p) => p.length === 1);
-    const c = compareNormal(this.current, { ...this.current, guards: [...this.current.guards, guard] }, plain);
+  /** What the owner can do about it, worked out at the end so the counts belong to the rules on offer. */
+  private async optionsFor(choice: NonNullable<Report['choice']>): Promise<NonNullable<Report['choice']>['options']> {
+    const { store, intent } = this.o;
+    const n = (x: number) => x.toLocaleString('en-US');
+    const { leak, bestFix } = choice;
+    /** The extra guards go in with the rules already on offer, as one change. */
+    const add = async (extra: Guard[], plans: Plan[], kind: string) => {
+      const have = this.current.guards.map((g) => formatGuard(g, store));
+      const guards = [...this.current.guards.slice(store.guards.length), ...extra.filter((g) => !have.includes(formatGuard(g, store)))];
+      const c = compareNormal(store, { ...store, guards: [...store.guards, ...guards] }, plans);
+      return {
+        text: `Add: ${extra.map((g) => formatGuard(g, store)).join(', and ')}`,
+        effect: `${n(c.more)} of ${n(c.orders)} simulated ${kind} orders would cost more.`,
+        pick: { kind: 'guards' as const, guards, text: guards.map((g) => formatGuard(g, store)), hash: await patchHash(store, guards) },
+      };
+    };
+    const limit = intent.promises.find((p) => p.type === 'max_off');
+    if (!leak.contradiction || !limit) {
+      return [
+        { text: 'Leave it as it is', effect: `The store can lose ${money(leak.amount)} each time.`, pick: { kind: 'leave' } },
+        ...(bestFix ? [await add(bestFix.guards, this.normal.plans, 'normal')] : []),
+      ];
+    }
+    // High enough for every plain order this one rule makes, not only the example shown.
+    const plain = [leak.plan, ...this.normal.overLimit.filter((p) => play(store, p).rulesUsed.every((r) => leak.rules.includes(r)))];
+    let percent = limit.percent;
+    while (percent < 100 && plain.some((p) => judge(store, { words: '', promises: [{ type: 'max_off', percent }] }, p, 1))) percent++;
     return [
-      { text: 'Keep the rule and raise your limit', effect: `Up to ${money(leak.amount)} below your limit on an order like this one.` },
-      { text: `Add: ${formatGuard(guard, this.current)}`, effect: `${c.more.toLocaleString('en-US')} of ${c.orders.toLocaleString('en-US')} simulated plain orders would cost more.` },
+      ...(percent < 100 ? [{ text: `Keep the rule and raise your limit to ${percent}%`, effect: `Up to ${money(leak.amount)} below your limit on an order like this one.`, pick: { kind: 'limit' as const, percent } }] : [{ text: 'Leave it as it is', effect: `Up to ${money(leak.amount)} below your limit on an order like this one.`, pick: { kind: 'leave' as const } }]),
+      await add([{ type: 'cap', percent: limit.percent }], [...this.normal.plans, ...this.normal.overLimit].filter((p) => p.length === 1), 'plain'),
     ];
   }
 
   private stuckOn(leak: Leak): NonNullable<Report['choice']> {
     const near = this.nearest(leak);
-    return { leak, reason: near ? 'Every rule that stops this also changes what normal customers pay.' : 'Ferret found no rule that stops this without causing another problem.', options: this.stuckOptions(leak, near), ...(near ? { bestFix: near } : {}) };
-  }
-
-  private stuckOptions(leak: Leak, near?: Fix) {
-    return [
-      { text: 'Leave it as it is', effect: `The store can lose ${money(leak.amount)} each time.` },
-      ...(near ? [{ text: `Add: ${near.text.join(', and ')}`, effect: near.checks.find((c) => c.check === 'normal_same')!.detail }] : []),
-    ];
+    return { leak, reason: near ? 'Every rule that stops this also changes what normal customers pay.' : 'Ferret found no rule that stops this without causing another problem.', options: [], ...(near ? { bestFix: near } : {}) };
   }
 
   private nearest(leak: Leak): Fix | undefined {
@@ -457,7 +471,8 @@ class Run {
       plansTried: this.tried,
       normal,
       ...(again ? { replay: { receipt: again.receipt, kept: again.kept, netPaid: again.net, refused: again.refused } } : {}),
-      ...(choice ? { choice } : {}),
+      ...(guards.length ? { returns: ordinaryReturns(store, after, this.seed + 3) } : {}),
+      ...(choice ? { choice: { ...choice, options: await this.optionsFor(choice) } } : {}),
       model: { used: (this.model?.calls ?? 0) > 0, name: this.o.model?.name ?? null, calls: this.model?.calls ?? 0, note: this.o.model ? '' : NO_MODEL },
       ms: Math.round(this.clock() - this.began),
     };

@@ -1,4 +1,4 @@
-/** The only way a rule gets into the store. The approval is tied to one store and one patch by hash. */
+/** The only way a rule gets into the store. The approval is tied to one store and one offer by hash: the patch, or a choice put to the owner. */
 import { formatGuard, formatStore } from '../core/language.ts';
 import type { Guard, Report, Store } from '../core/types.ts';
 
@@ -11,10 +11,11 @@ export async function patchHash(store: Store, guards: Guard[]): Promise<string> 
 export type Approval = { ok: true; store: Store } | { ok: false; reason: string };
 
 export async function approve(store: Store, report: Report, hash: string): Promise<Approval> {
-  if (!report.patch) return { ok: false, reason: 'There is no change to approve.' };
-  const real = await patchHash(store, report.patch.guards);
-  if (hash !== report.patch.hash || real !== hash) {
+  const offers = [report.patch, ...(report.choice?.options ?? []).map((o) => (o.pick?.kind === 'guards' ? o.pick : null))].filter((o) => o !== null);
+  if (offers.length === 0) return { ok: false, reason: 'There is no change to approve.' };
+  const picked = offers.find((o) => o.hash === hash);
+  if (!picked || await patchHash(store, picked.guards) !== hash) {
     return { ok: false, reason: 'The store or the change is different from what was checked. Run Ferret again.' };
   }
-  return { ok: true, store: { ...store, guards: [...store.guards, ...report.patch.guards] } };
+  return { ok: true, store: { ...store, guards: [...store.guards, ...picked.guards] } };
 }

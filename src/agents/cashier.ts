@@ -6,7 +6,52 @@
 import { play } from '../core/engine.ts';
 import { codeChoices, judge } from '../core/promises.ts';
 import { baskets, buyStep, random } from '../core/search.ts';
-import type { Basket, Intent, NormalOrder, Plan, Store } from '../core/types.ts';
+import type { Basket, Intent, NormalOrder, Plan, Returns, Store } from '../core/types.ts';
+
+/** Small mixed baskets, the way people shop. Now and then one holds a gift card. */
+function anyBasket(store: Store, rnd: () => number, withCards = true): () => Basket {
+  const goods = store.products.filter((p) => !p.giftCard);
+  const cards = withCards || goods.length === 0 ? store.products.filter((p) => p.giftCard) : [];
+  const pick = <T,>(xs: T[]): T => xs[Math.floor(rnd() * xs.length)]!;
+  return () => {
+    const b: Basket = {};
+    for (let n = 1 + Math.floor(rnd() * rnd() * 5); n > 0; n--) {
+      const p = cards.length && (goods.length === 0 || rnd() < 0.06) ? pick(cards) : pick(goods);
+      b[p.id] = (b[p.id] ?? 0) + 1;
+    }
+    return b;
+  };
+}
+
+/**
+ * Shoppers with no trick in mind who send one item back. A deal they no longer earn is taken back from them too,
+ * and an owner should know how many people that touches before saying yes.
+ */
+export function ordinaryReturns(before: Store, after: Store, seed: number, size = 2000): Returns {
+  const rnd = random(seed);
+  const someone = anyBasket(before, rnd, false);
+  const codes = codeChoices(before);
+  const out: Returns = { tried: 0, same: 0, less: 0, refused: 0, typicalLess: 0 };
+  const lost: number[] = [];
+  if (before.products.length === 0) return out;
+  for (let i = 0; i < size; i++) {
+    const items = someone();
+    const ids = Object.keys(items);
+    const typed = rnd() < 0.4 ? codes[Math.floor(rnd() * codes.length)]! : [];
+    const plan: Plan = [buyStep(items, typed), { do: 'return', order: 0, items: { [ids[Math.floor(rnd() * ids.length)]!]: 1 } }];
+    const a = play(before, plan);
+    if (a.refused) continue;
+    const b = play(after, plan);
+    out.tried++;
+    if (b.refused) out.refused++;
+    // Net counts points and gift cards too, not only cash.
+    else if (b.net > a.net) lost.push(b.net - a.net);
+    else out.same++;
+  }
+  out.less = lost.length;
+  out.typicalLess = lost.sort((x, y) => x - y)[Math.floor(lost.length / 2)] ?? 0;
+  return out;
+}
 
 export interface NormalPlans {
   plans: Plan[];
@@ -19,6 +64,8 @@ export function normalPlans(store: Store, intent: Intent, seed: number, size = {
   const plans: Plan[] = [];
   const overLimit: Plan[] = [];
   const sort = (plan: Plan) => {
+    // A return the store already turns down is not an order a fix could make dearer.
+    if (play(store, plan).refused) return;
     if (!judge(store, intent, plan, 1)) plans.push(plan);
     else if (plan.length === 1) overLimit.push(plan);
   };
@@ -28,17 +75,8 @@ export function normalPlans(store: Store, intent: Intent, seed: number, size = {
   const every = Math.max(1, edges.length / size.edges);
   for (let i = 0; i < edges.length; i += every) sort(edges[Math.floor(i)]!);
 
-  const goods = store.products.filter((p) => !p.giftCard);
-  const cards = store.products.filter((p) => p.giftCard);
   const pick = <T,>(xs: T[]): T => xs[Math.floor(rnd() * xs.length)]!;
-  const someone = (): Basket => {
-    const b: Basket = {};
-    for (let n = 1 + Math.floor(rnd() * rnd() * 5); n > 0; n--) {
-      const p = cards.length && (goods.length === 0 || rnd() < 0.06) ? pick(cards) : pick(goods);
-      b[p.id] = (b[p.id] ?? 0) + 1;
-    }
-    return b;
-  };
+  const someone = anyBasket(store, rnd);
   for (let i = 0; i < size.random && store.products.length > 0; i++) {
     const first = someone();
     const plan: Plan = [buyStep(first, rnd() < 0.4 ? pick(codes) : [])];

@@ -1,10 +1,12 @@
 import { describe, expect, test } from 'vitest';
-import { compareNormal, normalPlans } from '../src/agents/cashier.ts';
+import { compareNormal, normalPlans, ordinaryReturns } from '../src/agents/cashier.ts';
 import { candidateFixes } from '../src/agents/fixer.ts';
 import { runFerret, type RunOptions } from '../src/agents/run.ts';
 import { AGENT_TOOLS, Toolbelt } from '../src/agents/tools.ts';
 import { approve, patchHash } from '../src/agents/approve.ts';
 import { makeStore } from '../bench/stores.ts';
+import { parseRules } from '../src/core/language.ts';
+import { samples } from '../src/core/samples.ts';
 import { hunt } from '../src/core/search.ts';
 import { judge } from '../src/core/promises.ts';
 import type { Intent, Report, Rule, RunEvent, Store } from '../src/core/types.ts';
@@ -33,6 +35,17 @@ describe('cashier', () => {
     const r = compareNormal(s, { ...s, guards: [{ type: 'no_combine', rules: ['big', 'ten'] }] }, plans);
     expect(r).toMatchObject({ orders: 2, same: 1 });
     expect(r.changed[0]).toMatchObject({ before: 9600, after: 10600 });
+  });
+});
+
+describe('ordinary returns', () => {
+  test('says how many shoppers who send one item back get less or are refused', () => {
+    const s = store({ rules: [bootsSocks] });
+    expect(ordinaryReturns(s, s, 1)).toMatchObject({ tried: 2000, same: 2000, less: 0, refused: 0, typicalLess: 0 });
+    const r = ordinaryReturns(s, { ...s, guards: [{ type: 'recheck', rule: 'bs' }] }, 1);
+    expect(r.less).toBeGreaterThan(20);
+    expect(r.same + r.less + r.refused).toBe(2000);
+    expect(r.typicalLess).toBe(1800);
   });
 });
 
@@ -132,6 +145,30 @@ describe('the whole loop', () => {
     expect(report.status).toBe('needs_choice');
     expect(report.choice?.reason).toMatch(/Clearance/);
   });
+  test('a rule added after an approval is judged on orders the store still takes', async () => {
+    // Trailhead refuses some returns once its first fix is live. Those are not orders the next fix made dearer.
+    const { store: s, intent } = samples[0]!;
+    const first = (await run(s, intent, { seed: 1, effort: 1 })).report;
+    const live = await approve(s, first, first.patch!.hash);
+    if (!live.ok) throw new Error(live.reason);
+    const { rules } = parseRules('sale "Mug gift": buy 1 Rain Jacket, get 1 Camp Mug free', live.store);
+    const { report } = await run({ ...live.store, rules: [...live.store.rules, ...rules] }, intent, { seed: 1, effort: 1 });
+    expect(report.status).toBe('fixed');
+    expect(report.normal.more).toBe(0);
+  }, 30_000);
+  test('what the owner can choose is something Ferret can carry out', async () => {
+    const { store: s, intent } = samples.find((x) => x.id === 'lastcall')!;
+    const { report } = await run(s, intent, { seed: 1, effort: 1 });
+    const picks = report.choice!.options.map((o) => o.pick!);
+    expect(picks.map((p) => p.kind)).toEqual(['limit', 'guards']);
+    // Raising the limit that far settles the question.
+    const raised = { ...intent, promises: intent.promises.map((p) => (p.type === 'max_off' && picks[0]!.kind === 'limit' ? { ...p, percent: picks[0]!.percent } : p)) };
+    expect(judge(s, raised, report.choice!.leak.plan)).toBeNull();
+    // The rule comes with the others on offer, under its own hash.
+    const added = await approve(s, report, picks[1]!.kind === 'guards' ? picks[1]!.hash : '');
+    expect(added.ok && added.store.guards).toEqual([...report.patch!.guards, { type: 'cap', percent: 50 }]);
+    expect(added.ok && judge(added.store, intent, report.choice!.leak.plan)).toBeNull();
+  }, 30_000);
   test('stops when told to', async () => {
     const stop = new AbortController();
     const events: RunEvent[] = [];

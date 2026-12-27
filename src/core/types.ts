@@ -156,6 +156,23 @@ export interface NormalCounts {
   overLimit: number;
 }
 
+/** Ordinary shoppers who send one item back, before and after the change. */
+export interface Returns {
+  tried: number;
+  same: number;
+  /** Get a smaller refund, because a deal they no longer earn is taken back. */
+  less: number;
+  refused: number;
+  /** The middle amount among those who get less. */
+  typicalLess: Cents;
+}
+
+/** Something the owner can press. `guards` comes with its own hash and goes through the same approval. */
+export type Pick_ =
+  | { kind: 'limit'; percent: number }
+  | { kind: 'guards'; guards: Guard[]; text: string[]; hash: string }
+  | { kind: 'leave' };
+
 export interface CheckResult {
   check: CheckName;
   pass: boolean;
@@ -199,10 +216,12 @@ export interface Report {
   worstAfter: Cents;
   plansTried: number;
   normal: NormalCounts & { changed: NormalOrder[]; sample: NormalOrder[] };
+  /** Set with a patch: what it does to ordinary returns. */
+  returns?: Returns;
   /** The worst leak's same plan, run in storeAfter. `refused` is the store's reason if it said no. */
   replay?: { receipt: ReceiptLine[]; kept: Basket; netPaid: Cents; refused: string | null };
   /** Set with needs_choice: what the owner has to decide. */
-  choice?: { leak: Leak; reason: string; options: { text: string; effect: string }[]; bestFix?: Fix };
+  choice?: { leak: Leak; reason: string; options: { text: string; effect: string; pick?: Pick_ }[]; bestFix?: Fix };
   model: { used: boolean; name: string | null; calls: number; note: string };
   ms: number;
 }

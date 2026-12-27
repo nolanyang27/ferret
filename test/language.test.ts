@@ -51,6 +51,21 @@ describe('reading rules', () => {
   });
 });
 
+describe('reading a whole store', () => {
+  test('says what a product line should look like, and what is too long', () => {
+    const say = (t: string) => parseStore(t).problems[0]?.message;
+    expect(say('product "Boots" shoes')).toMatch(/product "Trail Boots" \$120 shoes/);
+    expect(say('product Boots $120 shoes')).toMatch(/product "Trail Boots" \$120 shoes/);
+    expect(say(`sale "${'x'.repeat(61)}": 10% off everything`)).toMatch(/60 characters/);
+    expect(say(`product "${'x'.repeat(61)}" $5 shoes`)).toMatch(/60 characters/);
+    expect(say(`code ${'X'.repeat(25)}: 10% off everything`)).toMatch(/2 to 24 letters/);
+    expect(say('store Trailhead')).toMatch(/store "Your store"/);
+    expect(say('shipping $5')).toMatch(/shipping: \$5/);
+    expect(say('points: 5')).toMatch(/points: earn 1 per \$1/);
+    expect(say('hello')).toMatch(/Start with/);
+  });
+});
+
 describe('writing rules', () => {
   test('every rule and guard survives a round trip', () => {
     const full = store({
