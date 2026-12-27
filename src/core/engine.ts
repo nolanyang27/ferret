@@ -404,8 +404,10 @@ export function play(store: Store, plan: Plan, withReceipt = false): Outcome {
         // The store lets points stay, so the new rule only takes back what would leave the shopper ahead of buying just this.
         const items: Basket = {};
         lines.forEach((l, i) => (items[l.product.id] = kept[i]!));
-        const alone = priceBasket(store, items, order.codes, order.usedBefore).goods;
-        const over = Math.max(0, owed - (nothingLeft ? 0 : order.priced.shipping + lost.shipping) - alone);
+        const alone = priceBasket(store, items, order.codes, order.usedBefore);
+        const over = Math.max(0, owed - (nothingLeft ? 0 : order.priced.shipping + lost.shipping) - alone.goods);
+        // Paying more than the price of just this doesn't also earn more points than just this.
+        if (over > 0 && full > 0) keep = Math.min(keep, Math.floor((order.earned * earningBase(store, alone.lines, alone.lines.map((l) => l.qty))) / full));
         keep = Math.min(order.earnedLeft, keep + Math.floor(over / cpp));
       }
       order.account.points -= order.earnedLeft - keep;

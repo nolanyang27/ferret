@@ -108,7 +108,7 @@ if (process.send) {
   await Promise.all(Array.from({ length: Math.min(availableParallelism(), count) }, () => new Promise<void>((done, fail) => {
     const child = fork(new URL(import.meta.url), { env: { ...process.env, BENCH_DEEP: DEEP ? '1' : '0' } });
     const next = () => { const s = todo.shift(); if (s === undefined) { child.disconnect(); done(); } else child.send(s); };
-    child.on('message', (row) => { rows.push(row as Row); next(); });
+    child.on('message', (row) => { rows.push(row as Row); console.error(`${rows.length} of ${count}: ${(row as Row).id} ${(row as Row).ferret.status}`); next(); });
     child.on('exit', (code) => { if (code) fail(new Error(`A worker stopped with code ${code}.`)); });
     next();
   })));

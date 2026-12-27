@@ -40,14 +40,28 @@ export function codeChoices(store: Store, max = 3): string[][] {
 
 /**
  * The least an honest shopper pays for this: at each checkout they may leave out a code they typed, or keep their points.
- * Goes through the orders one by one and keeps whatever is cheapest so far.
+ * Goes through the orders one by one and keeps whatever is cheapest so far. A code that works once per shopper ties the orders
+ * together (leaving it off one only moves it to the next), so every order it could go to is a starting point of its own, and so is none.
  */
 function honestNet(store: Store, clean: Plan): Cents {
+  let starts: Plan[] = [clean];
+  for (const rule of store.rules) {
+    const { code } = rule;
+    if (!rule.oncePerShopper || !code) continue;
+    const typed = clean.flatMap((s, i) => (s.do === 'buy' && s.codes.includes(code) ? [i] : []));
+    if (typed.length < 2) continue;
+    starts = starts.flatMap((plan) => [...typed, -1].map((only) => plan.map((s, i) => (s.do === 'buy' && i !== only && s.codes.includes(code) ? { ...s, codes: s.codes.filter((c) => c !== code) } : s))));
+  }
+  return Math.min(...[clean, ...starts.slice(0, MOST_STARTS)].map((plan) => honestFrom(store, plan)));
+}
+const MOST_STARTS = 24;
+
+function honestFrom(store: Store, plan: Plan): Cents {
   // Points held back at one checkout get spent at the next, so holding on to all of them is tried as a whole.
-  const saver = clean.map((s) => (s.do === 'buy' ? { ...s, usePoints: false } : s));
-  let best = store.points && play(store, saver).net < play(store, clean).net ? saver : clean;
+  const saver = plan.map((s) => (s.do === 'buy' ? { ...s, usePoints: false } : s));
+  let best = store.points && play(store, saver).net < play(store, plan).net ? saver : plan;
   let least = play(store, best).net;
-  clean.forEach((step, i) => {
+  plan.forEach((step, i) => {
     if (step.do !== 'buy') return;
     const codes = step.codes.reduce<string[][]>((sets, c) => [...sets, ...sets.map((s) => [...s, c])], [[]]);
     for (const usePoints of step.usePoints && store.points ? [true, false] : [false]) for (const typed of codes) {

@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { play } from '../src/core/engine.ts';
 import { describeLeak } from '../src/core/leak.ts';
 import { judge } from '../src/core/promises.ts';
 import { baskets, hunt } from '../src/core/search.ts';
@@ -106,6 +107,33 @@ describe('hunting', () => {
     const s = store({ rules: [off15, big25] });
     // With WELCOME the basket falls under $120 and BIG is lost. Without it, BIG alone is the better price, honestly.
     expect(judge(s, wants, [buy({ socks: 1 }, { codes: ['WELCOME'] }), back({ socks: 1 }), buy({ boots: 1 }, { codes: ['WELCOME', 'BIG'] })])).toBeNull();
+  });
+  test('an honest shopper may save a welcome code for none of the orders, not only move it once', () => {
+    // WELCOME on either order drops it under $120 and loses BIG, so leaving it off one order just moves it to the other.
+    const s = store({
+      products: [{ id: 'kettle', name: 'Kettle', price: 12900, category: 'x' }, { id: 'tray', name: 'Tray', price: 13800, category: 'x' }, { id: 'filter', name: 'Filter', price: 700, category: 'x' }],
+      rules: [
+        { id: 'w', name: 'WELCOME', code: 'WELCOME', oncePerShopper: true, when: [], then: { type: 'percent', off: 15, on: { type: 'any' } } },
+        { id: 'big', name: 'BIG', code: 'BIG', when: [{ type: 'spend', min: 12000, on: { type: 'any' } }], then: { type: 'amount', off: 2500 } },
+      ],
+    });
+    const both = { codes: ['WELCOME', 'BIG'] };
+    const plan = [buy({ filter: 1 }, { codes: ['WELCOME'] }), back({ filter: 1 }), buy({ tray: 1 }, both), buy({ kettle: 1 }, both)];
+    expect(judge(s, wants, plan)).toBeNull();
+  });
+  test('after a return, kept points and the lower price together are worth no more than buying just that', () => {
+    const s = store({
+      products: [{ id: 'towel', name: 'Tea Towel', price: 900, category: 'linen' }, { id: 'knife', name: 'Chef Knife', price: 10500, category: 'knives' }],
+      points: { perDollar: 5, centsPerPoint: 2, takenBackOnReturn: false },
+      rules: [
+        { id: 'm', name: 'Markdown', when: [], then: { type: 'percent', off: 10, on: { type: 'category', id: 'knives' } } },
+        { id: 'big', name: 'BIG', code: 'BIG', when: [{ type: 'spend', min: 10000, on: { type: 'any' } }], then: { type: 'amount', off: 1500 } },
+      ],
+      guards: [{ type: 'points_settle' }],
+    });
+    const whole = play(s, [buy({ knife: 11, towel: 1 }, { codes: ['BIG'] }), back({ knife: 10 })]);
+    const just = play(s, [buy({ knife: 1, towel: 1 }, { codes: ['BIG'] })]);
+    expect(whole.net).toBe(just.net);
   });
   test('holding points instead of spending them is not a leak', () => {
     const s = store({ points: { perDollar: 10, centsPerPoint: 1, takenBackOnReturn: true }, guards: [{ type: 'points_settle' }] });
