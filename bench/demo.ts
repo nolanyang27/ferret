@@ -1,4 +1,5 @@
 /** npm run demo-numbers: every number the app shows for its sample stores, from the same runs the app makes. */
+import { ordinaryReturns } from '../src/agents/cashier.ts';
 import { runFerret } from '../src/agents/run.ts';
 import { money, parseRules } from '../src/core/language.ts';
 import { samples } from '../src/core/samples.ts';
@@ -21,6 +22,11 @@ for (const { name, store, intent } of all) {
     console.log(`  leaks: ${r.leaks.length ? r.leaks.map((l) => `${l.headline} (${money(l.amount)})`).join('; ') : 'none'}`);
     console.log(`  plans tried: ${r.plansTried.toLocaleString('en-US')}   worst loss before: ${money(r.worstBefore)}   after: ${money(r.worstAfter)}`);
     console.log(`  normal orders: ${n.same} of ${n.orders} the same, ${n.more} more, ${n.less} less. Already past the limit and now dearer: ${n.overLimit}`);
+    if (r.patch) {
+      const o = ordinaryReturns(store, r.storeAfter, 7, 20_000);
+      const pct = (x: number) => `${((100 * x) / o.tried).toFixed(1)}%`;
+      console.log(`  ordinary one-item returns: ${o.tried.toLocaleString('en-US')} tried, ${o.less.toLocaleString('en-US')} get less back (${pct(o.less)}, typically ${money(o.typicalLess)}), ${o.refused.toLocaleString('en-US')} refused (${pct(o.refused)})`);
+    }
     for (const t of turnedDown) console.log(`  turned down: ${t}`);
     for (const t of r.patch?.text ?? []) console.log(`  new rule: ${t}`);
     if (r.choice) console.log(`  asks the owner: ${r.choice.reason}`);

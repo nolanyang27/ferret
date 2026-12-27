@@ -39,6 +39,38 @@
     "ofOrders": 36240
    }
   },
+  "blanketFix": {
+   "leakyStoresClosed": 40,
+   "onStoresFerretChanged": {
+    "more": 19,
+    "ofOrders": 36240
+   },
+   "onStoresFerretCalledFixed": {
+    "stores": 34,
+    "ferretRules": 175,
+    "blanketRules": 323,
+    "closedByBlanket": 34
+   },
+   "ownerNeverAsked": 3
+  },
+  "ordersAlreadyPastTheLimit": {
+   "orders": 2310,
+   "moreWithFerret": 2140,
+   "moreWithBlanket": 2310,
+   "moreWithChecklist": 1725
+  },
+  "ordinaryReturns": {
+   "ferret": {
+    "returns": 84000,
+    "getLess": 16518,
+    "refused": 214
+   },
+   "blanket": {
+    "returns": 84000,
+    "getLess": 20146,
+    "refused": 243
+   }
+  },
   "freshNormalOrders": {
    "orders": 36240,
    "same": 36226,
@@ -47,10 +79,10 @@
    "stores": 42
   },
   "longLookPlans": 14903789,
-  "middleRunMs": 1974,
-  "slowestRunMs": 7567,
+  "middleRunMs": 2079,
+  "slowestRunMs": 8932,
   "model": "not yet measured",
-  "tookSeconds": 169,
+  "tookSeconds": 220,
   "machine": "4 x Intel(R) Xeon(R) Processor @ 2.10GHz",
   "node": "v22.24.0"
  },
@@ -65,7 +97,7 @@
     "status": "no_leak",
     "worst": 0,
     "plans": 20000,
-    "ms": 690,
+    "ms": 761,
     "guards": [],
     "choice": null
    },
@@ -76,6 +108,30 @@
     "stillLeaks": [],
     "freshOrders": 710,
     "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 710,
+    "more": 0,
+    "rules": 5
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
    },
    "model": null
   },
@@ -95,7 +151,7 @@
     "status": "fixed",
     "worst": 4590,
     "plans": 95241,
-    "ms": 2750,
+    "ms": 2822,
     "guards": [
      "on return, take back \"Two for the shelf\" if it is no longer earned",
      "refuse a return that breaks \"Two for the shelf\" if the refund can't cover it",
@@ -126,6 +182,30 @@
     "freshOrders": 733,
     "more": 104
    },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 733,
+    "more": 0,
+    "rules": 9
+   },
+   "overLimit": {
+    "orders": 22,
+    "ferret": 22,
+    "blanket": 22,
+    "paper": 22
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 91,
+     "refused": 8
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 91,
+     "refused": 8
+    }
+   },
    "model": null
   },
   {
@@ -146,7 +226,7 @@
     "status": "fixed",
     "worst": 3786,
     "plans": 121476,
-    "ms": 3987,
+    "ms": 4235,
     "guards": [
      "\"Spend and save\" ignores gift cards",
      "\"GIFT\" ignores gift cards",
@@ -183,6 +263,30 @@
     "freshOrders": 879,
     "more": 0
    },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 879,
+    "more": 0,
+    "rules": 14
+   },
+   "overLimit": {
+    "orders": 47,
+    "ferret": 47,
+    "blanket": 47,
+    "paper": 47
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 107,
+     "refused": 3
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 106,
+     "refused": 4
+    }
+   },
    "model": null
   },
   {
@@ -203,7 +307,7 @@
     "status": "fixed",
     "worst": 3168,
     "plans": 120515,
-    "ms": 3810,
+    "ms": 4202,
     "guards": [
      "on return, take back \"Two for the shelf\" if it is no longer earned",
      "\"GIFT\" ignores gift cards",
@@ -240,6 +344,30 @@
     "freshOrders": 1567,
     "more": 223
    },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 1567,
+    "more": 0,
+    "rules": 14
+   },
+   "overLimit": {
+    "orders": 126,
+    "ferret": 126,
+    "blanket": 126,
+    "paper": 126
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 56,
+     "refused": 8
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 56,
+     "refused": 8
+    }
+   },
    "model": null
   },
   {
@@ -252,7 +380,7 @@
     "status": "no_leak",
     "worst": 0,
     "plans": 20000,
-    "ms": 274,
+    "ms": 263,
     "guards": [],
     "choice": null
    },
@@ -263,6 +391,30 @@
     "stillLeaks": [],
     "freshOrders": 710,
     "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 710,
+    "more": 0,
+    "rules": 7
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 10,
+     "refused": 0
+    }
    },
    "model": null
   },
@@ -284,7 +436,7 @@
     "status": "fixed",
     "worst": 5960,
     "plans": 94935,
-    "ms": 2657,
+    "ms": 2755,
     "guards": [
      "points already spent come out of the refund",
      "nobody gets more than 30% off what they keep",
@@ -320,6 +472,30 @@
     "freshOrders": 707,
     "more": 34
    },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 707,
+    "more": 0,
+    "rules": 10
+   },
+   "overLimit": {
+    "orders": 53,
+    "ferret": 53,
+    "blanket": 53,
+    "paper": 50
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 1985,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 1985,
+     "refused": 0
+    }
+   },
    "model": null
   },
   {
@@ -336,7 +512,7 @@
     "status": "fixed",
     "worst": 1078,
     "plans": 104903,
-    "ms": 1560,
+    "ms": 1706,
     "guards": [
      "on return, take back \"Spend and save\" if it is no longer earned",
      "refuse a return that breaks \"Spend and save\" if the refund can't cover it",
@@ -364,6 +540,30 @@
     "freshOrders": 775,
     "more": 0
    },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 775,
+    "more": 0,
+    "rules": 7
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 296,
+     "refused": 15
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 296,
+     "refused": 15
+    }
+   },
    "model": null
   },
   {
@@ -380,7 +580,7 @@
     "status": "fixed",
     "worst": 2235,
     "plans": 96612,
-    "ms": 1735,
+    "ms": 1615,
     "guards": [
      "on return, take back \"Two for the shelf\" if it is no longer earned",
      "refuse a return that breaks \"Two for the shelf\" if the refund can't cover it",
@@ -408,6 +608,30 @@
     "freshOrders": 771,
     "more": 0
    },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 771,
+    "more": 0,
+    "rules": 8
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 17,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 16,
+     "refused": 1
+    }
+   },
    "model": null
   },
   {
@@ -428,7 +652,7 @@
     "status": "fixed",
     "worst": 12978,
     "plans": 103215,
-    "ms": 2226,
+    "ms": 2367,
     "guards": [
      "on return, take back \"Two for the shelf\" if it is no longer earned",
      "refuse a return that breaks \"Two for the shelf\" if the refund can't cover it",
@@ -461,6 +685,30 @@
     "freshOrders": 624,
     "more": 0
    },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 624,
+    "more": 0,
+    "rules": 9
+   },
+   "overLimit": {
+    "orders": 67,
+    "ferret": 67,
+    "blanket": 67,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 46,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 46,
+     "refused": 0
+    }
+   },
    "model": null
   },
   {
@@ -479,7 +727,7 @@
     "status": "fixed",
     "worst": 2775,
     "plans": 94903,
-    "ms": 1770,
+    "ms": 1906,
     "guards": [
      "\"Spend and save\" ignores gift cards",
      "\"WELCOME\" ignores gift cards",
@@ -510,6 +758,30 @@
     "freshOrders": 798,
     "more": 2
    },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 798,
+    "more": 2,
+    "rules": 8
+   },
+   "overLimit": {
+    "orders": 75,
+    "ferret": 75,
+    "blanket": 75,
+    "paper": 75
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 270,
+     "refused": 2
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 270,
+     "refused": 2
+    }
+   },
    "model": null
   },
   {
@@ -530,7 +802,7 @@
     "status": "fixed",
     "worst": 1764,
     "plans": 132107,
-    "ms": 3347,
+    "ms": 3730,
     "guards": [
      "on return, take back \"Category week\" if it is no longer earned",
      "\"Free delivery\" ignores gift cards",
@@ -568,6 +840,30 @@
     "freshOrders": 782,
     "more": 258
    },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 782,
+    "more": 0,
+    "rules": 15
+   },
+   "overLimit": {
+    "orders": 144,
+    "ferret": 144,
+    "blanket": 144,
+    "paper": 98
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 1986,
+     "refused": 5
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 1986,
+     "refused": 5
+    }
+   },
    "model": null
   },
   {
@@ -588,7 +884,7 @@
     "status": "needs_choice",
     "worst": 3280,
     "plans": 117718,
-    "ms": 2742,
+    "ms": 2941,
     "guards": [
      "\"Category week\" and \"GIFT\" can't be used together",
      "on return, take back \"Category week\" if it is no longer earned",
@@ -629,6 +925,30 @@
     "freshOrders": 969,
     "more": 19
    },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 969,
+    "more": 0,
+    "rules": 14
+   },
+   "overLimit": {
+    "orders": 71,
+    "ferret": 31,
+    "blanket": 71,
+    "paper": 42
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 83,
+     "refused": 2
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 103,
+     "refused": 2
+    }
+   },
    "model": null
   },
   {
@@ -647,7 +967,7 @@
     "status": "fixed",
     "worst": 17316,
     "plans": 104213,
-    "ms": 1724,
+    "ms": 2079,
     "guards": [
      "on return, take back \"Category week\" if it is no longer earned",
      "refuse a return that breaks \"Category week\" if the refund can't cover it",
@@ -680,6 +1000,30 @@
     "freshOrders": 1079,
     "more": 0
    },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 1079,
+    "more": 0,
+    "rules": 11
+   },
+   "overLimit": {
+    "orders": 25,
+    "ferret": 25,
+    "blanket": 25,
+    "paper": 25
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 90,
+     "refused": 3
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 90,
+     "refused": 3
+    }
+   },
    "model": null
   },
   {
@@ -692,7 +1036,7 @@
     "status": "no_leak",
     "worst": 0,
     "plans": 20000,
-    "ms": 204,
+    "ms": 245,
     "guards": [],
     "choice": null
    },
@@ -703,6 +1047,30 @@
     "stillLeaks": [],
     "freshOrders": 928,
     "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 928,
+    "more": 0,
+    "rules": 7
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
    },
    "model": null
   },
@@ -722,7 +1090,7 @@
     "status": "needs_choice",
     "worst": 3296,
     "plans": 143806,
-    "ms": 3958,
+    "ms": 3784,
     "guards": [
      "on return, take back \"Two for the shelf\" if it is no longer earned",
      "on return, take back \"Bundle\" if it is no longer earned",
@@ -757,6 +1125,30 @@
     "freshOrders": 785,
     "more": 3
    },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 785,
+    "more": 3,
+    "rules": 8
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 86,
+     "refused": 2
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 1998,
+     "refused": 2
+    }
+   },
    "model": null
   },
   {
@@ -777,7 +1169,7 @@
     "status": "fixed",
     "worst": 2804,
     "plans": 111838,
-    "ms": 2122,
+    "ms": 2320,
     "guards": [
      "\"Spend and save\" ignores gift cards",
      "\"GIFT\" ignores gift cards",
@@ -812,6 +1204,30 @@
     "freshOrders": 806,
     "more": 1
    },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 806,
+    "more": 1,
+    "rules": 11
+   },
+   "overLimit": {
+    "orders": 60,
+    "ferret": 60,
+    "blanket": 60,
+    "paper": 60
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 290,
+     "refused": 5
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 290,
+     "refused": 5
+    }
+   },
    "model": null
   },
   {
@@ -830,7 +1246,7 @@
     "status": "fixed",
     "worst": 6516,
     "plans": 116362,
-    "ms": 2152,
+    "ms": 2129,
     "guards": [
      "on return, take back \"Two for the shelf\" if it is no longer earned",
      "refuse a return that breaks \"Two for the shelf\" if the refund can't cover it",
@@ -862,6 +1278,30 @@
     "freshOrders": 771,
     "more": 100
    },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 771,
+    "more": 0,
+    "rules": 9
+   },
+   "overLimit": {
+    "orders": 26,
+    "ferret": 26,
+    "blanket": 26,
+    "paper": 23
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 79,
+     "refused": 10
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 79,
+     "refused": 10
+    }
+   },
    "model": null
   },
   {
@@ -880,7 +1320,7 @@
     "status": "fixed",
     "worst": 4480,
     "plans": 96659,
-    "ms": 1954,
+    "ms": 2106,
     "guards": [
      "on return, take back \"Category week\" if it is no longer earned",
      "refuse a return that breaks \"Category week\" if the refund can't cover it",
@@ -909,6 +1349,30 @@
     "freshOrders": 880,
     "more": 0
    },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 880,
+    "more": 0,
+    "rules": 9
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 101,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 101,
+     "refused": 0
+    }
+   },
    "model": null
   },
   {
@@ -929,7 +1393,7 @@
     "status": "needs_choice",
     "worst": 3225,
     "plans": 141230,
-    "ms": 3564,
+    "ms": 3691,
     "guards": [],
     "choice": "\"Bundle\" goes past your own limit with no trick involved. Change the rule or change the limit."
    },
@@ -952,6 +1416,30 @@
     "freshOrders": 669,
     "more": 73
    },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 669,
+    "more": 0,
+    "rules": 10
+   },
+   "overLimit": {
+    "orders": 7,
+    "ferret": 0,
+    "blanket": 7,
+    "paper": 2
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 1974,
+     "refused": 26
+    }
+   },
    "model": null
   },
   {
@@ -970,7 +1458,7 @@
     "status": "fixed",
     "worst": 2000,
     "plans": 103869,
-    "ms": 1987,
+    "ms": 2036,
     "guards": [
      "\"Free delivery\" ignores gift cards",
      "\"BIG\" ignores gift cards",
@@ -1004,6 +1492,30 @@
     "freshOrders": 1026,
     "more": 0
    },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 1026,
+    "more": 0,
+    "rules": 14
+   },
+   "overLimit": {
+    "orders": 88,
+    "ferret": 88,
+    "blanket": 88,
+    "paper": 88
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 268,
+     "refused": 1
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 268,
+     "refused": 1
+    }
+   },
    "model": null
   },
   {
@@ -1022,7 +1534,7 @@
     "status": "fixed",
     "worst": 4200,
     "plans": 124781,
-    "ms": 2596,
+    "ms": 3009,
     "guards": [
      "on return, take back \"GIFT\" if it is no longer earned",
      "on return, take back \"Category week\" if it is no longer earned",
@@ -1055,6 +1567,30 @@
     "freshOrders": 924,
     "more": 0
    },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 924,
+    "more": 2,
+    "rules": 9
+   },
+   "overLimit": {
+    "orders": 14,
+    "ferret": 14,
+    "blanket": 14,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 266,
+     "refused": 42
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 266,
+     "refused": 42
+    }
+   },
    "model": null
   },
   {
@@ -1075,7 +1611,7 @@
     "status": "fixed",
     "worst": 3102,
     "plans": 103328,
-    "ms": 2021,
+    "ms": 1937,
     "guards": [
      "on return, take back \"Category week\" if it is no longer earned",
      "\"BIG\" ignores gift cards",
@@ -1111,6 +1647,30 @@
     "freshOrders": 1494,
     "more": 0
    },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 1494,
+    "more": 0,
+    "rules": 14
+   },
+   "overLimit": {
+    "orders": 161,
+    "ferret": 161,
+    "blanket": 161,
+    "paper": 161
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 53,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 53,
+     "refused": 0
+    }
+   },
    "model": null
   },
   {
@@ -1131,7 +1691,7 @@
     "status": "fixed",
     "worst": 2868,
     "plans": 123806,
-    "ms": 2591,
+    "ms": 2480,
     "guards": [
      "on return, take back \"Bundle\" if it is no longer earned",
      "on return, take back \"BIG\" if it is no longer earned",
@@ -1164,6 +1724,30 @@
     "freshOrders": 800,
     "more": 0
    },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 800,
+    "more": 0,
+    "rules": 11
+   },
+   "overLimit": {
+    "orders": 25,
+    "ferret": 25,
+    "blanket": 25,
+    "paper": 25
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 127,
+     "refused": 12
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 127,
+     "refused": 12
+    }
+   },
    "model": null
   },
   {
@@ -1184,7 +1768,7 @@
     "status": "needs_choice",
     "worst": 4020,
     "plans": 194903,
-    "ms": 3486,
+    "ms": 3690,
     "guards": [
      "points already spent come out of the refund",
      "gift cards earn no points",
@@ -1219,6 +1803,32 @@
     "freshOrders": 947,
     "more": 0
    },
+   "blanket": {
+    "stillLeaks": [
+     "no_free_money"
+    ],
+    "freshOrders": 947,
+    "more": 0,
+    "rules": 9
+   },
+   "overLimit": {
+    "orders": 258,
+    "ferret": 258,
+    "blanket": 258,
+    "paper": 132
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 1987,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 1987,
+     "refused": 0
+    }
+   },
    "model": null
   },
   {
@@ -1239,7 +1849,7 @@
     "status": "fixed",
     "worst": 5940,
     "plans": 112120,
-    "ms": 1943,
+    "ms": 2127,
     "guards": [
      "on return, take back \"Two for the shelf\" if it is no longer earned",
      "refuse a return that breaks \"Two for the shelf\" if the refund can't cover it",
@@ -1276,6 +1886,30 @@
     "freshOrders": 1003,
     "more": 0
    },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 1003,
+    "more": 0,
+    "rules": 11
+   },
+   "overLimit": {
+    "orders": 56,
+    "ferret": 56,
+    "blanket": 56,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 227,
+     "refused": 8
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 227,
+     "refused": 8
+    }
+   },
    "model": null
   },
   {
@@ -1288,7 +1922,7 @@
     "status": "no_leak",
     "worst": 0,
     "plans": 20000,
-    "ms": 204,
+    "ms": 207,
     "guards": [],
     "choice": null
    },
@@ -1299,6 +1933,30 @@
     "stillLeaks": [],
     "freshOrders": 719,
     "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 719,
+    "more": 0,
+    "rules": 5
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
    },
    "model": null
   },
@@ -1318,7 +1976,7 @@
     "status": "needs_choice",
     "worst": 2900,
     "plans": 138020,
-    "ms": 2644,
+    "ms": 2704,
     "guards": [
      "on return, take back \"GIFT\" if it is no longer earned",
      "refuse a return that breaks \"GIFT\" if the refund can't cover it",
@@ -1352,6 +2010,30 @@
     "freshOrders": 1074,
     "more": 347
    },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 1074,
+    "more": 0,
+    "rules": 9
+   },
+   "overLimit": {
+    "orders": 130,
+    "ferret": 0,
+    "blanket": 130,
+    "paper": 125
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 185,
+     "refused": 14
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 233,
+     "refused": 16
+    }
+   },
    "model": null
   },
   {
@@ -1368,7 +2050,7 @@
     "status": "fixed",
     "worst": 8235,
     "plans": 96615,
-    "ms": 1974,
+    "ms": 2075,
     "guards": [
      "on return, take back \"Two for the shelf\" if it is no longer earned",
      "refuse a return that breaks \"Two for the shelf\" if the refund can't cover it",
@@ -1396,6 +2078,30 @@
     "freshOrders": 708,
     "more": 0
    },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 708,
+    "more": 0,
+    "rules": 9
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 261,
+     "refused": 7
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 261,
+     "refused": 7
+    }
+   },
    "model": null
   },
   {
@@ -1414,7 +2120,7 @@
     "status": "needs_choice",
     "worst": 2808,
     "plans": 194903,
-    "ms": 3240,
+    "ms": 3708,
     "guards": [
      "on return, take back \"Category week\" if it is no longer earned",
      "points already spent come out of the refund",
@@ -1446,6 +2152,30 @@
     "freshOrders": 458,
     "more": 0
    },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 458,
+    "more": 0,
+    "rules": 9
+   },
+   "overLimit": {
+    "orders": 82,
+    "ferret": 82,
+    "blanket": 82,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 2000,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 2000,
+     "refused": 0
+    }
+   },
    "model": null
   },
   {
@@ -1458,7 +2188,7 @@
     "status": "no_leak",
     "worst": 0,
     "plans": 20000,
-    "ms": 236,
+    "ms": 412,
     "guards": [],
     "choice": null
    },
@@ -1469,6 +2199,30 @@
     "stillLeaks": [],
     "freshOrders": 710,
     "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 710,
+    "more": 0,
+    "rules": 7
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 14,
+     "refused": 0
+    }
    },
    "model": null
   },
@@ -1482,7 +2236,7 @@
     "status": "no_leak",
     "worst": 0,
     "plans": 20000,
-    "ms": 205,
+    "ms": 254,
     "guards": [],
     "choice": null
    },
@@ -1493,6 +2247,30 @@
     "stillLeaks": [],
     "freshOrders": 928,
     "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 928,
+    "more": 0,
+    "rules": 7
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
    },
    "model": null
   },
@@ -1512,7 +2290,7 @@
     "status": "fixed",
     "worst": 4571,
     "plans": 113227,
-    "ms": 2340,
+    "ms": 2627,
     "guards": [
      "on return, take back \"Two for the shelf\" if it is no longer earned",
      "refuse a return that breaks \"Two for the shelf\" if the refund can't cover it",
@@ -1544,6 +2322,30 @@
     "freshOrders": 729,
     "more": 189
    },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 729,
+    "more": 0,
+    "rules": 9
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 261,
+     "refused": 1
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 261,
+     "refused": 1
+    }
+   },
    "model": null
   },
   {
@@ -1560,7 +2362,7 @@
     "status": "fixed",
     "worst": 1427,
     "plans": 88314,
-    "ms": 1539,
+    "ms": 1691,
     "guards": [
      "on return, take back \"BIG\" if it is no longer earned",
      "refuse a return that breaks \"BIG\" if the refund can't cover it"
@@ -1587,6 +2389,30 @@
     "freshOrders": 798,
     "more": 0
    },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 798,
+    "more": 0,
+    "rules": 5
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 10,
+     "refused": 2
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 10,
+     "refused": 2
+    }
+   },
    "model": null
   },
   {
@@ -1599,7 +2425,7 @@
     "status": "no_leak",
     "worst": 0,
     "plans": 20000,
-    "ms": 177,
+    "ms": 184,
     "guards": [],
     "choice": null
    },
@@ -1610,6 +2436,30 @@
     "stillLeaks": [],
     "freshOrders": 655,
     "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 655,
+    "more": 0,
+    "rules": 3
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
    },
    "model": null
   },
@@ -1627,7 +2477,7 @@
     "status": "fixed",
     "worst": 5460,
     "plans": 125815,
-    "ms": 2069,
+    "ms": 2392,
     "guards": [
      "on return, take back \"Two for the shelf\" if it is no longer earned",
      "refuse a return that breaks \"Two for the shelf\" if the refund can't cover it",
@@ -1657,6 +2507,30 @@
     "freshOrders": 1003,
     "more": 0
    },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 1003,
+    "more": 0,
+    "rules": 9
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 237,
+     "refused": 5
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 237,
+     "refused": 5
+    }
+   },
    "model": null
   },
   {
@@ -1675,7 +2549,7 @@
     "status": "fixed",
     "worst": 2100,
     "plans": 113204,
-    "ms": 2167,
+    "ms": 2486,
     "guards": [
      "on return, take back \"GIFT\" if it is no longer earned",
      "on return, take back \"Two for the shelf\" if it is no longer earned",
@@ -1706,6 +2580,30 @@
     "freshOrders": 1146,
     "more": 0
    },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 1146,
+    "more": 0,
+    "rules": 9
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 75,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 75,
+     "refused": 0
+    }
+   },
    "model": null
   },
   {
@@ -1718,7 +2616,7 @@
     "status": "no_leak",
     "worst": 0,
     "plans": 20000,
-    "ms": 206,
+    "ms": 224,
     "guards": [],
     "choice": null
    },
@@ -1729,6 +2627,30 @@
     "stillLeaks": [],
     "freshOrders": 928,
     "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 928,
+    "more": 0,
+    "rules": 5
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
    },
    "model": null
   },
@@ -1750,7 +2672,7 @@
     "status": "needs_choice",
     "worst": 5092,
     "plans": 182418,
-    "ms": 4993,
+    "ms": 5296,
     "guards": [],
     "choice": "Every rule that stops this also changes what normal customers pay."
    },
@@ -1771,6 +2693,30 @@
     "freshOrders": 585,
     "more": 0
    },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 585,
+    "more": 0,
+    "rules": 10
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 1994,
+     "refused": 2
+    }
+   },
    "model": null
   },
   {
@@ -1783,7 +2729,7 @@
     "status": "no_leak",
     "worst": 0,
     "plans": 20000,
-    "ms": 214,
+    "ms": 231,
     "guards": [],
     "choice": null
    },
@@ -1794,6 +2740,30 @@
     "stillLeaks": [],
     "freshOrders": 710,
     "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 710,
+    "more": 0,
+    "rules": 5
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
    },
    "model": null
   },
@@ -1807,7 +2777,7 @@
     "status": "no_leak",
     "worst": 0,
     "plans": 20000,
-    "ms": 191,
+    "ms": 223,
     "guards": [],
     "choice": null
    },
@@ -1818,6 +2788,30 @@
     "stillLeaks": [],
     "freshOrders": 710,
     "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 710,
+    "more": 0,
+    "rules": 7
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
    },
    "model": null
   },
@@ -1839,7 +2833,7 @@
     "status": "fixed",
     "worst": 3820,
     "plans": 121806,
-    "ms": 2463,
+    "ms": 2648,
     "guards": [
      "points already spent come out of the refund",
      "on return, take back \"Two for the shelf\" if it is no longer earned",
@@ -1873,6 +2867,30 @@
     "freshOrders": 617,
     "more": 0
    },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 617,
+    "more": 0,
+    "rules": 8
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 1996,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 1996,
+     "refused": 0
+    }
+   },
    "model": null
   },
   {
@@ -1885,7 +2903,7 @@
     "status": "no_leak",
     "worst": 0,
     "plans": 20000,
-    "ms": 194,
+    "ms": 223,
     "guards": [],
     "choice": null
    },
@@ -1896,6 +2914,30 @@
     "stillLeaks": [],
     "freshOrders": 766,
     "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 766,
+    "more": 0,
+    "rules": 5
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 11,
+     "refused": 0
+    }
    },
    "model": null
   },
@@ -1909,7 +2951,7 @@
     "status": "no_leak",
     "worst": 0,
     "plans": 20000,
-    "ms": 177,
+    "ms": 238,
     "guards": [],
     "choice": null
    },
@@ -1920,6 +2962,30 @@
     "stillLeaks": [],
     "freshOrders": 683,
     "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 683,
+    "more": 0,
+    "rules": 3
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
    },
    "model": null
   },
@@ -1937,7 +3003,7 @@
     "status": "fixed",
     "worst": 13624,
     "plans": 104903,
-    "ms": 1479,
+    "ms": 1708,
     "guards": [
      "refuse a return that breaks \"Category week\" if the refund can't cover it",
      "on return, take back \"Category week\" if it is no longer earned",
@@ -1966,6 +3032,30 @@
     "freshOrders": 685,
     "more": 0
    },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 685,
+    "more": 0,
+    "rules": 5
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 261,
+     "refused": 14
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 261,
+     "refused": 14
+    }
+   },
    "model": null
   },
   {
@@ -1978,7 +3068,7 @@
     "status": "no_leak",
     "worst": 0,
     "plans": 20000,
-    "ms": 211,
+    "ms": 213,
     "guards": [],
     "choice": null
    },
@@ -1989,6 +3079,30 @@
     "stillLeaks": [],
     "freshOrders": 837,
     "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 837,
+    "more": 0,
+    "rules": 7
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 17,
+     "refused": 0
+    }
    },
    "model": null
   },
@@ -2008,7 +3122,7 @@
     "status": "fixed",
     "worst": 10150,
     "plans": 86614,
-    "ms": 1242,
+    "ms": 1293,
     "guards": [
      "on return, take back \"Two for the shelf\" if it is no longer earned",
      "refuse a return that breaks \"Two for the shelf\" if the refund can't cover it",
@@ -2038,6 +3152,30 @@
     "freshOrders": 744,
     "more": 0
    },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 744,
+    "more": 0,
+    "rules": 11
+   },
+   "overLimit": {
+    "orders": 40,
+    "ferret": 40,
+    "blanket": 40,
+    "paper": 40
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 21,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 21,
+     "refused": 0
+    }
+   },
    "model": null
   },
   {
@@ -2050,7 +3188,7 @@
     "status": "no_leak",
     "worst": 0,
     "plans": 20000,
-    "ms": 184,
+    "ms": 227,
     "guards": [],
     "choice": null
    },
@@ -2061,6 +3199,30 @@
     "stillLeaks": [],
     "freshOrders": 655,
     "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 655,
+    "more": 0,
+    "rules": 3
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
    },
    "model": null
   },
@@ -2080,7 +3242,7 @@
     "status": "fixed",
     "worst": 1080,
     "plans": 94903,
-    "ms": 1478,
+    "ms": 1606,
     "guards": [
      "on return, take back \"Category week\" if it is no longer earned",
      "on return, take back \"Free delivery\" if it is no longer earned",
@@ -2111,6 +3273,30 @@
     "freshOrders": 657,
     "more": 0
    },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 657,
+    "more": 0,
+    "rules": 8
+   },
+   "overLimit": {
+    "orders": 13,
+    "ferret": 13,
+    "blanket": 13,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 317,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 317,
+     "refused": 0
+    }
+   },
    "model": null
   },
   {
@@ -2129,7 +3315,7 @@
     "status": "fixed",
     "worst": 8400,
     "plans": 95217,
-    "ms": 1562,
+    "ms": 1747,
     "guards": [
      "on return, take back \"Two for the shelf\" if it is no longer earned",
      "refuse a return that breaks \"Two for the shelf\" if the refund can't cover it",
@@ -2160,6 +3346,30 @@
     "freshOrders": 914,
     "more": 109
    },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 914,
+    "more": 0,
+    "rules": 9
+   },
+   "overLimit": {
+    "orders": 22,
+    "ferret": 22,
+    "blanket": 22,
+    "paper": 22
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 34,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 34,
+     "refused": 0
+    }
+   },
    "model": null
   },
   {
@@ -2172,7 +3382,7 @@
     "status": "no_leak",
     "worst": 0,
     "plans": 20000,
-    "ms": 227,
+    "ms": 196,
     "guards": [],
     "choice": null
    },
@@ -2183,6 +3393,30 @@
     "stillLeaks": [],
     "freshOrders": 766,
     "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 766,
+    "more": 0,
+    "rules": 5
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
    },
    "model": null
   },
@@ -2202,7 +3436,7 @@
     "status": "needs_choice",
     "worst": 4800,
     "plans": 106117,
-    "ms": 3596,
+    "ms": 3895,
     "guards": [
      "\"BIG\" ignores gift cards",
      "\"Free delivery\" ignores gift cards",
@@ -2238,6 +3472,32 @@
     "freshOrders": 547,
     "more": 10
    },
+   "blanket": {
+    "stillLeaks": [
+     "no_free_money"
+    ],
+    "freshOrders": 547,
+    "more": 10,
+    "rules": 15
+   },
+   "overLimit": {
+    "orders": 118,
+    "ferret": 118,
+    "blanket": 118,
+    "paper": 67
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 333,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 1983,
+     "refused": 17
+    }
+   },
    "model": null
   },
   {
@@ -2254,7 +3514,7 @@
     "status": "fixed",
     "worst": 10500,
     "plans": 105405,
-    "ms": 1714,
+    "ms": 1653,
     "guards": [
      "on return, take back \"Category week\" if it is no longer earned",
      "refuse a return that breaks \"Category week\" if the refund can't cover it",
@@ -2284,6 +3544,30 @@
     "freshOrders": 698,
     "more": 2
    },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 698,
+    "more": 0,
+    "rules": 5
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 14,
+     "refused": 7
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 14,
+     "refused": 7
+    }
+   },
    "model": null
   },
   {
@@ -2304,7 +3588,7 @@
     "status": "fixed",
     "worst": 5080,
     "plans": 190214,
-    "ms": 4663,
+    "ms": 5025,
     "guards": [
      "\"Spend and save\" ignores gift cards",
      "\"BIG\" ignores gift cards",
@@ -2343,6 +3627,30 @@
     "freshOrders": 1193,
     "more": 356
    },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 1193,
+    "more": 0,
+    "rules": 14
+   },
+   "overLimit": {
+    "orders": 188,
+    "ferret": 188,
+    "blanket": 188,
+    "paper": 188
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 320,
+     "refused": 4
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 320,
+     "refused": 4
+    }
+   },
    "model": null
   },
   {
@@ -2363,7 +3671,7 @@
     "status": "needs_choice",
     "worst": 1976,
     "plans": 351505,
-    "ms": 7567,
+    "ms": 8932,
     "guards": [
      "gift cards earn no points",
      "\"Spend and save\" ignores gift cards",
@@ -2401,6 +3709,32 @@
     "freshOrders": 1152,
     "more": 0
    },
+   "blanket": {
+    "stillLeaks": [
+     "no_free_money"
+    ],
+    "freshOrders": 1152,
+    "more": 1,
+    "rules": 15
+   },
+   "overLimit": {
+    "orders": 290,
+    "ferret": 290,
+    "blanket": 290,
+    "paper": 237
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 202,
+     "refused": 1
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 202,
+     "refused": 9
+    }
+   },
    "model": null
   },
   {
@@ -2419,7 +3753,7 @@
     "status": "needs_choice",
     "worst": 2560,
     "plans": 205107,
-    "ms": 4618,
+    "ms": 5277,
     "guards": [
      "points already spent come out of the refund",
      "\"Spend and save\" ignores gift cards",
@@ -2456,6 +3790,32 @@
     "freshOrders": 642,
     "more": 0
    },
+   "blanket": {
+    "stillLeaks": [
+     "no_free_money"
+    ],
+    "freshOrders": 642,
+    "more": 0,
+    "rules": 12
+   },
+   "overLimit": {
+    "orders": 71,
+    "ferret": 71,
+    "blanket": 71,
+    "paper": 45
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 321,
+     "refused": 11
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 321,
+     "refused": 11
+    }
+   },
    "model": null
   },
   {
@@ -2468,7 +3828,7 @@
     "status": "no_leak",
     "worst": 0,
     "plans": 20000,
-    "ms": 198,
+    "ms": 296,
     "guards": [],
     "choice": null
    },
@@ -2479,6 +3839,30 @@
     "stillLeaks": [],
     "freshOrders": 928,
     "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 928,
+    "more": 0,
+    "rules": 5
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
    },
    "model": null
   },
@@ -2498,7 +3882,7 @@
     "status": "fixed",
     "worst": 1700,
     "plans": 114203,
-    "ms": 2138,
+    "ms": 2285,
     "guards": [
      "on return, take back \"Free delivery\" if it is no longer earned",
      "on return, take back \"Bundle\" if it is no longer earned",
@@ -2530,6 +3914,30 @@
     "freshOrders": 1020,
     "more": 0
    },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 1020,
+    "more": 0,
+    "rules": 9
+   },
+   "overLimit": {
+    "orders": 11,
+    "ferret": 11,
+    "blanket": 11,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 309,
+     "refused": 4
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 309,
+     "refused": 4
+    }
+   },
    "model": null
   },
   {
@@ -2548,7 +3956,7 @@
     "status": "fixed",
     "worst": 1000,
     "plans": 86602,
-    "ms": 1308,
+    "ms": 1346,
     "guards": [
      "\"Spend and save\" ignores gift cards",
      "on return, take back \"Spend and save\" if it is no longer earned"
@@ -2575,6 +3983,30 @@
     "freshOrders": 722,
     "more": 0
    },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 722,
+    "more": 0,
+    "rules": 8
+   },
+   "overLimit": {
+    "orders": 27,
+    "ferret": 27,
+    "blanket": 27,
+    "paper": 27
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 261,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 261,
+     "refused": 0
+    }
+   },
    "model": null
   },
   {
@@ -2591,7 +4023,7 @@
     "status": "fixed",
     "worst": 2018,
     "plans": 113505,
-    "ms": 1762,
+    "ms": 1723,
     "guards": [
      "on return, take back \"Spend and save\" if it is no longer earned",
      "refuse a return that breaks \"Spend and save\" if the refund can't cover it",
@@ -2620,6 +4052,30 @@
     "freshOrders": 758,
     "more": 0
    },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 758,
+    "more": 0,
+    "rules": 5
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 243,
+     "refused": 3
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 243,
+     "refused": 3
+    }
+   },
    "model": null
   },
   {
@@ -2636,7 +4092,7 @@
     "status": "fixed",
     "worst": 7557,
     "plans": 113330,
-    "ms": 2032,
+    "ms": 2171,
     "guards": [
      "on return, take back \"Two for the shelf\" if it is no longer earned",
      "refuse a return that breaks \"Two for the shelf\" if the refund can't cover it",
@@ -2667,6 +4123,30 @@
     ],
     "freshOrders": 855,
     "more": 89
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 855,
+    "more": 0,
+    "rules": 7
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 346,
+     "refused": 15
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 346,
+     "refused": 15
+    }
    },
    "model": null
   }

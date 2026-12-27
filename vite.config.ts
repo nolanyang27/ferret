@@ -25,8 +25,24 @@ const onePage = (): Plugin => ({
   },
 });
 
+/** Link previews. The picture needs a full address, which Vercel gives at build time and SITE_URL can give anywhere else. */
+const preview = (): Plugin => ({
+  name: 'link-preview',
+  transformIndexHtml() {
+    const host = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+    const site = process.env.SITE_URL ?? (host ? `https://${host}` : '');
+    const tag = (key: 'property' | 'name', name: string, content: string) => ({ tag: 'meta', attrs: { [key]: name, content }, injectTo: 'head' as const });
+    return [
+      tag('property', 'og:type', 'website'),
+      tag('property', 'og:title', "Ferret: find your store's free money before shoppers do"),
+      tag('property', 'og:description', 'Give it a store’s rules. It hunts for the order that walks out with the money, writes the rule that stops it, and checks that normal customers pay the same.'),
+      ...(site ? [tag('property', 'og:url', site), tag('property', 'og:image', new URL('/share.png', site).href), tag('name', 'twitter:card', 'summary_large_image')] : [tag('name', 'twitter:card', 'summary')]),
+    ];
+  },
+});
+
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), ...(mode === 'page' ? [onePage()] : [])],
+  plugins: [react(), ...(mode === 'page' ? [onePage()] : [preview()])],
   ...(mode === 'page' ? { publicDir: false as const, build: { outDir: 'dist-page', assetsInlineLimit: 10_000_000, modulePreload: { polyfill: false } } } : {}),
   server: { proxy: { '/api': 'http://127.0.0.1:8787' } },
   worker: { format: 'es' as const },
