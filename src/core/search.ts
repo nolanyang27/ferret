@@ -81,13 +81,27 @@ export function baskets(store: Store): Basket[] {
           } else {
             for (const target of [c.min, Math.ceil((c.min * 100) / (100 - deepest))]) {
               for (const b of [null, ...shelf]) {
-                const n = Math.ceil((target - (b && matches(c.on, b) ? b.price : 0)) / a.price);
-                if (n >= 0 && n <= 100) add([[a, n], ...(b ? [[b, 1] as [Product, number]] : []), ...extra]);
+                const others: [Product, number][] = [...(b ? [[b, 1] as [Product, number]] : []), ...extra];
+                const counted = others.reduce((sum, [p, q]) => sum + (matches(c.on, p) ? p.price * q : 0), 0);
+                // The free item can count toward the amount that earns it, so both edges are tried.
+                for (const already of new Set([b && matches(c.on, b) ? b.price : 0, counted])) {
+                  const n = Math.ceil((target - already) / a.price);
+                  if (n >= 0 && n <= 100) add([[a, n], ...others]);
+                }
               }
             }
           }
         }
       }
+    }
+  }
+  // A percentage grows with the basket. Past some size it is worth more than the item that earned it.
+  for (const { when, then } of store.rules) if (then.type === 'percent') for (const c of when) for (const a of shelf) {
+    if (!matches(c.type === 'buy' ? c.item : c.on, a)) continue;
+    const earns = c.type === 'buy' ? c.qty : Math.ceil(c.min / a.price);
+    for (const b of shelf) if (b !== a && matches(then.on, b)) {
+      const n = Math.floor((a.price * 100) / (then.off * b.price)) + 1;
+      if (earns <= 100 && n <= 40) add([[a, earns], [b, n]]);
     }
   }
   for (const [i, a] of shelf.entries()) {

@@ -84,7 +84,7 @@ export function paperFix(store: Store, intent: Intent): Store {
 }
 
 /** Everything small, in order, with no cleverness: up to three items (or a stack of one plus one), every code, every way to send it back. */
-function* small(store: Store): Generator<Plan> {
+export function* small(store: Store): Generator<Plan> {
   const p = store.products;
   const baskets: Basket[] = [];
   const add = (...ids: string[]) => { const b: Basket = {}; for (const id of ids) b[id] = (b[id] ?? 0) + 1; baskets.push(b); };

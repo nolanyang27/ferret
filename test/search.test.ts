@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'vitest';
 import { judge } from '../src/core/promises.ts';
-import { hunt } from '../src/core/search.ts';
+import { baskets, hunt } from '../src/core/search.ts';
+import { makeStore } from '../bench/stores.ts';
 import type { Intent, Rule, Store } from '../src/core/types.ts';
-import { back, big, bootsSocks, buy, store, ten, wants } from './fixtures.ts';
+import { back, big, boots, bootsSocks, buy, flask, socks, store, ten, wants } from './fixtures.ts';
 
 const run = (s: Store, intent: Intent = wants, over = {}) => {
   const it = hunt(s, intent, { budget: 20000, seed: 1, ...over });
@@ -49,6 +50,18 @@ describe('judging a plan against the promises', () => {
 });
 
 describe('hunting', () => {
+  test('small baskets include one that earns a gift only because the gift itself counts', () => {
+    // Practice store 43: spend $70 with the $18 gift inside, send the gift back, and free delivery was never earned.
+    const { store: s } = makeStore(43);
+    const total = (b: Record<string, number>) => s.products.reduce((n, p) => n + (b[p.id] ?? 0) * p.price, 0);
+    expect(baskets(s).some((b) => b.bands === 1 && total(b) >= 7000 && total(b) - 1800 < 6000)).toBe(true);
+  });
+  test('small baskets include one so big that a percentage is worth more than the item that earns it', () => {
+    const rule: Rule = { id: 'pair', name: 'Pair', when: [{ type: 'buy', item: { type: 'product', id: 'flask' }, qty: 1 }], then: { type: 'percent', off: 5, on: { type: 'category', id: 'shoes' } } };
+    const s = store({ products: [boots, socks, flask], rules: [rule], guards: [{ type: 'recheck', rule: 'pair' }] });
+    // 5% off six pairs of boots is $36, and the flask is $30.
+    expect(baskets(s)).toContainEqual({ flask: 1, boots: 6 });
+  });
   test('nor is holding them over several orders', () => {
     const s = store({ points: { perDollar: 5, centsPerPoint: 2, takenBackOnReturn: false }, guards: [{ type: 'points_settle' }] });
     const spend = { usePoints: true };

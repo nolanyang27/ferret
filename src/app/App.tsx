@@ -11,7 +11,8 @@ import { load, save, withoutRule } from './saved.ts';
 const today = () => new Date().toISOString().slice(0, 10);
 
 export function App() {
-  if (location.pathname !== '/' && location.pathname !== '/index.html' && !location.pathname.includes('artifact')) return <NotFound />;
+  // The one-file page can sit at any address, so only the hosted app has wrong ones.
+  if (import.meta.env.MODE !== 'page' && location.pathname !== '/' && location.pathname !== '/index.html') return <NotFound />;
   return <Ferret />;
 }
 
@@ -34,7 +35,7 @@ function Ferret() {
 
   useEffect(() => save(saved), [saved]);
   useEffect(() => {
-    if (!location.protocol.startsWith('http')) return;
+    if (import.meta.env.MODE === 'page') return;
     fetch('/api/health').then((r) => (r.ok ? r.json() : null)).then((h: { model?: string | null } | null) => setModelName(h?.model ?? null)).catch(() => setModelName(null));
   }, []);
   useEffect(() => () => stop.current(), []);

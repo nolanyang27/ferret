@@ -118,7 +118,7 @@ class Run {
 
     // A rule that breaks a promise all by itself is a decision, not a loophole.
     let choice: Report['choice'];
-    let stuck: Report['choice'];
+    const stuck: NonNullable<Report['choice']>[] = [];
     const setAside = new Set<string>();
     // Two tricks can share a name and need different rules. A kind is only given up on after two different examples of it.
     const failures = new Map<string, Set<string>>();
@@ -147,8 +147,7 @@ class Run {
         const fixed = await this.repair(leak);
         if (!fixed) {
           giveUp(leak);
-          const near = this.nearest(leak);
-          stuck = { leak, reason: 'Every rule that stops this also changes what normal customers pay.', options: this.stuckOptions(leak, near), ...(near ? { bestFix: near } : {}) };
+          stuck.push(this.stuckOn(leak));
           continue;
         }
         this.current = fixed.store;
@@ -174,8 +173,12 @@ class Run {
       open = late;
     }
     await this.dropSpareGuards();
-    if (stuck && this.stillOpen([]).some((l) => l.id === stuck!.leak.id)) choice ??= stuck;
-    return choice ? { status: 'needs_choice', choice } : { status: this.stillOpen([]).length ? 'needs_choice' : 'fixed' };
+    const left = this.stillOpen([]);
+    if (left[0]) {
+      const same = stuck.find((c) => left.some((l) => l.id === c.leak.id));
+      choice ??= same ?? this.stuckOn(left[0]);
+    }
+    return choice ? { status: 'needs_choice', choice } : { status: 'fixed' };
   }
 
   private replayMemory(): Plan[] {
@@ -230,7 +233,7 @@ class Run {
     if (first.leaks.length) for (const p of this.o.intent.promises) {
       if (first.leaks.some((l) => l.promise === p.type)) continue;
       const alone = await new Toolbelt(role, store, { words: '', promises: [p] }, this.as(role, 'search'), this.o.signal)
-        .search({ budget: Math.round((budget / 5) * this.effort), seed: this.seed + this.round * 101 + 29, seeds: first.leaks.map((l) => l.plan), mutate: 0.3 });
+        .search({ budget: Math.round((budget / 4 + 5000) * this.effort), seed: this.seed + this.round * 101 + 29, seeds: first.leaks.map((l) => l.plan), mutate: 0.3 });
       this.tried += alone.tried;
       first.leaks.push(...alone.leaks);
     }
@@ -385,6 +388,11 @@ class Run {
       { text: 'Keep the rule and raise your limit', effect: `Up to ${money(leak.amount)} below your limit on an order like this one.` },
       { text: `Add: ${formatGuard(guard, this.current)}`, effect: `${c.more.toLocaleString('en-US')} of ${c.orders.toLocaleString('en-US')} simulated plain orders would cost more.` },
     ];
+  }
+
+  private stuckOn(leak: Leak): NonNullable<Report['choice']> {
+    const near = this.nearest(leak);
+    return { leak, reason: 'Every rule that stops this also changes what normal customers pay.', options: this.stuckOptions(leak, near), ...(near ? { bestFix: near } : {}) };
   }
 
   private stuckOptions(leak: Leak, near?: Fix) {

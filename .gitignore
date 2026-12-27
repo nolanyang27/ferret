@@ -5,3 +5,4 @@ dist
 .ferret
 *.log
 .vendure
+dist-page

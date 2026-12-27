@@ -11,6 +11,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:page": "vite build --mode page",
     "start": "node server/node.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
