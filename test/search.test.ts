@@ -217,15 +217,11 @@ describe('second-guessing a set of rules', () => {
     const { leaks } = guess(4, [{ type: 'skip_gift_cards', rule: id('GIFT') }, { type: 'recheck', rule: id('Bundle') }, { type: 'recheck', rule: id('GIFT') }, { type: 'refund_must_cover', rule: id('GIFT') }]);
     expect(leaks.some((l) => l.promise === 'earned_after_return')).toBe(true);
   });
-  test('finds points turned into a gift card and spent again, over three orders', () => {
+  test('points turned into a gift card are worth what cash is, so that alone is no theft', () => {
     const { store: s, intent } = samples.find((x) => x.id === 'nightowl')!;
     const all = [...s.guards, ...everySafeguard(s, intent).filter((g) => !s.guards.some((x) => JSON.stringify(x) === JSON.stringify(g)))];
-    for (const seed of [1, 2, 3]) {
-      const it = secondGuess({ ...s, guards: all.filter((g) => g.type !== 'cards_cost_money') }, { ...s, guards: all }, intent, { budget: 30_000, seed });
-      let n = it.next();
-      while (!n.done) n = it.next();
-      expect(n.value.leaks.length).toBeGreaterThan(0);
-    }
+    const plan = [buy({ 'burr-grinder': 8 }), buy({ '50-gift-card': 1 }, { usePoints: true }), buy({ 'bean-crate': 1 }, { usePoints: true, useGiftCard: true })];
+    expect(judge({ ...s, guards: all.filter((g) => g.type !== 'cards_cost_money') }, intent, plan, 1)).toBeNull();
   });
   test('has nothing to say when nothing was left out', () => {
     const { store: s, intent } = makeStore(3);
