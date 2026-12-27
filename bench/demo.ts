@@ -22,6 +22,9 @@ for (const { name, store, intent } of all) {
     console.log(`  leaks: ${r.leaks.length ? r.leaks.map((l) => `${l.headline} (${money(l.amount)})`).join('; ') : 'none'}`);
     console.log(`  plans tried: ${r.plansTried.toLocaleString('en-US')}   worst loss before: ${money(r.worstBefore)}   after: ${money(r.worstAfter)}`);
     console.log(`  normal orders: ${n.same} of ${n.orders} the same, ${n.more} more, ${n.less} less. Already past the limit and now dearer: ${n.overLimit}`);
+    if (r.heist) console.log(`  one shopper with ${money(r.heist.before.wallet)} and ${r.heist.before.steps} steps: takes ${money(r.heist.before.loss)} before, ${money(r.heist.after?.loss ?? 0)} after`);
+    if (r.proof) console.log(`  smallest set: ${r.patch?.guards.length} rules picked from ${r.proof.choices}. ${r.proof.smaller.toLocaleString('en-US')} smaller sets ${r.proof.complete ? 'ruled out' : 'looked at, not all of them'}, against ${r.proof.tricks} tricks and ${r.proof.orders} normal orders`);
+    console.log(`  requests to tools: ${r.log?.length ?? 0}, refused: ${r.log?.filter((l) => !l.allowed).length ?? 0}   took ${(r.ms / 1000).toFixed(1)} s`);
     if (r.patch) {
       const o = ordinaryReturns(store, r.storeAfter, 7, 20_000);
       const pct = (x: number) => `${((100 * x) / o.tried).toFixed(1)}%`;
