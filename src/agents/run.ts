@@ -174,12 +174,12 @@ class Run {
   }
 
   /** Known leaks that still work in the repaired store, described as they are now. */
-  private stillOpen(extra: Leak[]): Leak[] {
+  private stillOpen(extra: Leak[], store = this.current): Leak[] {
     const all = new Map<string, Leak>();
     for (const l of [...extra, ...this.known]) {
-      const f = judge(this.current, this.o.intent, l.plan);
+      const f = judge(store, this.o.intent, l.plan);
       if (!f) continue;
-      const now = describeLeak(this.current, this.o.intent, l.plan, f, l.foundBy);
+      const now = describeLeak(store, this.o.intent, l.plan, f, l.foundBy);
       const old = all.get(now.id);
       if (!old || perUnit(now.plan, now.amount) > perUnit(old.plan, old.amount)) all.set(now.id, now);
     }
@@ -310,7 +310,7 @@ class Run {
 
     fix.status = 'passed';
     this.remember(again.leaks);
-    const worstLeft = Math.max(0, ...this.known.map((l) => judge(copy, intent, l.plan)?.amount ?? 0));
+    const worstLeft = this.stillOpen([], copy)[0]?.amount ?? 0;
     this.as('auditor', 'system')({ type: 'fix.passed', fixId: fix.id, worstLeft });
     return { passed: true, reason: '', store: copy, next: again.leaks };
   }
@@ -394,7 +394,7 @@ class Run {
       fixes: this.fixes,
       patch: guards.length ? { guards, text: guards.map((g) => formatGuard(g, store)), hash: await patchHash(store, guards) } : null,
       worstBefore: worst?.amount ?? 0,
-      worstAfter: stopped ? worst?.amount ?? 0 : Math.max(0, ...this.known.map((l) => judge(after, intent, l.plan)?.amount ?? 0)),
+      worstAfter: stopped ? worst?.amount ?? 0 : this.stillOpen([])[0]?.amount ?? 0,
       plansTried: this.tried,
       normal,
       ...(again ? { replay: { receipt: again.receipt, kept: again.kept, netPaid: again.net, refused: again.refused } } : {}),
