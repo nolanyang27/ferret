@@ -1,0 +1,165 @@
+import { useState } from 'react';
+import type { Intent, MemoryEntry, Rule, RunEvent, Store } from './core-types';
+import { Mark } from './art';
+import { IntentDialog, RuleDialog } from './Dialogs';
+import { Memory } from './Memory';
+import { OrdersWall } from './OrdersWall';
+import { Notice, Panel } from './Panel';
+import { Relay } from './Relay';
+import { Score } from './Score';
+import { PlayedStage, ShopStage } from './ShopStage';
+import { RuleRail } from './Tickets';
+import { usePlayback } from './usePlayback';
+import { ordersOf, replayOf } from './view';
+
+export type ModelStatus =
+  | { kind: 'ready'; name: string } | { kind: 'none' } | { kind: 'off' }
+  | { kind: 'problem'; text: string };
+
+export interface ScreenProps {
+  /** Shown beside the store's name whenever the run isn't live, for example "Recorded run". */
+  sourceLabel?: string;
+  stores: { id: string; name: string }[];
+  /** Absent while it loads. */
+  store?: Store;
+  loadError?: string | null;
+  intent: Intent;
+  events: RunEvent[];
+  /** Changes with every new run. */
+  runKey: string;
+  model: ModelStatus;
+  memory: MemoryEntry[];
+  replaying?: boolean;
+  replayResult?: { total: number; stillWork: number };
+  approved: boolean;
+  declined: boolean;
+  /** The approval was refused because the store changed. */
+  stale?: boolean;
+  approvedText?: string[];
+  textError?: { line: number; message: string } | null;
+  readingWords?: boolean;
+  readError?: string | null;
+  onRetryLoad: () => void;
+  onPickStore: (id: string) => void;
+  /** Return false to keep the dialog open, for example when the text can't be read. */
+  onAddRule: (r: Rule) => void;
+  onRuleText: (t: string) => boolean;
+  onRemoveRule: (id: string) => void;
+  onIntent: (i: Intent) => void;
+  onReadWords: (t: string) => void;
+  onRun: () => void;
+  onStop: () => void;
+  onApprove: (hash: string) => void;
+  onDecline: () => void;
+  onUndo: () => void;
+  onReplayMemory: () => void;
+  onUseModel: (on: boolean) => void;
+}
+
+export function Screen(p: ScreenProps) {
+  const play = usePlayback(p.events, p.runKey);
+  const { view } = play;
+  const [dialog, setDialog] = useState<'rule' | 'intent' | null>(null);
+  const [tab, setTab] = useState<'orders' | 'shop'>('orders');
+
+  const report = view.report;
+  const leak = view.leaks[0];
+  const fix = view.fixes.at(-1);
+  const normalCheck = fix?.checks.find((c) => c.check === 'normal_same');
+  const inFix = view.phase === 'fixing' || view.phase === 'rejected' || view.phase === 'passed';
+  const finished = view.phase === 'done' && report?.status === 'fixed';
+  const choosing = view.phase === 'done' && report?.status === 'needs_choice';
+  const canShowOrders = (inFix || finished || choosing) && Boolean(normalCheck || report?.normal.orders);
+  const after = leak && replayOf(leak, report);
+  const showOrders = canShowOrders && !(finished && tab === 'shop');
+
+  const normal = finished && report ? { orders: report.normal.orders, same: report.normal.same }
+    : normalCheck ? { orders: normalCheck.tried, same: normalCheck.tried - (normalCheck.changed?.length ?? 0) } : undefined;
+  const closed = finished && !p.declined;
+  const worst = view.phase === 'idle' ? undefined
+    : closed ? report?.worstAfter
+    : view.phase === 'done' && report ? report.worstBefore
+    : view.phase === 'theft' && !play.theftOver ? undefined
+    : leak ? view.worst : undefined;
+  // While the store is running nobody edits the rules under it.
+  const running = view.phase !== 'idle' && view.phase !== 'done';
+
+  return (
+    <>
+      <a className="skip" href="#main">Skip to the store</a>
+      <header className="top">
+        <a className="brand" href="./"><Mark /><b>Ferret</b></a>
+        <label className="store-pick"><span className="sr">Store</span>
+          <select value={p.store?.id ?? ''} onChange={(e) => p.onPickStore(e.target.value)} disabled={!p.store || running}>
+            {!p.store && <option value="">Opening the store</option>}
+            {p.stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+          </select>
+        </label>
+        {p.sourceLabel && <span className="source">{p.sourceLabel}</span>}
+        <span className="model">
+          {p.model.kind === 'none' ? 'No AI model connected'
+            : <label><input type="checkbox" role="switch" checked={p.model.kind !== 'off'} disabled={running} onChange={(e) => p.onUseModel(e.target.checked)} /> <span>AI model{p.model.kind === 'ready' && <span className="model-name">: {p.model.name}</span>}</span></label>}
+        </span>
+      </header>
+
+      <main id="main">
+        <div className="bench">
+          {p.loadError ? (
+            <section className="panel" role="alert">
+              <h1>The store didn’t open.</h1>
+              <div className="panel-body"><p className="lede">{p.loadError}</p></div>
+              <div className="actions"><button type="button" className="press" onClick={p.onRetryLoad}>Try again</button></div>
+            </section>
+          ) : (
+            <Panel view={view} storeName={p.store?.name ?? 'the store'} products={p.store?.products ?? []} intent={p.intent} step={play.step} busy={!p.store}
+              theftOver={play.theftOver} waiting={play.waiting} paused={play.paused} approved={p.approved} declined={p.declined} stale={p.stale}
+              onRun={() => { setTab('orders'); toTop(); p.onRun(); }} onStop={p.onStop} onFix={() => { toTop(); play.openGate(); }} onReplayTheft={play.replayTheft} onSkipTheft={play.skipTheft}
+              onPause={play.setPaused} onApprove={p.onApprove} onDecline={p.onDecline} onUndo={p.onUndo}
+              onEditIntent={() => setDialog('intent')} onAddRule={() => setDialog('rule')} />
+          )}
+
+          <div className="stage">
+            {(p.model.kind === 'none' && view.phase === 'idle' && !p.loadError) && <Notice title="No AI model is connected.">Plain search and the built-in fixer are running.</Notice>}
+            {p.model.kind === 'problem' && <Notice title={p.model.text}>The run carries on with plain search.</Notice>}
+            {p.model.kind !== 'problem' && view.problems.length > 0 && <Notice title={view.problems.at(-1) ?? ''}>The run carries on with plain search.</Notice>}
+            {finished && report?.replay && (
+              <div className="tabs" role="group" aria-label="What to look at">
+                <button type="button" aria-pressed={tab === 'orders'} onClick={() => setTab('orders')}>Normal orders</button>
+                <button type="button" aria-pressed={tab === 'shop'} onClick={() => setTab('shop')}>Same trick, new rule</button>
+              </div>
+            )}
+            {showOrders
+              ? <OrdersWall orders={ordersOf(normalCheck, report)} total={normal?.orders ?? 0} changedCount={(normal?.orders ?? 0) - (normal?.same ?? 0)} />
+              : after && closed ? <PlayedStage products={p.store?.products ?? []} leak={after} />
+              : <ShopStage products={p.store?.products ?? PLACEHOLDER} loading={!p.store} hunting={view.phase === 'hunting' && !play.paused}
+                  leak={view.phase === 'theft' || (inFix && !normalCheck) ? leak : undefined} step={view.phase === 'theft' ? play.step : 99} />}
+            {p.store && <RuleRail store={p.store} used={play.theftOver && leak && !closed ? leak.rules : []} approved={p.approved ? p.approvedText : []}
+              onAdd={running ? undefined : () => setDialog('rule')} onRemove={running ? undefined : p.onRemoveRule} />}
+          </div>
+        </div>
+        <Score worst={worst} normal={normal} proposed={closed && !p.approved} trying={inFix || choosing} noChange={view.phase === 'done' && report?.status === 'no_leak'} />
+        <Relay events={play.visible} waitingForPerson={finished && !p.approved && !p.declined} approved={p.approved} />
+        <Memory entries={p.memory} replaying={p.replaying} result={p.replayResult} onReplay={p.onReplayMemory} />
+      </main>
+
+      {p.store && <RuleDialog open={dialog === 'rule'} store={p.store} textError={p.textError} onClose={() => setDialog(null)}
+        onAddRule={(r) => { p.onAddRule(r); setDialog(null); toTop(); }}
+        onRuleText={(t) => { if (p.onRuleText(t)) { setDialog(null); toTop(); } }} />}
+      {p.store && <IntentDialog open={dialog === 'intent'} intent={p.intent} store={p.store} canRead={p.model.kind === 'ready'} reading={p.readingWords} readError={p.readError}
+        onClose={() => setDialog(null)} onIntent={p.onIntent} onReadWords={p.onReadWords} />}
+    </>
+  );
+}
+
+/** On a phone the store sits above the button, so bring it back into view. */
+const toTop = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+
+const PLACEHOLDER: Store['products'] = ['Boots', 'Socks', 'Shirt', 'Mug'].map((name) => ({ id: name, name, price: 0, category: '' }));
+
+export function NotFound() {
+  return (
+    <main className="lost">
+      <div><h1>Nothing hangs here.</h1><p className="lede">This page doesn’t exist.</p><a className="press" href="./">Go to the store</a></div>
+    </main>
+  );
+}

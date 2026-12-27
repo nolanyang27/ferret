@@ -1,0 +1,75 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { RunEvent } from './core-types';
+import { viewOf } from './view';
+
+/** How long each moment rests on screen, in one place so the pace is easy to tune. */
+export const PACE = {
+  progress: 260, leak: 0, propose: 2600, check: 1500, rejected: 5200, passed: 900, other: 120, theftStep: 2100,
+};
+
+function restAfter(e: RunEvent): number {
+  switch (e.type) {
+    case 'search.progress': return PACE.progress;
+    case 'fix.proposed': return PACE.propose;
+    case 'check.result': return PACE.check;
+    case 'fix.rejected': return PACE.rejected;
+    case 'fix.passed': return PACE.passed;
+    default: return PACE.other;
+  }
+}
+
+export function useReducedMotion(): boolean {
+  const q = '(prefers-reduced-motion: reduce)';
+  const [on, set] = useState(() => typeof matchMedia !== 'undefined' && matchMedia(q).matches);
+  useEffect(() => {
+    const m = matchMedia(q);
+    const f = () => set(m.matches);
+    m.addEventListener('change', f);
+    return () => m.removeEventListener('change', f);
+  }, []);
+  return on;
+}
+
+/**
+ * Shows a run's events at a readable pace. It waits at one gate, after the theft,
+ * until `openGate` is called. Events may keep arriving while it plays.
+ */
+export function usePlayback(events: RunEvent[], runKey: string) {
+  const [shown, setShown] = useState(0);
+  const [step, setStep] = useState(0);
+  const [gateOpen, setGate] = useState(false);
+  const [paused, setPaused] = useState(false);
+  useEffect(() => { setShown(0); setStep(0); setGate(false); setPaused(false); }, [runKey]);
+
+  const visible = useMemo(() => events.slice(0, shown), [events, shown]);
+  const view = useMemo(() => viewOf(visible), [visible]);
+  const theftSteps = view.leaks[0]?.receipt.length ?? 0;
+  const next = events[shown];
+  // The gate stands before the first thing that isn't another leak.
+  const atGate = view.phase === 'theft' && !gateOpen && next !== undefined && next.type !== 'leak.found';
+
+  useEffect(() => {
+    if (paused || !next || atGate) return;
+    const last = events[shown - 1];
+    const id = setTimeout(() => setShown((n) => n + 1), last ? restAfter(last) : 0);
+    return () => clearTimeout(id);
+  }, [events, shown, next, atGate, paused]);
+
+  // step 0 = everything still on the wall, theftSteps + 1 = the reveal
+  useEffect(() => {
+    if (view.phase !== 'theft' || paused || step > theftSteps) return;
+    const id = setTimeout(() => setStep((s) => s + 1), step === 0 ? 700 : PACE.theftStep);
+    return () => clearTimeout(id);
+  }, [view.phase, paused, step, theftSteps]);
+
+  return {
+    view, visible, step, paused,
+    theftOver: view.phase !== 'theft' || step > theftSteps,
+    waiting: atGate && step > theftSteps,
+    openGate: useCallback(() => setGate(true), []),
+    replayTheft: useCallback(() => setStep(0), []),
+    skipTheft: useCallback(() => setStep(theftSteps + 1), [theftSteps]),
+    setPaused,
+    skipToEnd: useCallback(() => { setGate(true); setShown(events.length); }, [events.length]),
+  };
+}

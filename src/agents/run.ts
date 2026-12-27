@@ -120,7 +120,7 @@ class Run {
       const leak = open.find((l) => !setAside.has(l.id));
       if (leak) {
         this.round++;
-        this.as('shopper', 'system')({ type: 'agent.handoff', to: 'fixer', text: `${leak.headline}. Loses ${money(leak.amount)}.` });
+        this.as('shopper', 'system')({ type: 'agent.handoff', to: 'fixer', text: `${leak.headline}. Loses ${money(leak.amount)}.`, leak });
         const fixed = await this.repair(leak);
         if (!fixed) {
           setAside.add(leak.id);
@@ -287,7 +287,7 @@ class Run {
       ? `${n(same.more)} of ${n(same.orders)} normal orders would cost more.`
       : (same.less ? `${n(same.same)} of ${n(same.orders)} normal orders cost the same, to the cent. The other ${n(same.less)} cost less.` : `All ${n(same.orders)} normal orders cost the same, to the cent.`)
         + (moved ? ` ${n(moved)} plain ${moved === 1 ? 'order was' : 'orders were'} already past what you allow, and will change.` : '');
-    if (!report('cashier', { check: 'normal_same', pass: samePass, detail: sameDetail, tried: same.orders, changed: same.changed, sample: same.sample })) return reject(sameDetail);
+    if (!report('cashier', { check: 'normal_same', pass: samePass, detail: sameDetail, tried: same.orders, counts: { orders: same.orders, same: same.same, more: same.more, less: same.less }, changed: same.changed, sample: same.sample })) return reject(sameDetail);
 
     const again = await this.belt('auditor', copy).search({ budget: Math.round(8000 * this.effort), seed: this.seed + this.fixes.length * 17, seeds: this.known.map((l) => l.plan), mutate: 0.4 });
     this.tried += again.tried;
@@ -298,8 +298,9 @@ class Run {
     if (!report('auditor', { check: 'no_new_leak', pass: !opened, detail, tried: again.tried, ...(opened ? { leak: opened } : {}) })) return reject(detail);
 
     fix.status = 'passed';
-    this.as('auditor', 'system')({ type: 'fix.passed', fixId: fix.id });
     this.remember(again.leaks);
+    const worstLeft = Math.max(0, ...this.known.map((l) => judge(copy, intent, l.plan)?.amount ?? 0));
+    this.as('auditor', 'system')({ type: 'fix.passed', fixId: fix.id, worstLeft });
     return { passed: true, reason: '', store: copy, next: again.leaks };
   }
 

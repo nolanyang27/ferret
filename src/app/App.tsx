@@ -1,0 +1,129 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { approve } from '../agents/approve.ts';
+import { learn, replay } from '../agents/memory.ts';
+import { formatRule, parseRules } from '../core/language.ts';
+import { samples } from '../core/samples.ts';
+import type { Intent, Report, Rule, RunEvent, Store } from '../core/types.ts';
+import { NotFound, Screen, type ModelStatus } from '../screens/index.ts';
+import { problemIn, startRun } from './runner.ts';
+import { load, save, withoutRule } from './saved.ts';
+
+const today = () => new Date().toISOString().slice(0, 10);
+
+export function App() {
+  if (location.pathname !== '/' && location.pathname !== '/index.html' && !location.pathname.includes('artifact')) return <NotFound />;
+  return <Ferret />;
+}
+
+function Ferret() {
+  const [saved, setSaved] = useState(load);
+  const [run, setRun] = useState({ key: 0, events: [] as RunEvent[], problem: null as string | null });
+  const [ending, setEnding] = useState<{ approved: boolean; declined: boolean; stale: boolean; before: Store | null }>({ approved: false, declined: false, stale: false, before: null });
+  const [modelName, setModelName] = useState<string | null>(null);
+  const [useModel, setUseModel] = useState(true);
+  const [textError, setTextError] = useState<{ line: number; message: string } | null>(null);
+  const [reading, setReading] = useState({ busy: false, error: null as string | null });
+  const [replayResult, setReplayResult] = useState<{ total: number; stillWork: number }>();
+  const stop = useRef<() => void>(() => {});
+  const runs = useRef(0);
+
+  const store = saved.stores[saved.current]!;
+  const intent = saved.intents[saved.current]!;
+  const last = run.events.at(-1);
+  const report: Report | null = last?.type === 'run.finished' ? last.report : null;
+
+  useEffect(() => save(saved), [saved]);
+  useEffect(() => {
+    if (!location.protocol.startsWith('http')) return;
+    fetch('/api/health').then((r) => (r.ok ? r.json() : null)).then((h: { model?: string | null } | null) => setModelName(h?.model ?? null)).catch(() => setModelName(null));
+  }, []);
+  useEffect(() => () => stop.current(), []);
+
+  const clear = () => {
+    stop.current();
+    runs.current++;
+    setRun({ key: runs.current, events: [], problem: null });
+    setEnding({ approved: false, declined: false, stale: false, before: null });
+    setReplayResult(undefined);
+  };
+  const setStore = (next: Store) => setSaved((s) => ({ ...s, stores: { ...s.stores, [next.id]: next } }));
+
+  const begin = (on: Store) => {
+    clear();
+    const mine = runs.current;
+    const add = (e: RunEvent) => {
+      if (mine !== runs.current) return;
+      setRun((r) => ({ ...r, events: [...r.events, e] }));
+      if (e.type === 'run.finished') setSaved((s) => ({ ...s, memory: learn(s.memory, e.report, false, today()) }));
+    };
+    const trouble = (problem: string) => { if (mine === runs.current) setRun((r) => ({ ...r, problem })); };
+    stop.current = startRun({ store: on, intent, memory: saved.memory, seed: 1 }, modelName !== null && useModel, add, trouble);
+  };
+
+  const addRules = (rules: Rule[]) => {
+    const next = { ...store, rules: [...store.rules, ...rules] };
+    setStore(next);
+    begin(next);
+  };
+  /** Both ways in go through the same reader, so a form can't make a rule the language can't say. */
+  const readRules = (text: string) => {
+    const { rules, problems } = parseRules(text, store);
+    const error = problems[0] ?? (rules.length ? null : { line: 1, message: 'Type a rule first.' });
+    setTextError(error);
+    if (error) return false;
+    addRules(rules);
+    return true;
+  };
+
+  const onApprove = async (hash: string) => {
+    if (!report) return;
+    const r = await approve(store, report, hash);
+    if (!r.ok) return setEnding((e) => ({ ...e, stale: true }));
+    setStore(r.store);
+    setSaved((s) => ({ ...s, memory: learn(s.memory, report, true, today()) }));
+    setEnding({ approved: true, declined: false, stale: false, before: store });
+  };
+
+  const onReadWords = useCallback(async (words: string) => {
+    setReading({ busy: true, error: null });
+    try {
+      const res = await fetch('/api/words', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ words }) });
+      if (!res.ok) throw new Error(await problemIn(res));
+      const read = await res.json() as Intent;
+      setSaved((s) => ({ ...s, intents: { ...s.intents, [s.current]: read } }));
+      setReading({ busy: false, error: null });
+    } catch (e) {
+      setReading({ busy: false, error: `${e instanceof Error ? e.message : 'That failed.'} Use the switches below.` });
+    }
+  }, []);
+
+  const model: ModelStatus = modelName === null ? { kind: 'none' }
+    : !useModel ? { kind: 'off' }
+    : run.problem ? { kind: 'problem', text: run.problem }
+    : { kind: 'ready', name: modelName };
+
+  return (
+    <Screen
+      stores={samples.map((s) => ({ id: s.store.id, name: s.title }))}
+      store={store} intent={intent} events={run.events} runKey={String(run.key)} model={model}
+      loadError={modelName === null ? run.problem : null}
+      memory={saved.memory.filter((m) => m.storeId === store.id)} replayResult={replayResult}
+      approved={ending.approved} declined={ending.declined} stale={ending.stale} approvedText={ending.approved ? report?.patch?.text : undefined}
+      textError={textError} readingWords={reading.busy} readError={reading.error}
+      onRetryLoad={clear}
+      onPickStore={(id) => { clear(); setSaved((s) => ({ ...s, current: id })); }}
+      onAddRule={(r) => readRules(formatRule({ ...r, name: r.name.replace(/"/g, '').slice(0, 60) || 'New sale' }, store))}
+      onRuleText={readRules}
+      onRemoveRule={(id) => { clear(); setStore(withoutRule(store, id)); }}
+      onIntent={(i) => { clear(); setSaved((s) => ({ ...s, intents: { ...s.intents, [s.current]: i } })); }}
+      onReadWords={onReadWords}
+      onRun={() => begin(store)}
+      onStop={() => stop.current()}
+      onApprove={onApprove}
+      onDecline={() => setEnding((e) => ({ ...e, declined: true }))}
+      onUndo={() => { if (ending.before) setStore(ending.before); clear(); }}
+      onReplayMemory={() => { const r = replay(saved.memory, store, intent); setReplayResult({ total: r.length, stillWork: r.filter((x) => x.loses > 0).length }); }}
+      onUseModel={setUseModel}
+    />
+  );
+}

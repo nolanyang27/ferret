@@ -150,6 +150,8 @@ export interface CheckResult {
   /** Plain sentence with the count in it. */
   detail: string;
   tried: number;
+  /** For normal_same: the full counts. `changed` and `sample` only list some of them. */
+  counts?: { orders: number; same: number; more: number; less: number };
   /** For normal_same: orders whose price moved. At most 5 are listed. */
   changed?: NormalOrder[];
   /** For normal_same: up to 60 orders with real prices, changed ones first. */
@@ -207,13 +209,13 @@ export interface EventBase {
 export type EventBody =
   | { type: 'run.started'; storeName: string; model: string | null; note: string }
   | { type: 'agent.started'; text: string }
-  | { type: 'agent.handoff'; to: Actor; text: string }
+  | { type: 'agent.handoff'; to: Actor; text: string; leak: Leak }
   | { type: 'search.progress'; tried: number; leaking: number; worst: Cents }
   | { type: 'leak.found'; leak: Leak }
   | { type: 'fix.proposed'; fix: Fix }
   | { type: 'check.result'; fixId: string; result: CheckResult }
   | { type: 'fix.rejected'; fixId: string; reason: string }
-  | { type: 'fix.passed'; fixId: string }
+  | { type: 'fix.passed'; fixId: string; /** The most a shopper can still take, over every known leak. */ worstLeft: Cents }
   | { type: 'memory.replayed'; total: number; stillWork: number }
   | { type: 'tool.called'; tool: string; text: string }
   | { type: 'tool.denied'; tool: string; text: string }

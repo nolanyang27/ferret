@@ -1,0 +1,63 @@
+import type { ReactNode } from 'react';
+import type { Rule, Selector, Store } from './core-types';
+import { money } from './money';
+
+export function selectorText(s: Selector, store: Store): string {
+  if (s.type === 'any') return 'everything';
+  if (s.type === 'category') return `anything in ${s.id}`;
+  return store.products.find((p) => p.id === s.id)?.name ?? s.id;
+}
+
+/** A rule in one plain line, for its ticket. */
+export function ruleText(r: Rule, store: Store): string {
+  const when = r.when.map((c) => c.type === 'buy'
+    ? `buy ${c.qty > 1 ? `${c.qty} ` : ''}${selectorText(c.item, store)}`
+    : `spend ${money(c.min)}`).join(' and ');
+  const e = r.then;
+  const then = e.type === 'percent' ? `${e.off}% off ${selectorText(e.on, store)}`
+    : e.type === 'amount' ? `${money(e.off)} off`
+    : e.type === 'free' ? `get ${e.qty > 1 ? `${e.qty} ` : ''}${selectorText(e.item, store)} free`
+    : 'free delivery';
+  const text = when ? `${when}, ${then}` : then;
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+interface TicketProps { title: string; text?: string; state?: 'live' | 'used' | 'new' | 'rejected'; note?: string; onRemove?: () => void; children?: ReactNode }
+
+export function Ticket({ title, text, state = 'live', note, onRemove, children }: TicketProps) {
+  return (
+    <div className={`ticket is-${state}`}>
+      <strong>{title}</strong>
+      {text && <span>{text}</span>}
+      {note && <em>{note}</em>}
+      {children}
+      {onRemove && <button type="button" className="ticket-x" onClick={onRemove} aria-label={`Remove ${title}`}>Remove</button>}
+    </div>
+  );
+}
+
+interface RailProps {
+  store: Store;
+  /** Rules the current leak used. */
+  used?: string[];
+  /** Lines the owner has approved. */
+  approved?: string[];
+  onAdd?: () => void;
+  onRemove?: (id: string) => void;
+}
+
+/** The shelf edge: every rule of the store as a yellow ticket. */
+export function RuleRail({ store, used = [], approved = [], onAdd, onRemove }: RailProps) {
+  return (
+    <div className="rail" role="region" aria-label="The store’s rules" tabIndex={0}>
+      {approved.map((t) => <Ticket key={t} title={t} state="new" note="Written by the Fixer, approved by you" />)}
+      {store.rules.map((r) => (
+        <Ticket key={r.id} title={r.code ? `Code ${r.code}` : r.name} text={ruleText(r, store)}
+          state={used.includes(r.id) ? 'used' : 'live'}
+          note={used.includes(r.id) ? 'Used in the theft' : r.oncePerShopper ? 'Once per shopper' : undefined}
+          onRemove={onRemove && (() => onRemove(r.id))} />
+      ))}
+      {onAdd && <button type="button" className="ticket ticket-add" onClick={onAdd}><strong>Add a rule</strong><span>and see if it gets robbed</span></button>}
+    </div>
+  );
+}

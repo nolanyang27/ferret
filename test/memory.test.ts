@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { runFerret } from '../src/agents/run.ts';
 import { learn, replay } from '../src/agents/memory.ts';
 import type { MemoryEntry, Report } from '../src/core/types.ts';
-import { bootsSocks, store, wants } from './fixtures.ts';
+import { big, bootsSocks, store, wants } from './fixtures.ts';
 
 const report = async (s = store({ rules: [bootsSocks] }), memory: MemoryEntry[] = []) => {
   for await (const e of runFerret({ store: s, intent: wants, seed: 2, effort: 0.3, memory })) if (e.type === 'run.finished') return e.report as Report;
@@ -10,6 +10,11 @@ const report = async (s = store({ rules: [bootsSocks] }), memory: MemoryEntry[] 
 };
 
 describe('exploit memory', () => {
+  test('names only the rules that stop each trick', async () => {
+    const s = store({ rules: [bootsSocks, big] });
+    const memory = learn([], await report(s), true, '2026-12-27');
+    expect(memory.find((m) => m.id.endsWith('+bs'))!.closedBy).toEqual(['on return, take back "Boots bring socks" if it is no longer earned']);
+  });
   test('keeps one entry for each leak, and records what closed it', async () => {
     const r = await report();
     const open = learn([], r, false, '2026-12-27');

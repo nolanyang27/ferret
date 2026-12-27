@@ -1,0 +1,55 @@
+import { useEffect, useRef, useState } from 'react';
+import type { Cents } from './core-types';
+import { Price } from './money';
+import { useReducedMotion } from './usePlayback';
+
+/** Counts to its value, so the leak is seen falling to zero. */
+function useCount(value: number, ms = 1100): number {
+  const still = useReducedMotion();
+  const [shown, set] = useState(value);
+  const from = useRef(value);
+  useEffect(() => {
+    if (still || from.current === value) { from.current = value; set(value); return; }
+    const a = from.current;
+    const t0 = performance.now();
+    let id = 0;
+    const tick = (t: number) => {
+      const k = Math.min(1, (t - t0) / ms);
+      const now = Math.round(a + (value - a) * (1 - (1 - k) ** 3));
+      from.current = now;
+      set(now);
+      if (k < 1) id = requestAnimationFrame(tick);
+    };
+    id = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(id);
+  }, [value, ms, still]);
+  return shown;
+}
+
+interface Props {
+  /** Left out until the store has been attacked. */
+  worst?: Cents;
+  normal?: { orders: number; same: number };
+  /** The numbers describe the proposed rule, not the store as it runs today. */
+  proposed?: boolean;
+  /** A rule is being checked: only the normal orders describe it so far. */
+  trying?: boolean;
+  /** Said in place of the normal orders when there was nothing to change. */
+  noChange?: boolean;
+}
+
+export function Score({ worst, normal, proposed, trying, noChange }: Props) {
+  const shown = useCount(worst ?? 0);
+  return (
+    <dl className="score">
+      <div className={worst ? 'is-bad' : ''}>
+        <dt>Most a shopper can walk out with{proposed ? ', with the new rule' : ''}</dt>
+        <dd>{worst === undefined ? <span className="unknown">Not tested yet</span> : <Price cents={shown} />}</dd>
+      </div>
+      <div className={normal && normal.same < normal.orders ? 'is-bad' : ''}>
+        <dt>Normal orders that cost the same{proposed || (trying && normal) ? ', with the new rule' : ''}</dt>
+        <dd>{normal ? <>{normal.same}<small> of {normal.orders}</small></> : <span className="unknown">{noChange ? 'All of them, nothing changed' : 'Not tested yet'}</span>}</dd>
+      </div>
+    </dl>
+  );
+}

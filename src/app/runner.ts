@@ -1,0 +1,86 @@
+/** Starts a run in the right place and hands its events back: the server when a model is on, otherwise a worker in this page. */
+import { runFerret } from '../agents/run.ts';
+import { formatStore } from '../core/language.ts';
+import type { Intent, MemoryEntry, RunEvent, Store } from '../core/types.ts';
+import RunWorker from './run.worker.ts?worker&inline';
+
+export interface Job { store: Store; intent: Intent; memory: MemoryEntry[]; seed: number }
+export type FromWorker = { event: RunEvent } | { done: true } | { failed: string };
+
+export function startRun(job: Job, onServer: boolean, onEvent: (e: RunEvent) => void, onProblem: (text: string) => void): () => void {
+  const stop = new AbortController();
+  let stopHere: () => void = () => {};
+  const here = () => { stopHere = runHere(job, onEvent, onProblem); };
+  if (onServer) {
+    let started = false;
+    runThere(job, (e) => { started = true; onEvent(e); }, stop.signal).catch((e: Error) => {
+      if (stop.signal.aborted) return;
+      onProblem(e.message);
+      // Nothing shown yet: do the whole run in the page instead. Otherwise half a run would be stitched to another.
+      if (!started) here();
+    });
+  } else here();
+  return () => { stop.abort(); stopHere(); };
+}
+
+function runHere(job: Job, onEvent: (e: RunEvent) => void, onProblem: (text: string) => void): () => void {
+  try {
+    const worker = new RunWorker();
+    let heard = false;
+    let fallback: (() => void) | null = null;
+    worker.onmessage = ({ data }: MessageEvent<FromWorker>) => {
+      heard = true;
+      if ('event' in data) onEvent(data.event);
+      else { if ('failed' in data) onProblem(data.failed); worker.terminate(); }
+    };
+    // Some pages don't allow workers. The same code then runs in the page itself.
+    worker.onerror = () => { worker.terminate(); if (!heard) fallback = runInPage(job, onEvent, onProblem); };
+    worker.postMessage(job);
+    return () => { worker.postMessage('stop'); fallback?.(); };
+  } catch {
+    return runInPage(job, onEvent, onProblem);
+  }
+}
+
+function runInPage(job: Job, onEvent: (e: RunEvent) => void, onProblem: (text: string) => void): () => void {
+  const stop = new AbortController();
+  void (async () => {
+    try {
+      for await (const e of runFerret({ ...job, signal: stop.signal })) onEvent(e);
+    } catch (e) {
+      onProblem(e instanceof Error ? e.message : 'The run failed.');
+    }
+  })();
+  return () => stop.abort();
+}
+
+/** The server sends one event per line. */
+async function runThere(job: Job, onEvent: (e: RunEvent) => void, signal: AbortSignal) {
+  const { store, ...rest } = job;
+  const res = await fetch('/api/run', {
+    method: 'POST', signal, headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ ...rest, storeId: store.id, store: formatStore(store) }),
+  });
+  if (!res.ok || !res.body) throw new Error(await problemIn(res));
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let rest_ = '';
+  let finished = false;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    const lines = (rest_ + value).split('\n');
+    rest_ = lines.pop()!;
+    for (const line of lines) {
+      if (!line) continue;
+      const e = JSON.parse(line) as RunEvent;
+      finished ||= e.type === 'run.finished';
+      onEvent(e);
+    }
+  }
+  if (!finished) throw new Error('The connection dropped before the run finished. Run it again.');
+}
+
+export async function problemIn(res: Response): Promise<string> {
+  const body = await res.json().catch(() => null) as { error?: string } | null;
+  return body?.error ?? 'The server could not be reached.';
+}
