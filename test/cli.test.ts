@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 
 const run = (...args: string[]) => new Promise<{ code: number; out: string }>((done) => {
-  execFile('npx', ['tsx', 'cli/ferret.ts', ...args], (e, out, err) => done({ code: e ? Number(e.code) : 0, out: out + err }));
+  execFile(process.execPath, ['cli/ferret.ts', ...args], (e, out, err) => done({ code: e ? Number(e.code) : 0, out: out + err }));
 });
 const file = (text: string) => {
   const path = join(mkdtempSync(join(tmpdir(), 'ferret-')), 'shop.ferret');

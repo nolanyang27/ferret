@@ -12,7 +12,7 @@ const problem = (text: string) => parseRules(text, s).problems[0]?.message ?? 'n
 
 describe('reading rules', () => {
   test('buy one thing, get another free', () => {
-    expect(one('sale "Boots bring socks": buy 1 Trail Boots, get 1 Wool Socks free')).toMatchObject({ name: 'Boots bring socks', when: bootsSocks.when, then: bootsSocks.then });
+    expect(one('sale "Boots bring socks": buy 1 Trail Boots, get 1 Wool Socks free')).toMatchObject({ name: 'Boots bring socks 2', when: bootsSocks.when, then: bootsSocks.then });
   });
   test('spend an amount, get money off', () => {
     expect(one('sale "Big basket": spend $100, get $20 off')).toMatchObject({ when: big.when, then: big.then });
@@ -26,6 +26,11 @@ describe('reading rules', () => {
   });
   test('is relaxed about case, plurals and spaces', () => {
     expect(one('SALE "x" :  Buy 2 wool sock ,  get 1 STEEL FLASKS free').when).toEqual([{ type: 'buy', item: { type: 'product', id: 'socks' }, qty: 2 }]);
+  });
+  test('a second sale with the same name gets a number, and a second copy of a code is refused', () => {
+    expect(one('sale "Big basket": 5% off everything')).toMatchObject({ id: 'big-basket-2', name: 'Big basket 2' });
+    const withCode = store({ rules: [{ ...ten, id: 'ten', name: 'TEN', code: 'TEN' }] });
+    expect(parseRules('code TEN: 5% off everything', withCode).problems[0]?.message).toBe('There is already a code TEN.');
   });
   test('skips blank lines and comments, and keeps line numbers', () => {
     const r = parseRules('\n# hello\nsale "a": 5% off everything\nnonsense', s);

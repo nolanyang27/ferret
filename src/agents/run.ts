@@ -24,11 +24,16 @@ export interface RunOptions {
   /** Scales every search budget. 1 is the normal run. */
   effort?: number;
   model?: Model | null;
+  /** The most times one run may ask the model. */
+  modelCalls?: number;
   memory?: MemoryEntry[];
   signal?: AbortSignal;
   maxRounds?: number;
   now?: () => number;
 }
+
+/** Turns the Shopper and the Auditor each get with the model, for every hunt. */
+const HUNT_TURNS = 4;
 
 export const NO_MODEL = 'No AI model is connected. Plain search and the built-in fixer are running.';
 
@@ -66,13 +71,18 @@ class Run {
   /** The worst leak in the store as it was given to us. */
   private first: Leak | undefined;
 
-  constructor(private readonly o: RunOptions, private readonly send: (e: RunEvent) => void) {
+  private readonly o: RunOptions;
+  private readonly send: (e: RunEvent) => void;
+
+  constructor(o: RunOptions, send: (e: RunEvent) => void) {
+    this.o = o;
+    this.send = send;
     this.clock = o.now ?? (() => performance.now());
     this.began = this.clock();
     this.seed = o.seed ?? 1;
     this.effort = o.effort ?? 1;
     this.current = o.store;
-    this.model = o.model ? new Guarded(o.model, (text) => this.as('system', 'system')({ type: 'model.problem', text })) : null;
+    this.model = o.model ? new Guarded(o.model, (text) => this.as('system', 'system')({ type: 'model.problem', text }), o.modelCalls) : null;
   }
 
   private as(agent: Actor, via: Via): Emit {
@@ -233,7 +243,7 @@ class Run {
       plans.push(read.plan);
       say({ type: 'tool.called', tool: 'try_plan', text: `${read.idea || 'An idea'}: ${r.refused ? `refused. ${r.refused}` : r.found ? `the store loses ${money(r.found.amount)}` : 'no leak'}` });
       return { reply: { store_loses: r.found ? money(r.found.amount) : 'nothing', refused: r.refused, receipt: r.receipt.map((x) => ({ did: x.text, cash: money(x.cash), discounts: x.discounts.map((d) => `${d.name} ${money(d.amount)}`), gift_card_balance: money(x.giftCardBalance), points: x.points })) } };
-    }, 4, this.o.signal);
+    }, HUNT_TURNS, this.o.signal);
     return plans;
   }
 
@@ -243,10 +253,12 @@ class Run {
       const k = guards.map((g) => formatGuard(g, this.current)).sort().join('\n');
       return tried.has(k) ? false : (tried.add(k), true);
     };
-    this.as('fixer', this.model?.usable ? 'model' : 'search')({ type: 'agent.started', text: 'Writing a new rule.' });
+    // The Auditor's look at the end is worth more than one more try at a rule, so its turns are kept back.
+    const ask = (this.model?.left ?? 0) > HUNT_TURNS;
+    this.as('fixer', ask ? 'model' : 'search')({ type: 'agent.started', text: 'Writing a new rule.' });
 
     let won: Verdict | null = null;
-    if (this.model?.usable) {
+    if (this.model && ask) {
       const belt = this.belt('fixer', this.current, 'model');
       await converse(this.model, fixerSystem, fixTask(this.current, this.o.intent, leak), [PROPOSE_RULE], async (call) => {
         if (call.name !== PROPOSE_RULE.name) { belt.may(call.name); return { reply: 'You are not allowed to use that tool.' }; }

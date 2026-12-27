@@ -24,13 +24,19 @@ export const breathe = () => new Promise<void>((r) => setTimeout(r, 0));
 export class Stopped extends Error {}
 
 export class Toolbelt {
-  constructor(
-    readonly role: AgentName,
-    readonly store: Store,
-    readonly intent: Intent,
-    private readonly emit: Emit,
-    private readonly signal?: AbortSignal,
-  ) {}
+  readonly role: AgentName;
+  readonly store: Store;
+  readonly intent: Intent;
+  private readonly emit: Emit;
+  private readonly signal: AbortSignal | undefined;
+
+  constructor(role: AgentName, store: Store, intent: Intent, emit: Emit, signal?: AbortSignal) {
+    this.role = role;
+    this.store = store;
+    this.intent = intent;
+    this.emit = emit;
+    this.signal = signal;
+  }
 
   may(tool: string): boolean {
     if (AGENT_TOOLS[this.role].includes(tool)) return true;

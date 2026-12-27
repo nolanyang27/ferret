@@ -99,7 +99,11 @@ function readRule(line: string, store: Store, taken: Set<string>): Rule {
   const head = /^(?:sale\s+"([^"]{1,60})"|code\s+([A-Za-z0-9_-]{2,24}))\s*:\s*(.*)$/i.exec(line);
   if (!head) return fail('Start with  sale "Name":  or  code NAME:');
   const code = head[2]?.toUpperCase();
-  const name = head[1] ?? code!;
+  if (code && taken.has(slug(code))) fail(`There is already a code ${code}.`);
+  // Guards and people both find a rule by its name, so two sales never share one.
+  const wanted = head[1] ?? code!;
+  let name = wanted;
+  for (let n = 2; taken.has(slug(name)); n++) name = `${wanted} ${n}`;
   const when: Condition[] = [];
   let then: Effect | null = null;
   let once = false;
@@ -117,8 +121,7 @@ function readRule(line: string, store: Store, taken: Set<string>): Rule {
     else then = readEffect(part.replace(/^get /i, ''), store);
   }
   if (!then) return fail('Say what the shopper gets, such as "get $20 off".');
-  let id = slug(name);
-  for (let n = 2; taken.has(id); n++) id = `${slug(name)}-${n}`;
+  const id = slug(name);
   taken.add(id);
   return { id, name, ...(code ? { code } : {}), when, then, ...(once ? { oncePerShopper: true } : {}), ...(oncePerOrder ? { oncePerOrder: true } : {}) };
 }
@@ -155,7 +158,7 @@ function eachLine(text: string, read: (line: string) => void): Problem[] {
 /** Read sale and code lines for a store that already exists. */
 export function parseRules(text: string, store: Store): { rules: Rule[]; problems: Problem[] } {
   const rules: Rule[] = [];
-  const taken = new Set(store.rules.map((r) => r.id));
+  const taken = new Set(store.rules.flatMap((r) => [r.id, slug(r.name)]));
   const problems = eachLine(text, (line) => rules.push(readRule(line, store, taken)));
   return { rules, problems };
 }

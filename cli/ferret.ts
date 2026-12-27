@@ -15,9 +15,13 @@ ferret fix   <store file> --out <new file> [--max-off 60] [--memory file]`;
 async function main(): Promise<number> {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
-    options: { 'max-off': { type: 'string', default: '60' }, memory: { type: 'string' }, out: { type: 'string' }, json: { type: 'boolean', default: false } },
+    options: { 'max-off': { type: 'string', default: '60' }, memory: { type: 'string' }, out: { type: 'string' }, json: { type: 'boolean', default: false }, help: { type: 'boolean', short: 'h', default: false } },
   });
   const [command, path] = positionals;
+  if (values.help) {
+    console.log(usage);
+    return 0;
+  }
   const percent = Number(values['max-off']);
   if (!path || !['check', 'fix'].includes(command ?? '') || (command === 'fix' && !values.out) || !(percent > 0 && percent <= 100)) {
     console.error(usage);

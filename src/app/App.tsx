@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { approve } from '../agents/approve.ts';
 import { learn, replay } from '../agents/memory.ts';
-import { formatRule, parseRules } from '../core/language.ts';
+import { formatRule, formatStore, parseRules } from '../core/language.ts';
 import { samples } from '../core/samples.ts';
 import type { Intent, Report, Rule, RunEvent, Store } from '../core/types.ts';
 import { NotFound, Screen, type ModelStatus } from '../screens/index.ts';
@@ -87,7 +87,7 @@ function Ferret() {
   const onReadWords = useCallback(async (words: string) => {
     setReading({ busy: true, error: null });
     try {
-      const res = await fetch('/api/words', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ words }) });
+      const res = await fetch('/api/words', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ words, store: formatStore(store) }) });
       if (!res.ok) throw new Error(await problemIn(res));
       const read = await res.json() as Intent;
       setSaved((s) => ({ ...s, intents: { ...s.intents, [s.current]: read } }));
@@ -95,7 +95,7 @@ function Ferret() {
     } catch (e) {
       setReading({ busy: false, error: `${e instanceof Error ? e.message : 'That failed.'} Use the switches below.` });
     }
-  }, []);
+  }, [store]);
 
   const model: ModelStatus = modelName === null ? { kind: 'none' }
     : !useModel ? { kind: 'off' }

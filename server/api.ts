@@ -1,0 +1,170 @@
+/** The three calls the page makes. Written once, with web Requests, and used by both the Vercel functions and server/node.ts. */
+import { converse, Guarded, type ToolSpec } from '../src/agents/model.ts';
+import { readerSystem, readerTask, SET_PROMISES } from '../src/agents/prompts.ts';
+import { runFerret } from '../src/agents/run.ts';
+import { parseStore } from '../src/core/language.ts';
+import { play } from '../src/core/engine.ts';
+import type { Intent, MemoryEntry, Promise_, Store } from '../src/core/types.ts';
+import { chatModel, type ModelSettings } from './model.ts';
+
+const MAX_BODY = 100_000;
+const MAX_PRODUCTS = 40;
+const MAX_RULES = 25;
+const MAX_MEMORY = 200;
+const RUN_LIMIT_MS = 100_000;
+
+export interface Settings { model: ModelSettings | null; modelCalls: number; runs: number; words: number }
+
+/** Every setting comes from the environment. No key means no model, and everything else still works. */
+export function readSettings(env: Record<string, string | undefined>): Settings {
+  const number = (name: string, otherwise: number) => { const n = Number(env[name]); return Number.isInteger(n) && n > 0 ? n : otherwise; };
+  const key = env.FERRET_MODEL_KEY?.trim();
+  return {
+    model: key ? { key, name: env.FERRET_MODEL?.trim() || 'gemini-3.5-flash-lite', url: env.FERRET_MODEL_URL?.trim() || 'https://generativelanguage.googleapis.com/v1beta/openai' } : null,
+    modelCalls: number('FERRET_MODEL_CALLS', 12),
+    runs: number('FERRET_RUNS_PER_10_MINUTES', 20),
+    words: 10,
+  };
+}
+
+class Refused extends Error {
+  readonly status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export function makeApi(settings: Settings) {
+  const mayRun = perVisitor(settings.runs);
+  const mayRead = perVisitor(settings.words);
+
+  return {
+    health: async () => json({ model: settings.model?.name ?? null }),
+
+    run: (req: Request, visitor: string) => answer(async () => {
+      const job = await readBody(req);
+      const store = readStore(job);
+      const intent = readIntent(job.intent, store);
+      const memory = readMemory(job.memory, store);
+      mayRun(visitor);
+      const stop = new AbortController();
+      const signal = AbortSignal.any([req.signal, stop.signal, AbortSignal.timeout(RUN_LIMIT_MS)]);
+      const events = runFerret({ store, intent, memory, seed: Number.isInteger(job.seed) ? Number(job.seed) : 1, signal, model: settings.model ? chatModel(settings.model) : null, modelCalls: settings.modelCalls });
+      const lines = new TextEncoder();
+      return new Response(new ReadableStream({
+        async pull(to) {
+          try {
+            const next = await events.next();
+            if (next.done) to.close();
+            else to.enqueue(lines.encode(`${JSON.stringify(next.value)}\n`));
+          } catch (e) {
+            console.error('A run failed:', e instanceof Error ? e.message : e);
+            to.error(e);
+          }
+        },
+        cancel: () => stop.abort(),
+      }), { headers: { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store', 'x-accel-buffering': 'no' } });
+    }),
+
+    words: (req: Request, visitor: string) => answer(async () => {
+      if (!settings.model) throw new Refused(503, 'No AI model is connected, so plain words can’t be read.');
+      const job = await readBody(req);
+      const store = readStore(job);
+      const words = typeof job.words === 'string' ? job.words.trim() : '';
+      if (!words || words.length > 600) throw new Refused(400, 'Write one to three sentences.');
+      mayRead(visitor);
+      let problem = '';
+      let promises: Promise_[] = [];
+      const guarded = new Guarded(chatModel(settings.model), (text) => { problem = text.split('. ')[0]!.replace(/\.?$/, '.'); }, 3);
+      await converse(guarded, readerSystem, readerTask(store, words), [SET_PROMISES as ToolSpec], async (call) => {
+        if (call.name !== SET_PROMISES.name) return { reply: 'Use set_promises.' };
+        promises = toPromises(call.args, store);
+        return { reply: 'Thank you.', done: true };
+      }, 2, req.signal);
+      if (promises.length) return json({ words, promises } satisfies Intent);
+      throw problem ? new Refused(502, problem) : new Refused(422, 'Ferret couldn’t find a limit it can check in that.');
+    }),
+  };
+}
+
+export type Api = ReturnType<typeof makeApi>;
+
+const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
+
+async function answer(work: () => Promise<Response>): Promise<Response> {
+  try {
+    return await work();
+  } catch (e) {
+    if (e instanceof Refused) return json({ error: e.message }, e.status);
+    console.error('A request failed:', e instanceof Error ? e.message : e);
+    return json({ error: 'Something went wrong on the server.' }, 500);
+  }
+}
+
+async function readBody(req: Request): Promise<Record<string, unknown>> {
+  if (Number(req.headers.get('content-length') ?? 0) > MAX_BODY) throw new Refused(413, 'That store is too big for this demo.');
+  const text = await req.text();
+  if (text.length > MAX_BODY) throw new Refused(413, 'That store is too big for this demo.');
+  try {
+    const body: unknown = JSON.parse(text);
+    if (body && typeof body === 'object' && !Array.isArray(body)) return body as Record<string, unknown>;
+  } catch { /* Same answer as any other unreadable request. */ }
+  throw new Refused(400, 'That request could not be read.');
+}
+
+/** Stores travel as text and go through the same reader as typed rules, so nothing the language can't say gets in. */
+function readStore(job: Record<string, unknown>): Store {
+  const { store, problems } = parseStore(typeof job.store === 'string' ? job.store : '');
+  if (problems[0]) throw new Refused(400, `Line ${problems[0].line}: ${problems[0].message}`);
+  if (store.products.length === 0) throw new Refused(400, 'A store needs at least one product.');
+  if (store.products.length > MAX_PRODUCTS || store.rules.length > MAX_RULES) throw new Refused(400, `This demo takes at most ${MAX_PRODUCTS} products and ${MAX_RULES} rules.`);
+  return typeof job.storeId === 'string' && /^[a-z0-9-]{1,80}$/.test(job.storeId) ? { ...store, id: job.storeId } : store;
+}
+
+function readIntent(raw: unknown, store: Store): Intent {
+  const { words, promises } = (raw ?? {}) as { words?: unknown; promises?: unknown };
+  const read = (Array.isArray(promises) ? promises : []).map((p): Promise_ | null => {
+    if (p?.type === 'earned_after_return') return { type: p.type, except: store.rules.map((r) => r.id).filter((id) => Array.isArray(p.except) && p.except.includes(id)) };
+    if (p?.type === 'no_free_money') return { type: p.type };
+    if (p?.type === 'max_off' && Number.isFinite(p.percent) && p.percent >= 1 && p.percent <= 99) return { type: p.type, percent: p.percent };
+    return null;
+  });
+  if (read.length === 0 || read.length > 3 || read.includes(null)) throw new Refused(400, 'Say what you want for the store first.');
+  return { words: typeof words === 'string' ? words.slice(0, 600) : '', promises: read as Promise_[] };
+}
+
+/** A visitor's saved tricks are only hints for the search. One that can't be played in this store is left out. */
+function readMemory(raw: unknown, store: Store): MemoryEntry[] {
+  return (Array.isArray(raw) ? raw.slice(0, MAX_MEMORY) : []).filter((m): m is MemoryEntry => {
+    try {
+      const small = m.plan.length <= 8 && m.plan.every((s: { items: object }) => Object.entries(s.items).every(([id, n]) => store.products.some((p) => p.id === id) && Number.isInteger(n) && n > 0 && n <= 100));
+      return m.storeId === store.id && small && play(store, m.plan).refused === null;
+    } catch {
+      return false;
+    }
+  });
+}
+
+function toPromises(args: unknown, store: Store): Promise_[] {
+  const a = (args ?? {}) as { earned_after_return?: unknown; except?: unknown; no_free_money?: unknown; max_percent_off?: unknown };
+  const except = Array.isArray(a.except) ? a.except.map((n) => String(n).trim().toLowerCase()) : [];
+  const percent = Math.round(Number(a.max_percent_off));
+  return [
+    ...(a.earned_after_return === true ? [{ type: 'earned_after_return' as const, except: store.rules.filter((r) => except.includes(r.name.toLowerCase())).map((r) => r.id) }] : []),
+    ...(a.no_free_money === true ? [{ type: 'no_free_money' as const }] : []),
+    ...(percent >= 1 && percent <= 99 ? [{ type: 'max_off' as const, percent }] : []),
+  ];
+}
+
+/** A small limit for each visitor over ten minutes. It lives in one server's memory, so it slows abuse down and isn't a guarantee. */
+function perVisitor(most: number) {
+  const seen = new Map<string, number[]>();
+  return (visitor: string) => {
+    const now = Date.now();
+    const recent = (seen.get(visitor) ?? []).filter((t) => now - t < 600_000);
+    if (recent.length >= most) throw new Refused(429, 'That is a lot of runs. Wait a few minutes and try again.');
+    if (seen.size > 5000) seen.clear();
+    seen.set(visitor, [...recent, now]);
+  };
+}

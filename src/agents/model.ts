@@ -5,7 +5,8 @@ export interface ToolSpec {
   parameters: Record<string, unknown>;
 }
 
-export interface ToolCall { id: string; name: string; args: unknown }
+/** `raw` is the call exactly as the model sent it, for providers that want it back untouched. */
+export interface ToolCall { id: string; name: string; args: unknown; raw?: unknown }
 
 export type Message =
   | { role: 'system' | 'user'; content: string }
@@ -22,9 +23,18 @@ export class Guarded {
   calls = 0;
   problems = 0;
   private down = false;
-  constructor(readonly model: Model, private readonly onProblem: (text: string) => void, private readonly maxCalls = 40) {}
+  readonly model: Model;
+  private readonly onProblem: (text: string) => void;
+  private readonly maxCalls: number;
 
-  get usable() { return !this.down && this.calls < this.maxCalls; }
+  constructor(model: Model, onProblem: (text: string) => void, maxCalls = 40) {
+    this.model = model;
+    this.onProblem = onProblem;
+    this.maxCalls = maxCalls;
+  }
+
+  get left() { return this.down ? 0 : this.maxCalls - this.calls; }
+  get usable() { return this.left > 0; }
 
   async ask(messages: Message[], tools: ToolSpec[], signal?: AbortSignal): Promise<{ text: string; calls: ToolCall[] } | null> {
     if (!this.usable) return null;
