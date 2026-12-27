@@ -33,7 +33,14 @@ Finding is the easier half. Random shoppers nearly tie with Ferret here, and tie
 | Ordinary one-item returns refused | 212 (0.2%) | 231 (0.2%) | not counted |
 | Handed to the owner | 5 of 47 | never asks | never asks |
 
-- **The blunt method closes more stores.** Ferret gets nearly as far with half the rules, gives a tested reason for each one, and touches fewer customers.
+- **The blunt method closes more stores.** Ferret gets nearly as far with half the rules, gives a tested reason for each one, and asks the owner about the rest.
+- **On the 42 stores Ferret called fixed, both treat customers the same.** The gaps in the table all come from the 5 stores Ferret handed to the owner. There, the blunt method goes ahead with rules that Ferret held back:
+
+| | Normal orders that cost more: Ferret, blunt | Returns that get less back: Ferret, blunt |
+|---|---|---|
+| The 42 stores called fixed | 1 and 1 of 35,858 | 11,267 and 11,258 of 84,000 (13.4% each) |
+| The 5 handed to the owner | 0 and 34 of 3,963 | 611 and 4,250 of 10,000 |
+
 - All 13 stores with nothing to find were left alone.
 - **What went wrong:** one store called "fixed" (`garden-3056`) still had an $11.95 leak.
 - Of the 5 stores handed to the owner, 1 has a rule that breaks the owner's own limit with no trick involved. In the other 4, Ferret found no safe set of rules. All 5 still leak until the owner decides.
@@ -50,6 +57,8 @@ A test set is only fair once. Each time something was corrected, 60 new stores w
 |---|---|---|---|
 | Seeds 1001 to 1060, commit `5fe97ee`, `bench/result-first-test.json` | 91, 86 and 76 of 92 | 27 and 6 of 45 | The owner's limit was checked at checkout, but not on what a shopper keeps after a return |
 | Seeds 2001 to 2060, commit `cc88ce4`, `bench/result-second-test.json` | 95, 95 and 77 of 95 | 33 and 1 of 44 | A review asked how far every safeguard at once would get. It closed 40 of 44, so the Fixer now tries it as a last resort and then drops the rules it can do without. A fix is also judged on the trick it was written for, not on everything the same order does |
+
+The split between the 42 and the 5 stores was added to the summary in `bench/result.json` afterward, from the rows that same run had saved. The stores were not run again.
 
 The second file was written again after "every safeguard at once" was added to the bench. Everything it had measured before came out the same, apart from times.
 

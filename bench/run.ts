@@ -116,6 +116,11 @@ if (process.send) {
   const mended = rows.filter((r) => r.repaired);
   const sum = (f: (r: Row) => number) => rows.reduce((n, r) => n + f(r), 0);
   const middle = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? 0;
+  const customers = (of: Row[]) => ({
+    stores: of.length, freshNormalOrders: of.reduce((n, r) => n + r.repaired!.freshOrders, 0), returns: of.reduce((n, r) => n + r.returns.ferret.tried, 0),
+    ferret: { ordersCostMore: of.reduce((n, r) => n + r.repaired!.more, 0), returnsGetLess: of.reduce((n, r) => n + r.returns.ferret.less, 0), refused: of.reduce((n, r) => n + r.returns.ferret.refused, 0) },
+    blanket: { ordersCostMore: of.reduce((n, r) => n + r.blanket.more, 0), returnsGetLess: of.reduce((n, r) => n + r.returns.blanket.less, 0), refused: of.reduce((n, r) => n + r.returns.blanket.refused, 0) },
+  });
   const summary = {
     stores: rows.length, seeds: [from, from + count - 1], leaky: leaky.length, clean: clean.length,
     ferret: tally((r) => r.ferret.found), randomShoppers: tally((r) => r.random), checklist: tally((r) => r.checklist),
@@ -134,6 +139,8 @@ if (process.send) {
       onStoresFerretChanged: { more: mended.reduce((n, r) => n + r.blanket.more, 0), ofOrders: mended.reduce((n, r) => n + r.blanket.freshOrders, 0) },
       // Where both have an answer: how many rules each one adds.
       onStoresFerretCalledFixed: { stores: fixed.length, ferretRules: fixed.reduce((n, r) => n + r.ferret.guards.length, 0), blanketRules: fixed.reduce((n, r) => n + r.blanket.rules, 0), closedByBlanket: fixed.filter((r) => r.blanket.stillLeaks.length === 0).length },
+      // On those same stores, and on the ones Ferret handed to the owner: does either one cost customers more?
+      customers: { onStoresFerretCalledFixed: customers(fixed), onStoresLeftToTheOwner: customers(mended.filter((r) => r.ferret.status === 'needs_choice')) },
       // The owner's own rule breaks the owner's own limit. Ferret asks. The blanket overrides one of the two without saying so.
       ownerNeverAsked: rows.filter((r) => r.ferret.choice?.includes('past your own limit') && r.blanket.stillLeaks.length === 0).length,
     },

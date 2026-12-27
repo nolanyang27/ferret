@@ -37,18 +37,22 @@ Tools are allow-listed for each role in `src/agents/tools.ts`. A call outside th
 2. **Hunt.** The Shopper searches and reports each different kind of leak once, in its shortest form, worst first.
 3. **Fix.** The Fixer gets the worst leak and writes a rule.
 4. **Check, in this order, stopping at the first failure:**
-   - *The leak is gone.* The Auditor tries the same trick and a few hundred variations.
+   - *The leak is gone.* The Auditor tries the same trick and a few hundred variations, against the promise that trick broke. If the same order also breaks another promise, that is a separate leak with its own turn.
    - *Normal customers pay the same.* The Cashier rings up normal orders on the store before and after.
    - *No new leak opened.* The Auditor searches the repaired copy.
-5. **Repeat.** A rule that fails goes back with the reason. When no known leak is left, the Auditor makes a longer hunt of the whole repaired store. Anything it finds goes back to step 3.
-6. **Trim.** Later rules can make earlier ones pointless, so each new rule is taken away and the store is searched again. If nothing gets worse, the rule stays out.
+5. **Repeat.** A rule that fails goes back with the reason. When no known leak is left, the Auditor makes a longer hunt of the whole repaired store. Anything it finds goes back to step 3. If no single rule or small set works, the Fixer has one last resort: it starts over with every safeguard on every rule. That set has to pass the same three checks, and it leaves out anything that would settle the owner's own question.
+6. **Trim.** Later rules can make earlier ones pointless, so each new rule is taken away and the store is searched again. After the last resort this is what brings a long list back down. If nothing gets worse, the rule stays out.
 7. **Ask.** The person sees the rules, the checks and the before-and-after orders, then approves or declines.
 
 ### What "normal customers" means
 
 The Cashier builds its customers from the store's own products and rules: small baskets, baskets that only just earn a deal, and random shoppers who sometimes send something back or come again. An order counts as normal if it kept every promise before the change. A rule fails if even one of these orders would cost more or be refused.
 
-Some plain orders were already past the owner's own limit before any trick. Those are counted and shown separately, because a rule that enforces the limit will make them cost more. All of these orders are simulated, and the screen says so.
+Some plain orders were already past the owner's own limit before any trick. Those are counted and shown separately, because a rule that enforces the limit will make them cost more.
+
+Some returns change too, and they aren't in the count of normal orders. A customer who sends back the item that earned a discount may get a smaller refund or be refused, because the store used to let them keep a discount they no longer qualified for. That follows from the first promise, so the approval screen gives the count first. In the Trailhead sample, 13.6% of simulated one-item returns get less back, typically $6.33, and 1.9% are refused (`npm run demo-numbers`).
+
+All of these orders are simulated, and the screen says so.
 
 ## The hunt
 
@@ -88,6 +92,8 @@ Each trick that worked is stored as a plan that can be replayed, with the rule t
 
 `src/agents/approve.ts` is the only way a rule gets in. The approval names a SHA-256 hash of the store's text and the new rules. If the store has changed since the test, the hashes differ, the approval is refused, and the screen asks for another run. An approved change can be undone.
 
+**What this doesn't do yet:** know who is approving. There are no accounts or sign-in, so anyone at the screen can approve, and the agents' tool lists are checks inside the program. A shared store would need sign-in, a record of who approved what, and the install step on a server that checks both.
+
 ## When things go wrong
 
 | Problem | What happens |
@@ -117,15 +123,16 @@ The products, shoppers and card are simulated. All 4 leaks worked for real and n
 
 ## How it was tested
 
-The test stores come from a seeded generator that knows nothing about how Ferret searches or fixes (`bench/stores.ts`). Seeds 1 to 60 were practice, used to find and correct mistakes. Two other sets were kept back to test on:
+The test stores come from a seeded generator that knows nothing about how Ferret searches or fixes (`bench/stores.ts`). Seeds 1 to 60 were practice, used to find and correct mistakes. Every correction was made on those. Results come from three other sets, each used for one test, because a store that has shaped the code is no longer a fair one:
 
-- **First test, seeds 1001 to 1060.** Afterward a mistake turned up on the practice stores. The owner's discount limit was checked at the checkout, but not on what a shopper keeps after a return, so sending things back was a way around it. Correcting that changed what counts as a leak, and those 60 stores were no longer a fair test.
-- **Second test, seeds 2001 to 2060.** Run once on the corrected code. The README quotes this one.
+- **Seeds 1001 to 1060.** Afterward a mistake turned up on the practice stores. The owner's discount limit was checked at the checkout, but not on what a shopper keeps after a return, so sending things back was a way around it.
+- **Seeds 2001 to 2060.** A review then asked how far every safeguard at once would get, with no search. It closed 40 of 44 leaky stores and Ferret closed 33. That is why the Fixer now has a last resort.
+- **Seeds 3001 to 3060.** Run once on the corrected code. The README quotes this one.
 
 "Really leaks" means that anyone found a losing order: Ferret, the random shoppers, or a separate look at about 250,000 plans for each store. The checklist's fixes are the usual advice written down as rules: recheck deals on return, keep discounts off gift cards, and stop deals combining when they add up past the limit. Results and misses from both tests are in [NUMBERS.md](NUMBERS.md).
 
 ## Growing it
 
 - The agents take a store and produce events, and they don't know about the page. The browser app, the server, the command line and the Vendure run all use the same code.
-- The systematic part of the search works on up to eight products that stand for the whole shelf: the ones the rules mention, then the cheapest and dearest of each category. With Trailhead's rules, a whole run took 1.7 seconds on 5 products and 2.4 seconds on 10,000 (`npm run bench:catalog`, four 2.10 GHz Xeon cores, no model). A leak that needs one particular product no rule mentions can be missed this way.
+- The systematic part of the search works on up to eight products that stand for the whole shelf: the ones the rules mention, then the cheapest and dearest of each category. With Trailhead's rules, a whole run took a few seconds, whether the store had 5 products or 10,000 (`npm run bench:catalog`, no model). A leak that needs one particular product no rule mentions can be missed this way.
 - A new platform needs two pieces: a reader that turns its promotions into the rule language, and a place to install a guard. Vendure is the worked example.

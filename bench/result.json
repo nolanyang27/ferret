@@ -51,6 +51,38 @@
     "blanketRules": 347,
     "closedByBlanket": 42
    },
+   "customers": {
+    "onStoresFerretCalledFixed": {
+     "stores": 42,
+     "freshNormalOrders": 35858,
+     "returns": 84000,
+     "ferret": {
+      "ordersCostMore": 1,
+      "returnsGetLess": 11267,
+      "refused": 176
+     },
+     "blanket": {
+      "ordersCostMore": 1,
+      "returnsGetLess": 11258,
+      "refused": 192
+     }
+    },
+    "onStoresLeftToTheOwner": {
+     "stores": 5,
+     "freshNormalOrders": 3963,
+     "returns": 10000,
+     "ferret": {
+      "ordersCostMore": 0,
+      "returnsGetLess": 611,
+      "refused": 36
+     },
+     "blanket": {
+      "ordersCostMore": 34,
+      "returnsGetLess": 4250,
+      "refused": 39
+     }
+    }
+   },
    "ownerNeverAsked": 1
   },
   "ordersAlreadyPastTheLimit": {

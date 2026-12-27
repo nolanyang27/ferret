@@ -8,7 +8,7 @@
 
 A store runs two friendly deals: buy boots and get socks free, and spend $100 and get $20 off. Someone buys the boots and the socks, sends the boots back for everything they paid, and keeps the socks for nothing. Nobody hacked the store. Its rules allowed it.
 
-Ferret finds orders like that one. You give it your products, sales, codes, gift cards, points and return rules, and you say what has to stay true, such as "a discount must still be earned after a return". Then four agents go to work:
+Ferret finds orders like that one. It reads a store file with the products, sales, codes, gift cards, points and return rules, along with what has to stay true, such as "a discount must still be earned after a return". The web app has five sample stores, and you can enter your own. The command line reads one from a file. Then four agents go to work:
 
 | Agent | Job |
 |---|---|
@@ -23,33 +23,38 @@ You make the last decision. No agent has a tool that can turn a rule on.
 
 1. Start the app ([two commands](#run-it), no key needed) and press **Try to rob this store**. Watch what leaves in the bag.
 2. Press **Write a fix**. When honest customers would pay more, the Cashier turns the rule down and the Fixer tries again.
-3. Press **Approve**, then **Add a rule and break it**. Type a deal of your own and see whether it survives.
+3. Press **Approve**, then **Add a rule and break it**. Type a deal of your own and see whether it survives. Or press **Use your own store** and enter up to 40 products and 25 rules. It stays in your browser unless a model is connected.
 
 For a store that holds, pick **Plainfield Goods**. Then add `sale "Boots bring socks": buy 1 Work Boots, get 1 Thermal Socks free` and run it again.
 
 ## What it is tested on
 
-Finding a loophole is the easier half. Closing it without charging honest customers is where Ferret pulls ahead.
+Finding a loophole is the easier half. The harder half is closing it with few rules, a tested reason for each one, and a question to the owner when their own rules disagree.
 
-**60 made-up stores it had never seen** (`npm run bench`, about 3 minutes). 44 of them leak.
+**60 made-up stores it had never seen** (`npm run bench`, about 3 and a half minutes). 47 of them leak.
 
-| After the fixes | Ferret | Standard fixes from a checklist |
+| | Ferret | Every safeguard on every rule, no testing | Fixes from a paper checklist |
+|---|---|---|---|
+| Leaky stores closed, and still closed after about 250,000 fresh plans each | 41 of 47 | 46 of 47 | 9 of 47, attacked with fewer plans |
+| Rules added, on the 42 stores Ferret called fixed | **169** | 347 | not counted |
+| Fresh normal orders that cost more, on the 47 leaky stores | 1 of 39,821 | 35 of 39,821 | 619 of 39,821 |
+| Handed to the owner to decide | 5 of 47 | never asks | never asks |
+
+**The blunt method in the middle closes more stores.** Ferret gets nearly as far with half the rules, and it keeps a rule only if the store leaks without it. On the 42 stores Ferret called fixed, the two treat customers the same: 1 normal order costs more, and about 13% of ordinary returns get less back.
+
+Of the 5 stores it handed over, 1 has a rule that breaks the owner's own limit with no trick involved. In the other 4, Ferret found no safe set of rules, and all 5 still leak until the owner decides. One store it called fixed still had an $11.95 leak. All 13 stores with nothing to find were left alone.
+
+**Who counts as normal:** simulated customers whose orders keep the owner's promises. Ordinary returns can change. A customer who sends back the item that earned a discount may get a smaller refund or be refused, because the store used to let them keep a discount they no longer qualified for. In the Trailhead sample that is 13.6% of simulated one-item returns, typically $6.33 less, and another 1.9% are refused. The app shows this count before you approve.
+
+| Finding the leaks | Broken limits found | False alarms |
 |---|---|---|
-| Leaky stores closed, and still closed after about 250,000 fresh plans each | **33 of 44** | 1 of 44, attacked with fewer plans |
-| Fresh normal orders that cost more, on the 42 stores Ferret changed | **6 of 36,240** | 1,846 of 36,240 |
-| Handed to the owner to decide | 10 of 44 | it can't tell |
+| Ferret | 93 of 93 | 0 |
+| Random shoppers, given as many plans and Ferret's own judge | 90 of 93 | 0 |
+| Checklist | 62 of 93 | 1 |
 
-Of the 10 it handed over, 3 had a rule that broke the owner's own limit with no trick involved. In the other 7, Ferret found no rule that stopped the leak without causing another problem, such as charging normal customers more. The last of the 44 was called fixed and still had an $11.40 leak. All 16 stores with nothing to find were left alone.
+Random shoppers nearly tie, so the search isn't the hard part. "Of 93" means the broken limits that anyone found, not proof that there are no others.
 
-| Before the fixes | Broken limits found | False alarms |
-|---|---|---|
-| Ferret | 95 of 95 | 0 |
-| Random shoppers, given as many plans and Ferret's own judge | 95 of 95 | 0 |
-| Checklist | 77 of 95 | 2 |
-
-Random shoppers tie with Ferret on finding, so the search isn't the hard part. "Of 95" means the broken limits that anyone found, not proof that there are no others.
-
-This was the second test on stores Ferret hadn't seen. A mistake found after the first changed what counts as a leak, so it was run again on 60 new stores. Both results are in [docs/NUMBERS.md](docs/NUMBERS.md).
+This was the third test. Each time something was corrected, 60 new stores were used, so Ferret was never graded on stores that had shaped it. All three results are in [docs/NUMBERS.md](docs/NUMBERS.md).
 
 **A real Vendure 3.9.0 server** (`cd vendure && npm start`, about a minute). All 4 leaks worked through its own checkout and refunds, and none did once the new rules were installed. 200 of 200 normal orders cost the same, to the cent.
 
@@ -74,7 +79,7 @@ your rules + what must stay true
 
 - **Every rule passes three checks** on a copy of the store before you're asked to approve it.
 - **Every trick that works is remembered** and tried first on the next run.
-- **Your approval is tied to the exact change.** It names a SHA-256 hash of the store and the new rules. If either has changed since the test, the approval is refused.
+- **Your approval is tied to the exact change.** It names a SHA-256 hash of the store and the new rules. If either has changed since the test, the approval is refused. It doesn't check who is approving, because Ferret has no sign-in yet.
 - **Same rules and same seed, same answer** in the plain search, so a result can be repeated.
 - **Runs without an AI model.** With no key, plain search and a built-in Fixer do the work in your browser, and the screen says so.
 - **With a model key,** a language model reads the owner's own words, suggests tricks the search didn't try, and writes candidate rules. The engine tests everything it says. The default is Gemini 3.5 Flash-Lite, and any service that speaks the OpenAI chat format will do. So far this connection has been tested only against a stand-in, not a real model.
@@ -104,7 +109,7 @@ With a key set, the store you type is sent to that server and to the model's pro
 To repeat the numbers above:
 
 ```
-npm run bench          # 60 stores, about 3 minutes on four cores
+npm run bench          # 60 stores, about 3 and a half minutes on four cores
 npm run demo-numbers   # the sample stores in the app
 npm run bench:catalog  # long catalogs
 ```
