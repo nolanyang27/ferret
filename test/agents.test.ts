@@ -4,6 +4,7 @@ import { candidateFixes } from '../src/agents/fixer.ts';
 import { runFerret, type RunOptions } from '../src/agents/run.ts';
 import { AGENT_TOOLS, Toolbelt } from '../src/agents/tools.ts';
 import { approve, patchHash } from '../src/agents/approve.ts';
+import { makeStore } from '../bench/stores.ts';
 import { hunt } from '../src/core/search.ts';
 import { judge } from '../src/core/promises.ts';
 import type { Intent, Report, Rule, RunEvent, Store } from '../src/core/types.ts';
@@ -82,6 +83,14 @@ describe('the whole loop', () => {
     const passed = events.findIndex((e) => e.type === 'fix.passed');
     const checks = events.slice(0, passed).filter((e) => e.type === 'check.result').slice(-3);
     expect(checks.map((e) => e.type === 'check.result' && e.result.check)).toEqual(['leak_gone', 'normal_same', 'no_new_leak']);
+  });
+  test('never says fixed while its own last attack still finds a leak', async () => {
+    // Practice store 8: one gift-code trick had no fix, and a second one of the same kind was then skipped without a word.
+    const { store: s, intent } = makeStore(8);
+    const { report } = await run(s, intent, { seed: 1, effort: 1 });
+    const bookmark = [buy({ novel: 1, bookmark: 1, atlas: 1 }, { codes: ['GIFT'] }), back({ bookmark: 1 })];
+    expect(judge(s, intent, bookmark)).not.toBeNull();
+    expect(report.status === 'fixed' && judge(report.storeAfter, intent, bookmark) !== null).toBe(false);
   });
   test('leaves a sound store alone', async () => {
     const { report } = await run(store({ rules: [{ ...ten, then: { type: 'percent', off: 10, on: { type: 'category', id: 'shoes' } } }] }));

@@ -13,7 +13,7 @@ import { judge } from '../src/core/promises.ts';
 import type { Report } from '../src/core/types.ts';
 import { chatModel } from '../server/model.ts';
 import { readSettings } from '../server/api.ts';
-import { checklist, KINDS, longLook, note, randomShoppers, type Found, type Kind } from './others.ts';
+import { checklist, paperFix, KINDS, longLook, note, randomShoppers, type Found, type Kind } from './others.ts';
 import { makeStore } from './stores.ts';
 
 const FIRST = 1001;
@@ -26,6 +26,8 @@ interface Row {
   random: Kind[]; checklist: Kind[];
   /** The repaired store, attacked again by the long look and rung up with orders the run never saw. */
   repaired: { stillLeaks: Found; freshOrders: number; same: number; more: number; less: number } | null;
+  /** The same two questions for a store fixed from the checklist alone. */
+  paper: { stillLeaks: Kind[]; freshOrders: number; more: number };
   model: { found: Kind[]; calls: number; extraLeaks: number; ms: number } | null;
 }
 
@@ -47,12 +49,16 @@ async function measure(seed: number): Promise<Row> {
   const truth = KINDS.filter((k) => long.found[k] || found[k] || chance[k]);
   const list = checklist(store, intent);
 
+  const orders = normalPlans(store, intent, seed + 4242).plans;
   let repaired: Row['repaired'] = null;
   if (report.patch) {
     const after = longLook(report.storeAfter, intent, seed + 70_000).found;
-    const fresh = compareNormal(store, report.storeAfter, normalPlans(store, intent, seed + 4242).plans);
+    const fresh = compareNormal(store, report.storeAfter, orders);
     repaired = { stillLeaks: after, freshOrders: fresh.orders, same: fresh.same, more: fresh.more, less: fresh.less };
   }
+  const paperStore = paperFix(store, intent);
+  const paperOrders = compareNormal(store, paperStore, orders);
+  const paper = { stillLeaks: kinds(longLook(paperStore, intent, seed + 70_000, 0.3).found), freshOrders: paperOrders.orders, more: paperOrders.more };
   let model: Row['model'] = null;
   if (readSettings(process.env).model) {
     const r = await ferret(seed, true);
@@ -63,7 +69,7 @@ async function measure(seed: number): Promise<Row> {
   return {
     id, seed, truth, looked: long.plans,
     ferret: { found: kinds(found), status: report.status, worst: report.worstBefore, plans: report.plansTried, ms: report.ms, guards: report.patch?.text ?? [], choice: report.choice?.reason ?? null },
-    random: kinds(chance), checklist: KINDS.filter((k) => list[k]), repaired, model,
+    random: kinds(chance), checklist: KINDS.filter((k) => list[k]), repaired, paper, model,
   };
 }
 
@@ -103,6 +109,11 @@ if (process.send) {
     cleanStoresLeftAlone: clean.filter((r) => r.ferret.status === 'no_leak').length,
     ended: { fixed: fixed.length, needsOwner: rows.filter((r) => r.ferret.status === 'needs_choice').length, noLeak: rows.filter((r) => r.ferret.status === 'no_leak').length },
     fixedStoresThatHeld: fixed.filter((r) => kinds(r.repaired!.stillLeaks).length === 0).length,
+    paperFix: {
+      leakyStoresClosed: leaky.filter((r) => r.paper.stillLeaks.length === 0).length,
+      storesWhereNormalOrdersCostMore: rows.filter((r) => r.paper.more > 0).length,
+      normalOrdersThatCostMore: sum((r) => r.paper.more), ofOrders: sum((r) => r.paper.freshOrders),
+    },
     freshNormalOrders: { orders: sum((r) => r.repaired?.freshOrders ?? 0), same: sum((r) => r.repaired?.same ?? 0), more: sum((r) => r.repaired?.more ?? 0), less: sum((r) => r.repaired?.less ?? 0), stores: mended.length },
     longLookPlans: sum((r) => r.looked), middleRunMs: middle(rows.map((r) => r.ferret.ms)), slowestRunMs: Math.max(...rows.map((r) => r.ferret.ms)),
     model: rows.every((r) => r.model) ? { ...tally((r) => r.model!.found), extraLeaks: sum((r) => r.model!.extraLeaks), calls: sum((r) => r.model!.calls) } : 'not yet measured',
@@ -113,6 +124,7 @@ if (process.send) {
     const missed = r.truth.filter((k) => !r.ferret.found.includes(k));
     if (missed.length) console.log(`MISSED ${r.id}: ${missed.join(', ')}`);
     if (r.ferret.status === 'fixed' && kinds(r.repaired!.stillLeaks).length) console.log(`DID NOT HOLD ${r.id}: ${JSON.stringify(r.repaired!.stillLeaks)}`);
+    if (r.ferret.status === 'needs_choice') console.log(`ASKS ${r.id}: ${r.ferret.choice ?? 'no reason'} Still open: ${JSON.stringify(r.repaired?.stillLeaks ?? {})}`);
     if (r.repaired?.more) console.log(`COST MORE ${r.id}: ${r.repaired.more} of ${r.repaired.freshOrders} fresh normal orders`);
   }
   if (from === FIRST && count === COUNT) writeFileSync(new URL('./result.json', import.meta.url), `${JSON.stringify({ summary, rows }, null, 1)}\n`);

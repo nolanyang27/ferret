@@ -120,8 +120,17 @@ class Run {
     let choice: Report['choice'];
     let stuck: Report['choice'];
     const setAside = new Set<string>();
+    // Two tricks can share a name and need different rules. A kind is only given up on after two different examples of it.
+    const failures = new Map<string, Set<string>>();
+    const plan = (l: Leak) => JSON.stringify(l.plan);
+    const waiting = (l: Leak) => setAside.has(l.id) || (failures.get(l.id)?.has(plan(l)) ?? false);
+    const giveUp = (l: Leak) => {
+      const seen = failures.get(l.id) ?? new Set();
+      failures.set(l.id, seen.add(plan(l)));
+      if (seen.size >= 2) setAside.add(l.id);
+    };
     let progressed = false;
-    const rounds = this.o.maxRounds ?? 14;
+    const rounds = this.o.maxRounds ?? 20;
     while (this.round < rounds) {
       const own = open.find((l) => l.contradiction && !setAside.has(l.id));
       if (own) {
@@ -131,13 +140,13 @@ class Run {
         choice ??= { leak: own, reason: `"${rule?.name ?? 'This rule'}" goes past your own limit with no trick involved. Change the rule or change the limit.`, options: this.ownRuleOptions(own) };
         continue;
       }
-      const leak = open.find((l) => !setAside.has(l.id));
+      const leak = open.find((l) => !waiting(l));
       if (leak) {
         this.round++;
         this.as('shopper', 'system')({ type: 'agent.handoff', to: 'fixer', text: `${leak.headline}. Loses ${money(leak.amount)}.`, leak });
         const fixed = await this.repair(leak);
         if (!fixed) {
-          setAside.add(leak.id);
+          giveUp(leak);
           const near = this.nearest(leak);
           stuck = { leak, reason: 'Every rule that stops this also changes what normal customers pay.', options: this.stuckOptions(leak, near), ...(near ? { bestFix: near } : {}) };
           continue;
@@ -148,18 +157,20 @@ class Run {
         continue;
       }
       // Nothing left on the list. One long, independent look before anyone calls it safe.
-      const retry = progressed ? this.stillOpen([]).filter((l) => setAside.has(l.id) && !l.contradiction) : [];
+      const retry = progressed ? this.stillOpen([]).filter((l) => waiting(l) && !l.contradiction) : [];
       if (retry.length > 0) {
         progressed = false;
-        for (const l of retry) setAside.delete(l.id);
+        for (const l of retry) { setAside.delete(l.id); failures.delete(l.id); }
         open = retry;
         continue;
       }
       this.round++;
-      const late = (await this.huntAs('auditor', this.current, this.known.map((l) => l.plan), 40000)).filter((l) => !setAside.has(l.id));
+      const found = await this.huntAs('auditor', this.current, this.known.map((l) => l.plan), 40000);
+      // Everything it finds counts against calling the store fixed, even a kind that was already given up on.
+      this.remember(found);
+      const late = found.filter((l) => !waiting(l));
       if (late.length === 0) break;
       for (const l of late) this.as('auditor', viaOf(l))({ type: 'leak.found', leak: l });
-      this.remember(late);
       open = late;
     }
     await this.dropSpareGuards();

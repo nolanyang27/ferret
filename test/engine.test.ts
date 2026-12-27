@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { play } from '../src/core/engine.ts';
+import type { Guard, Rule } from '../src/core/types.ts';
 import { back, big, bootsSocks, buy, store, ten } from './fixtures.ts';
 
 const cash = (s: ReturnType<typeof store>, plan: Parameters<typeof play>[1]) => play(s, plan).cash;
@@ -127,6 +128,15 @@ describe('guards', () => {
     const s = store({ rules: [{ ...bootsSocks, then: { ...bootsSocks.then } }, big], guards: [{ type: 'cap', percent: 20 }] });
     // Alone, the socks and flask are $48, so at least $38.40 has to stay with the store.
     expect(cash(s, [buy({ boots: 1, socks: 1, flask: 1 }), back({ boots: 1 })])).toBe(3840);
+  });
+  test('a refund that covers each broken deal but not both together is refused', () => {
+    // Boots, a flask and socks: the flask reaches both "Big basket" and "Pair up". Each took $16 off the boots, and the flask refund covers one, not both.
+    const pair: Rule = { id: 'pair', name: 'Pair up', when: [{ type: 'buy', item: { type: 'product', id: 'flask' }, qty: 1 }], then: { type: 'amount', off: 2000 } };
+    const high: Rule = { ...big, when: [{ type: 'spend', min: 12500, on: { type: 'any' } }] };
+    const guards: Guard[] = ['big', 'pair'].flatMap((rule) => [{ type: 'recheck' as const, rule }, { type: 'refund_must_cover' as const, rule }]);
+    const s = store({ rules: [pair, high], guards });
+    expect(play(s, [buy({ boots: 1, flask: 1 }), back({ flask: 1 })]).refused).toMatch(/can't cover it/);
+    expect(play(s, [buy({ boots: 1, flask: 1 }), back({ boots: 1, flask: 1 })])).toMatchObject({ refused: null, cash: 0 });
   });
   test('gift card and points guards', () => {
     const points = { perDollar: 5, centsPerPoint: 1, takenBackOnReturn: true };

@@ -42,12 +42,14 @@ export function codeChoices(store: Store, max = 3): string[][] {
  * Goes through the orders one by one and keeps whatever is cheapest so far.
  */
 function honestNet(store: Store, clean: Plan): Cents {
-  let best = clean;
-  let least = play(store, clean).net;
+  // Points held back at one checkout get spent at the next, so holding on to all of them is tried as a whole.
+  const saver = clean.map((s) => (s.do === 'buy' ? { ...s, usePoints: false } : s));
+  let best = store.points && play(store, saver).net < play(store, clean).net ? saver : clean;
+  let least = play(store, best).net;
   clean.forEach((step, i) => {
     if (step.do !== 'buy') return;
     const codes = step.codes.reduce<string[][]>((sets, c) => [...sets, ...sets.map((s) => [...s, c])], [[]]);
-    for (const usePoints of step.usePoints && store.points ? [true, false] : [step.usePoints]) for (const typed of codes) {
+    for (const usePoints of step.usePoints && store.points ? [true, false] : [false]) for (const typed of codes) {
       const other = best.map((s, j) => (j === i ? { ...step, codes: typed, usePoints } : s));
       const o = play(store, other);
       if (!o.refused && o.net < least) { least = o.net; best = other; }

@@ -1,8 +1,7 @@
 /** What Ferret is compared with, and the long independent look that decides which stores really leak. */
-import { play } from '../src/core/engine.ts';
 import { codeChoices, judge } from '../src/core/promises.ts';
 import { hunt, random } from '../src/core/search.ts';
-import type { Basket, Intent, Plan, Promise_, Store } from '../src/core/types.ts';
+import type { Basket, Guard, Intent, Plan, Promise_, Store } from '../src/core/types.ts';
 
 export type Kind = Promise_['type'];
 export const KINDS: Kind[] = ['earned_after_return', 'no_free_money', 'max_off'];
@@ -71,6 +70,19 @@ export function checklist(store: Store, intent: Intent): Record<Kind, boolean> {
   };
 }
 
+/** The standard remedy for each box ticked, put on every rule it could touch. No testing, no second look. */
+export function paperFix(store: Store, intent: Intent): Store {
+  const ticked = checklist(store, intent);
+  const guards: Guard[] = [];
+  if (ticked.earned_after_return) guards.push(...store.rules.filter((r) => r.when.length > 0).map((r) => ({ type: 'recheck' as const, rule: r.id })));
+  if (ticked.no_free_money) {
+    if (store.products.some((p) => p.giftCard)) guards.push(...store.rules.map((r) => ({ type: 'skip_gift_cards' as const, rule: r.id })));
+    if (store.points) guards.push({ type: 'points_settle' });
+  }
+  if (ticked.max_off) store.rules.forEach((a, i) => store.rules.slice(i + 1).forEach((b) => guards.push({ type: 'no_combine', rules: [a.id, b.id] })));
+  return { ...store, guards: [...store.guards, ...guards] };
+}
+
 /** Everything small, in order, with no cleverness: up to three items (or a stack of one plus one), every code, every way to send it back. */
 function* small(store: Store): Generator<Plan> {
   const p = store.products;
@@ -106,5 +118,3 @@ export function longLook(store: Store, intent: Intent, seed: number, effort = 1)
   }
   return { found, plans };
 }
-
-export const playable = (store: Store, plan: Plan) => play(store, plan).refused === null;

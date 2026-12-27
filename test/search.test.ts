@@ -49,6 +49,11 @@ describe('judging a plan against the promises', () => {
 });
 
 describe('hunting', () => {
+  test('nor is holding them over several orders', () => {
+    const s = store({ points: { perDollar: 5, centsPerPoint: 2, takenBackOnReturn: false }, guards: [{ type: 'points_settle' }] });
+    const spend = { usePoints: true };
+    expect(judge(s, wants, [buy({ boots: 2 }), buy({ flask: 1 }, spend), buy({ flask: 1 }, spend), buy({ boots: 1 }, spend), back({ flask: 1 }, 1)])).toBeNull();
+  });
   test('a code used up on something sent back is not a leak when skipping that code was cheaper anyway', () => {
     const off15: Rule = { id: 'w', name: 'WELCOME', code: 'WELCOME', when: [], then: { type: 'percent', off: 15, on: { type: 'any' } }, oncePerShopper: true };
     const big25: Rule = { id: 'b', name: 'BIG', code: 'BIG', when: [{ type: 'spend', min: 12000, on: { type: 'any' } }], then: { type: 'amount', off: 2500 } };

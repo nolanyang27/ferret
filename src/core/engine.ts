@@ -327,7 +327,8 @@ export function play(store: Store, plan: Plan, withReceipt = false): Outcome {
     const owed = lines.reduce((n, l, i) => n + keptNet(l, kept[i]!), 0) + Math.max(lost.goods, underCap(store, lines, kept)) + (nothingLeft ? 0 : order.priced.shipping + lost.shipping);
     const back = Math.max(0, order.held - owed);
     const refund = order.held - lines.reduce((n, l, i) => n + keptNet(l, kept[i]!), 0) - (nothingLeft ? 0 : order.priced.shipping);
-    const short = lost.guarded.find((g) => g.lost > refund);
+    // One return can break several deals at once, so the refund has to cover all of them together.
+    const short = lost.guarded.find((g) => g.lost > 0 && (g.lost > refund || lost.goods + lost.shipping > refund));
     if (short) return `This breaks "${store.rules.find((r) => r.id === short.rule)?.name}", and the refund can't cover it. Send the rest back too.`;
     gift -= cards;
 

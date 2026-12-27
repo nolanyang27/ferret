@@ -14,7 +14,8 @@
     "start": "node server/node.ts",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "ferret": "node cli/ferret.ts"
+    "ferret": "node cli/ferret.ts",
+    "bench": "node bench/run.ts"
   },
   "dependencies": {
     "react": "19.3.1",

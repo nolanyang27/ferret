@@ -83,10 +83,11 @@ async function rightAmount(ctx: RequestContext, injector: Injector, input: any, 
     return { g, amount: Math.max(0, before - after) };
   });
   const names = lost.filter((l) => l.amount > 0).map((l) => `"${l.g.promotion}"`).join(' and ');
-  if (lost.some((l) => l.g.mustCover && l.amount > withoutGuards)) {
+  const all = lost.reduce((n, l) => n + (l.g.takeBack ? l.amount : 0), 0);
+  if (lost.some((l) => l.g.mustCover && l.amount > 0 && Math.max(l.amount, all) > withoutGuards)) {
     return { amount: 0, refuse: true, reason: `This return breaks ${names}, and the refund can't cover it. Send the rest back too.` };
   }
   const repriced = again.lines.reduce((n, l) => n + l.proratedLinePriceWithTax, 0);
-  const takeBack = Math.min(lost.reduce((n, l) => n + (l.g.takeBack ? l.amount : 0), 0), Math.max(0, repriced - paidForKept));
+  const takeBack = Math.min(all, Math.max(0, repriced - paidForKept));
   return { amount: Math.max(0, withoutGuards - takeBack), refuse: false, reason: `What is left no longer earns ${names}. Refund at most ${((withoutGuards - takeBack) / 100).toFixed(2)}.` };
 }
