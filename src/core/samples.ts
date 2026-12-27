@@ -33,6 +33,30 @@ code WELCOME15: 15% off everything, once per shopper
 `),
   },
   {
+    id: 'nightowl',
+    title: 'Night Owl Coffee',
+    blurb: 'Every single order is already safe. The theft takes several orders and a second account.',
+    intent: { ...promise(40, 'One welcome per person, and thanks are for money we keep.'), promises: [...promise(40, '').promises, { type: 'one_each' }] },
+    store: read(`store "Night Owl Coffee"
+product "Pour-over Kettle" $70 gear
+product "Burr Grinder" $95 gear
+product "Bean Crate" $48 coffee
+product "Sampler Box" $26 coffee
+product "Night Owl Mug" $16 gear
+product "$50 Gift Card" $50 gift card
+points: earn 5 per $1, worth 1 cents each, taken back on return
+reward "Night Shift": every $150 spent, get a $15 gift card, taken back on return
+referral: a new shopper spends $60, whoever invited them gets a $15 gift card, taken back on return
+sale "Slow Sunday": spend $100, get $15 off
+code FIRSTCUP: 15% off everything, once per shopper
+guard: on return, take back "Slow Sunday" if it is no longer earned
+guard: refuse a return that breaks "Slow Sunday" if the refund can't cover it
+guard: "Slow Sunday" ignores gift cards
+guard: "FIRSTCUP" ignores gift cards
+guard: nobody gets more than 40% off what they keep
+`),
+  },
+  {
     id: 'juniper',
     title: 'Juniper Street Gifts',
     blurb: 'Sells gift cards, takes a code, and ships free over $75.',

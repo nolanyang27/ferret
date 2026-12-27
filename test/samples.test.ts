@@ -4,7 +4,7 @@ import { runFerret } from '../src/agents/run.ts';
 import { samples } from '../src/core/samples.ts';
 import type { Report, RunEvent } from '../src/core/types.ts';
 
-const expected: Record<string, Report['status']> = { trailhead: 'fixed', juniper: 'fixed', harbor: 'fixed', plainfield: 'no_leak', lastcall: 'needs_choice' };
+const expected: Record<string, Report['status']> = { trailhead: 'fixed', nightowl: 'fixed', juniper: 'fixed', harbor: 'fixed', plainfield: 'no_leak', lastcall: 'needs_choice' };
 
 test.each(samples.map((s) => [s.id, s] as const))('sample %s ends the way its blurb says', async (id, s) => {
   let report: Report | null = null;

@@ -31,7 +31,8 @@ export function openWall(store: Store, intent: Intent, seeds: Plan[] = []): Wall
     worker.postMessage({ id, ...body });
   });
   const wall = ask<Wall>({ do: 'open', store, intent, seeds });
-  wall.catch(() => {});
+  // The screens carry on without the wall, so say why in the console.
+  wall.catch((e: Error) => console.warn('No wall of orders:', e.message));
   const rung = new Map<string, Promise<Ring>>();
   return {
     open: () => wall,

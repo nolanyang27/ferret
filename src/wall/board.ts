@@ -30,6 +30,7 @@ export class Board {
     const lost: number[] = [];
     const search = firstHunt(store, intent, { seed: SEED, seeds, onTry: (plan, amount) => { this.tries.push(plan); lost.push(amount); } });
     while (!search.next().done);
+    if (this.tries.length === 0) throw new Error('The hunt reported no orders, so there is no wall. Does it call onTry?');
 
     // One row for each mix of deals an order used.
     const mixes = new Map<string, { rules: string[]; tries: number[] }>();
