@@ -112,13 +112,14 @@ npm run bench:catalog  # long catalogs
 ### Check a store file before a sale goes live
 
 ```
-npm run ferret -- check my-store.ferret                    # exits 1 if the store leaks
-npm run ferret -- fix my-store.ferret --out fixed.ferret   # writes a new file, never changes yours
+npm run ferret -- check examples/plainfield.ferret                  # no leak found, exits 0
+npm run ferret -- check examples/trailhead.ferret                   # leaks, exits 1
+npm run ferret -- fix examples/trailhead.ferret --out fixed.ferret  # writes a new file, never changes yours
 ```
 
-Because `check` exits with an error on a leak, it can block a promotion in the same place tests block code.
+Because `check` exits with an error on a leak, it can block a promotion in the same place tests block code. `fix` exits with an error only if a leak is still open.
 
-A store file is plain text:
+A store file is plain text. This is part of `examples/trailhead.ferret`:
 
 ```
 store "Trailhead Outfitters"
@@ -149,6 +150,7 @@ npm start
 | `src/screens` | What you see, drawn only from the run's events |
 | `server`, `api` | The model connection, and one API for plain Node or Vercel |
 | `cli` | The `ferret` command |
+| `examples` | Two store files, one that leaks and one that holds |
 | `bench` | The test stores, what Ferret is compared with, and the results |
 | `vendure` | The run against a real store, and the return guard installed there |
 | `test` | Automated tests |
