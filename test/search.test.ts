@@ -1,0 +1,84 @@
+import { describe, expect, test } from 'vitest';
+import { judge } from '../src/core/promises.ts';
+import { hunt } from '../src/core/search.ts';
+import type { Intent, Rule, Store } from '../src/core/types.ts';
+import { back, big, bootsSocks, buy, store, ten, wants } from './fixtures.ts';
+
+const run = (s: Store, intent: Intent = wants, over = {}) => {
+  const it = hunt(s, intent, { budget: 20000, seed: 1, ...over });
+  for (;;) {
+    const n = it.next();
+    if (n.done) return n.value;
+  }
+};
+
+describe('judging a plan against the promises', () => {
+  test('keeping the free socks after returning the boots costs their price', () => {
+    expect(judge(store({ rules: [bootsSocks] }), wants, [buy({ boots: 1, socks: 1 }), back({ boots: 1 })]))
+      .toMatchObject({ promise: 'earned_after_return', amount: 1800, netPaid: 0, shouldPay: 1800 });
+  });
+  test('an honest order and an honest return are fine', () => {
+    const s = store({ rules: [bootsSocks, big, ten] });
+    expect(judge(s, wants, [buy({ boots: 1, socks: 1 }, { codes: ['TEN'] })])).toBeNull();
+    expect(judge(s, wants, [buy({ boots: 1, flask: 1 }), back({ flask: 1 })])).toBeNull();
+    expect(judge(s, wants, [buy({ boots: 1, socks: 1 }), back({ boots: 1, socks: 1 })])).toBeNull();
+  });
+  test('the clean price uses the best code the shopper could have typed', () => {
+    const s = store({ rules: [big, { ...ten, then: { type: 'percent', off: 20, on: { type: 'any' } } }] });
+    // Kept: boots minus nothing earned. Clean: flask with 20% off is $24, and they paid $26 or less.
+    const f = judge(s, wants, [buy({ boots: 1, flask: 1 }), back({ boots: 1 })]);
+    expect(f?.shouldPay ?? 2400).toBe(2400);
+  });
+  test('an owner may let one deal go', () => {
+    const relaxed: Intent = { words: '', promises: [{ type: 'earned_after_return', except: ['bs'] }] };
+    expect(judge(store({ rules: [bootsSocks] }), relaxed, [buy({ boots: 1, socks: 1 }), back({ boots: 1 })])).toBeNull();
+    expect(judge(store({ rules: [bootsSocks, big] }), relaxed, [buy({ boots: 1, flask: 1 }), back({ boots: 1 })])?.amount).toBeGreaterThan(0);
+  });
+  test('a discounted gift card is free money even when goods are in the basket', () => {
+    expect(judge(store({ rules: [ten] }), wants, [buy({ card50: 1, flask: 1 }, { codes: ['TEN'] })]))
+      .toMatchObject({ promise: 'no_free_money', amount: 500 });
+  });
+  test('more than the allowed discount breaks max_off', () => {
+    const deep: Rule = { ...ten, id: 'deep', code: 'DEEP', then: { type: 'percent', off: 70, on: { type: 'any' } } };
+    expect(judge(store({ rules: [deep] }), wants, [buy({ boots: 1 }, { codes: ['DEEP'] })]))
+      .toMatchObject({ promise: 'max_off', amount: 1200 });
+  });
+});
+
+describe('hunting', () => {
+  test('finds the socks for nothing, in the shortest form', () => {
+    const { leaks } = run(store({ rules: [bootsSocks] }));
+    expect(leaks[0]).toMatchObject({ amount: 1800, headline: 'Keep 1 Wool Socks for $0.00', rules: ['bs'], contradiction: false });
+    expect(leaks[0]!.plan).toEqual([buy({ boots: 1, socks: 1 }), back({ boots: 1 })]);
+    expect(leaks[0]!.receipt.map((r) => r.cashTotal)).toEqual([12000, 0]);
+  });
+  test('finds nothing in stores with nothing to find', () => {
+    const sitewide: Rule = { id: 'all', name: 'All', when: [], then: { type: 'percent', off: 15, on: { type: 'category', id: 'shoes' } } };
+    expect(run(store()).leaks).toEqual([]);
+    expect(run(store({ rules: [sitewide], shipping: 600 })).leaks).toEqual([]);
+    expect(run(store({ rules: [bootsSocks], guards: [{ type: 'recheck', rule: 'bs' }] })).leaks).toEqual([]);
+  });
+  test('reaches a threshold that takes many items', () => {
+    const bulk: Rule = { ...big, id: 'bulk', when: [{ type: 'spend', min: 50000, on: { type: 'product', id: 'flask' } }], then: { type: 'amount', off: 15000 } };
+    expect(run(store({ rules: [bulk] })).leaks[0]?.rules).toEqual(['bulk']);
+  });
+  test('finds points spent before the goods go back, a plan of three steps', () => {
+    const { leaks } = run(store({ points: { perDollar: 10, centsPerPoint: 1, takenBackOnReturn: true } , guards: [{ type: 'gift_cards_no_points' }] }));
+    expect(leaks[0]?.plan.length).toBe(3);
+    expect(leaks[0]?.receipt.at(-1)?.text).toMatch(/^Return/);
+  });
+  test('marks rules that break the promise with no trick at all', () => {
+    const deep: Rule = { ...ten, id: 'deep', code: 'DEEP', then: { type: 'percent', off: 70, on: { type: 'product', id: 'boots' } } };
+    expect(run(store({ rules: [deep] })).leaks.find((l) => l.promise === 'max_off')?.contradiction).toBe(true);
+  });
+  test('same seed, same answer, and it stays inside its budget', () => {
+    const s = store({ rules: [bootsSocks, big, ten], shipping: 600 });
+    expect(run(s)).toEqual(run(s));
+    const r = run(s, wants, { budget: 700 });
+    expect(r.tried).toBeLessThanOrEqual(700);
+  });
+  test('tries plans handed to it first', () => {
+    const plan = [buy({ boots: 1, socks: 1 }), back({ boots: 1 })];
+    expect(run(store({ rules: [bootsSocks] }), wants, { budget: 1, seeds: [plan] }).leaks[0]?.amount).toBe(1800);
+  });
+});

@@ -44,6 +44,8 @@ export interface Outcome {
   kept: Basket;
   /** Discounts still attached to gift cards the shopper holds, plus points those cards earned. */
   cardGain: Cents;
+  /** The discount part of cardGain. */
+  cardOff: Cents;
   rulesUsed: string[];
   receipt: ReceiptLine[];
   /** Why the store said no. The plan stopped there. */
@@ -349,21 +351,22 @@ export function play(store: Store, plan: Plan, withReceipt = false): Outcome {
   }
 
   const kept: Basket = {};
-  let cardGain = 0;
+  let cardOff = 0;
+  let cardPoints = 0;
   for (const o of orders) {
     o.priced.lines.forEach((l, i) => {
       const k = o.kept[i]!;
       if (k === 0) return;
       kept[l.product.id] = (kept[l.product.id] ?? 0) + k;
       if (l.product.giftCard) {
-        cardGain += l.product.price * k - keptNet(l, k);
+        cardOff += l.product.price * k - keptNet(l, k);
         if (store.points && !hasGuard(store.guards, 'gift_cards_no_points')) {
-          cardGain += Math.floor(((keptNet(l, k) * store.points.perDollar) / 100) * cpp);
+          cardPoints += Math.floor(((keptNet(l, k) * store.points.perDollar) / 100) * cpp);
         }
       }
     });
   }
-  return { cash, gift, points, net: cash - gift - Math.floor(points * cpp), shippingPaid, kept, cardGain, rulesUsed: [...rulesUsed], receipt, refused };
+  return { cash, gift, points, net: cash - gift - Math.floor(points * cpp), shippingPaid, kept, cardGain: cardOff + cardPoints, cardOff, rulesUsed: [...rulesUsed], receipt, refused };
 }
 
 function earningBase(store: Store, lines: Line[], kept: number[]): Cents {

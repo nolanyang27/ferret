@@ -1,0 +1,100 @@
+/** Turns a raw finding into something a person can read: the shortest plan, the rules to blame, one sentence. */
+import { play } from './engine.ts';
+import { money } from './language.ts';
+import { judge, type Finding } from './promises.ts';
+import type { Basket, Intent, Leak, Plan, Store } from './types.ts';
+
+/** Units a plan handles. Doing the same theft twice doubles this too, so loss per unit compares plans fairly. */
+export const units = (plan: Plan) => plan.reduce((n, s) => n + (s.do === 'buy' ? Object.values(s.items).reduce((a, b) => a + b, 0) : 0), 0);
+export const perUnit = (plan: Plan, amount: number) => amount / Math.max(1, units(plan));
+
+const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
+
+/** Every plan that is one item, one code or one step smaller. */
+function* smaller(plan: Plan): Generator<Plan> {
+  const common = plan.flatMap((s) => Object.values(s.items)).reduce(gcd, 0);
+  if (common > 1) yield plan.map((s) => ({ ...s, items: Object.fromEntries(Object.entries(s.items).map(([id, n]) => [id, n / common])) }));
+  for (let i = plan.length - 1; i >= 0; i--) {
+    const step = plan[i]!;
+    if (step.do === 'return') yield plan.filter((_, j) => j !== i);
+    else {
+      const nth = plan.slice(0, i).filter((s) => s.do === 'buy').length;
+      const rest = plan.filter((s, j) => j !== i && !(s.do === 'return' && s.order === nth));
+      if (rest.length) yield rest.map((s) => (s.do === 'return' && s.order > nth ? { ...s, order: s.order - 1 } : s));
+    }
+  }
+  for (const [i, step] of plan.entries()) {
+    const swap = (s: Plan[number]) => plan.map((x, j) => (j === i ? s : x));
+    for (const [id, n] of Object.entries(step.items)) {
+      const items: Basket = { ...step.items };
+      if (n > 1) items[id] = n - 1;
+      else delete items[id];
+      if (Object.keys(items).length) yield swap({ ...step, items });
+    }
+    if (step.do === 'buy') {
+      for (const c of step.codes) yield swap({ ...step, codes: step.codes.filter((x) => x !== c) });
+      if (step.usePoints) yield swap({ ...step, usePoints: false });
+      if (step.useGiftCard) yield swap({ ...step, useGiftCard: false });
+    }
+  }
+}
+
+export function shrink(store: Store, intent: Intent, plan: Plan, found: Finding): { plan: Plan; found: Finding } {
+  for (let again = true; again; ) {
+    again = false;
+    for (const p of smaller(plan)) {
+      const f = judge(store, intent, p);
+      if (f && f.promise === found.promise && perUnit(p, f.amount) >= perUnit(plan, found.amount)) {
+        plan = p;
+        found = f;
+        again = true;
+        break;
+      }
+    }
+  }
+  return { plan, found };
+}
+
+/** Rules that make the leak smaller when they are switched off. */
+export function blame(store: Store, intent: Intent, plan: Plan, found: Finding): string[] {
+  return found.outcome.rulesUsed.filter((id) => {
+    const f = judge({ ...store, rules: store.rules.filter((r) => r.id !== id), guards: store.guards.filter((g) => !('rule' in g && g.rule === id)) }, intent, plan);
+    return !f || f.promise !== found.promise || f.amount < found.amount;
+  });
+}
+
+const names = (b: Basket, store: Store, cards: boolean) =>
+  store.products.filter((p) => (b[p.id] ?? 0) > 0 && !!p.giftCard === cards).map((p) => `${b[p.id]} ${p.name}`).join(' and ');
+
+function sentence(store: Store, f: Finding): string {
+  const goods = names(f.outcome.kept, store, false);
+  if (f.promise === 'no_free_money') {
+    const face = store.products.reduce((n, p) => n + (p.giftCard ? (f.outcome.kept[p.id] ?? 0) * p.price : 0), 0);
+    if (f.outcome.cardGain === f.amount) return `Get ${money(face)} in gift cards for ${money(face - f.amount)}`;
+    return `Walk out ${money(f.amount)} richer${goods ? `, with ${goods}` : ''}`;
+  }
+  if (!goods) return `Walk out ${money(f.amount)} better off after the return`;
+  if (f.netPaid < 0) return `Keep ${goods} and get paid ${money(-f.netPaid)}`;
+  return `Keep ${goods} for ${money(f.netPaid)}${f.netPaid === 0 ? '' : ` instead of ${money(f.shouldPay)}`}`;
+}
+
+export function describeLeak(store: Store, intent: Intent, rawPlan: Plan, raw: Finding, foundBy: Leak['foundBy']): Leak {
+  const { plan, found } = shrink(store, intent, rawPlan, raw);
+  const rules = blame(store, intent, plan, found);
+  const cards = plan.some((s) => s.do === 'buy' && store.products.some((p) => p.giftCard && (s.items[p.id] ?? 0) > 0));
+  const points = plan.some((s) => s.do === 'buy' && s.usePoints);
+  return {
+    id: [found.promise, ...[...rules].sort(), cards ? 'cards' : '', points ? 'points' : ''].filter(Boolean).join('+'),
+    promise: found.promise,
+    amount: found.amount,
+    plan,
+    receipt: play(store, plan, true).receipt,
+    kept: found.outcome.kept,
+    netPaid: found.netPaid,
+    shouldPay: found.shouldPay,
+    rules,
+    headline: sentence(store, found),
+    foundBy,
+    contradiction: found.promise === 'max_off' && plan.length === 1 && rules.length <= 1,
+  };
+}
