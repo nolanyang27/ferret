@@ -150,7 +150,7 @@ export function* hunt(store: Store, intent: Intent, opts: HuntOptions): Generato
     const found = judge(store, intent, plan);
     if (!found) return null;
     at.leaking++;
-    const cards = Object.keys(found.outcome.kept).length === 0 || found.outcome.cardGain > 0;
+    const cards = store.products.some((p) => p.giftCard && plan.some((s) => (s.items[p.id] ?? 0) > 0));
     const key = [found.promise, ...[...found.outcome.rulesUsed].sort(), cards, plan.some((s) => s.do === 'buy' && s.usePoints)].join('|');
     const old = best.get(key);
     const gain = perUnit(plan, found.amount) - (old ? perUnit(old.plan, old.found.amount) : 0);
@@ -179,7 +179,7 @@ export function* hunt(store: Store, intent: Intent, opts: HuntOptions): Generato
     const purse = o.gift + Math.floor(o.points * (store.points?.centsPerPoint ?? 0));
     if (purse + extra <= 0 && !plan.some((s) => s.do === 'buy' && s.codes.length)) return;
     const first = plan[0]!;
-    frontier.push({ plan, score: extra * 4 + purse + o.cardGain * 4, key: `${Object.keys(first.items).sort().join()}|${first.do === 'buy' ? first.codes.join() : ''}|${plan.length}` });
+    frontier.push({ plan, score: extra * 4 + purse, key: `${Object.keys(first.items).sort().join()}|${first.do === 'buy' ? first.codes.join() : ''}|${plan.length}` });
   };
   let ticks = 0;
   const due = () => ++ticks % 400 === 0;
@@ -250,7 +250,7 @@ export function* hunt(store: Store, intent: Intent, opts: HuntOptions): Generato
   for (const { plan, found } of best.values()) {
     const leak = describeLeak(store, intent, plan, found, 'search');
     const old = leaks.get(leak.id);
-    if (!old || leak.amount > old.amount) leaks.set(leak.id, leak);
+    if (!old || perUnit(leak.plan, leak.amount) > perUnit(old.plan, old.amount)) leaks.set(leak.id, leak);
   }
   const sorted = [...leaks.values()].sort((a, b) => b.amount - a.amount || a.plan.length - b.plan.length);
   return { ...at, worst: sorted[0]?.amount ?? 0, leaks: sorted.slice(0, opts.maxLeaks ?? 12) };

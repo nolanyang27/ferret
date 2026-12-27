@@ -4,9 +4,10 @@ import { money } from './language.ts';
 import { judge, type Finding } from './promises.ts';
 import type { Basket, Intent, Leak, Plan, Store } from './types.ts';
 
-/** Units a plan handles. Doing the same theft twice doubles this too, so loss per unit compares plans fairly. */
-export const units = (plan: Plan) => plan.reduce((n, s) => n + (s.do === 'buy' ? Object.values(s.items).reduce((a, b) => a + b, 0) : 0), 0);
-export const perUnit = (plan: Plan, amount: number) => amount / Math.max(1, units(plan));
+const units = (plan: Plan) => plan.reduce((n, s) => n + (s.do === 'buy' ? Object.values(s.items).reduce((a, b) => a + b, 0) : 0), 0);
+const codes = (plan: Plan) => plan.reduce((n, s) => n + (s.do === 'buy' ? s.codes.length : 0), 0);
+/** Loss for each item handled, so doing the same theft twice scores no better. Extra steps and codes have to pay for themselves. */
+export const perUnit = (plan: Plan, amount: number) => (amount / Math.max(1, units(plan))) * 0.8 ** plan.length * 0.95 ** codes(plan);
 
 const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
 
@@ -66,11 +67,11 @@ export function blame(store: Store, intent: Intent, plan: Plan, found: Finding):
 const names = (b: Basket, store: Store, cards: boolean) =>
   store.products.filter((p) => (b[p.id] ?? 0) > 0 && !!p.giftCard === cards).map((p) => `${b[p.id]} ${p.name}`).join(' and ');
 
-function sentence(store: Store, f: Finding): string {
+function sentence(store: Store, f: Finding, plan: Plan): string {
   const goods = names(f.outcome.kept, store, false);
   if (f.promise === 'no_free_money') {
     const face = store.products.reduce((n, p) => n + (p.giftCard ? (f.outcome.kept[p.id] ?? 0) * p.price : 0), 0);
-    if (f.outcome.cardGain === f.amount) return `Get ${money(face)} in gift cards for ${money(face - f.amount)}`;
+    if (face > 0 && plan.length === 1) return `Get ${money(face)} in gift cards for ${money(face - f.amount)}${goods ? ` by adding them to ${goods}` : ''}`;
     return `Walk out ${money(f.amount)} richer${goods ? `, with ${goods}` : ''}`;
   }
   if (!goods) return `Walk out ${money(f.amount)} better off after the return`;
@@ -93,7 +94,7 @@ export function describeLeak(store: Store, intent: Intent, rawPlan: Plan, raw: F
     netPaid: found.netPaid,
     shouldPay: found.shouldPay,
     rules,
-    headline: sentence(store, found),
+    headline: sentence(store, found, plan),
     foundBy,
     contradiction: found.promise === 'max_off' && plan.length === 1 && rules.length <= 1,
   };

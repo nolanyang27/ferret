@@ -23,11 +23,9 @@ describe('judging a plan against the promises', () => {
     expect(judge(s, wants, [buy({ boots: 1, flask: 1 }), back({ flask: 1 })])).toBeNull();
     expect(judge(s, wants, [buy({ boots: 1, socks: 1 }), back({ boots: 1, socks: 1 })])).toBeNull();
   });
-  test('the clean price uses the best code the shopper could have typed', () => {
-    const s = store({ rules: [big, { ...ten, then: { type: 'percent', off: 20, on: { type: 'any' } } }] });
-    // Kept: boots minus nothing earned. Clean: flask with 20% off is $24, and they paid $26 or less.
-    const f = judge(s, wants, [buy({ boots: 1, flask: 1 }), back({ boots: 1 })]);
-    expect(f?.shouldPay ?? 2400).toBe(2400);
+  test('each order is held to the limit on its own', () => {
+    const deep: Rule = { ...ten, id: 'deep', code: 'DEEP', then: { type: 'percent', off: 70, on: { type: 'any' } } };
+    expect(judge(store({ rules: [deep] }), wants, [buy({ socks: 1 }, { codes: ['DEEP'] }), buy({ boots: 1 })])?.promise).toBe('max_off');
   });
   test('an owner may let one deal go', () => {
     const relaxed: Intent = { words: '', promises: [{ type: 'earned_after_return', except: ['bs'] }] };
@@ -37,6 +35,11 @@ describe('judging a plan against the promises', () => {
   test('a discounted gift card is free money even when goods are in the basket', () => {
     expect(judge(store({ rules: [ten] }), wants, [buy({ card50: 1, flask: 1 }, { codes: ['TEN'] })]))
       .toMatchObject({ promise: 'no_free_money', amount: 500 });
+  });
+  test('a gift card that pushes the basket over a threshold is free money too', () => {
+    const s = store({ rules: [big] });
+    expect(judge(s, wants, [buy({ card50: 1, flask: 2 })])).toMatchObject({ promise: 'no_free_money', amount: 2000 });
+    expect(judge(s, wants, [buy({ card50: 1, boots: 1 })])).toBeNull();
   });
   test('more than the allowed discount breaks max_off', () => {
     const deep: Rule = { ...ten, id: 'deep', code: 'DEEP', then: { type: 'percent', off: 70, on: { type: 'any' } } };

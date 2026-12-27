@@ -57,6 +57,9 @@ describe('returns', () => {
   test('a full return gives everything back, shipping included', () => {
     expect(cash(store({ shipping: 600, rules: [big] }), [buy({ boots: 1, flask: 1 }), back({ boots: 1, flask: 1 })])).toBe(0);
   });
+  test('delivery is refunded once only gift cards are left', () => {
+    expect(cash(store({ shipping: 600 }), [buy({ flask: 1, card50: 1 }), back({ flask: 1 })])).toBe(5000);
+  });
   test('two part returns refund the same as one', () => {
     const s = store({ rules: [big] });
     expect(cash(s, [buy({ boots: 1, flask: 3 }), back({ flask: 1 }), back({ flask: 2 })]))
@@ -91,11 +94,12 @@ describe('guards', () => {
     const s = store({ shipping: 600, rules: [free], guards: [{ type: 'recheck', rule: 'fs' }] });
     expect(cash(s, [buy({ boots: 1, socks: 1 }), back({ boots: 1 })])).toBe(2400);
   });
-  test('return_together refuses to split a deal but allows sending all of it back', () => {
-    const s = store({ rules: [bootsSocks], guards: [{ type: 'return_together', rule: 'bs' }] });
-    expect(play(s, [buy({ boots: 1, socks: 1 }), back({ boots: 1 })]).refused).toBeTruthy();
-    expect(cash(s, [buy({ boots: 1, socks: 1 }), back({ boots: 1, socks: 1 })])).toBe(0);
-    expect(cash(s, [buy({ boots: 1, socks: 1 }), back({ socks: 1 })])).toBe(12000);
+  test('refund_must_cover refuses a return only when the refund is too small', () => {
+    const s = store({ rules: [big], guards: [{ type: 'recheck', rule: 'big' }, { type: 'refund_must_cover', rule: 'big' }] });
+    // $18 socks tip $90 of flasks over $100. Sending the socks back refunds less than the $16.67 the flasks saved.
+    expect(play(s, [buy({ flask: 3, socks: 1 }), back({ socks: 1 })]).refused).toMatch(/Big basket/);
+    expect(cash(s, [buy({ flask: 3, socks: 1 }), back({ flask: 3 })])).toBe(1800);
+    expect(cash(s, [buy({ flask: 3, socks: 1 }), back({ flask: 3, socks: 1 })])).toBe(0);
   });
   test('skip_gift_cards stops the discount and the head start toward it', () => {
     const s = store({ rules: [big, ten] });
@@ -114,6 +118,11 @@ describe('guards', () => {
     const s = store({ rules: [big, half], guards: [{ type: 'cap', percent: 40 }] });
     expect(cash(s, [buy({ boots: 1 }, { codes: ['HALF'] })])).toBe(7200);
     expect(cash(s, [buy({ boots: 1 })])).toBe(10000);
+  });
+  test('cap still holds after part of the order goes back', () => {
+    const s = store({ rules: [{ ...bootsSocks, then: { ...bootsSocks.then } }, big], guards: [{ type: 'cap', percent: 20 }] });
+    // Alone, the socks and flask are $48, so at least $38.40 has to stay with the store.
+    expect(cash(s, [buy({ boots: 1, socks: 1, flask: 1 }), back({ boots: 1 })])).toBe(3840);
   });
   test('gift card and points guards', () => {
     const points = { perDollar: 5, centsPerPoint: 1, takenBackOnReturn: true };

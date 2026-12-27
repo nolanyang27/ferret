@@ -51,7 +51,7 @@ export interface PointsPolicy {
 /** The new rules a Fixer may write. Each one narrows the store in one specific way. */
 export type Guard =
   | { type: 'recheck'; rule: string }
-  | { type: 'return_together'; rule: string }
+  | { type: 'refund_must_cover'; rule: string }
   | { type: 'skip_gift_cards'; rule: string }
   | { type: 'no_combine'; rules: [string, string] }
   | { type: 'cap'; percent: number }
@@ -184,11 +184,11 @@ export interface Report {
   worstBefore: Cents;
   worstAfter: Cents;
   plansTried: number;
-  normal: { orders: number; same: number; changed: NormalOrder[]; sample: NormalOrder[] };
+  normal: { orders: number; same: number; more: number; less: number; changed: NormalOrder[]; sample: NormalOrder[] };
   /** The worst leak's same plan, run in storeAfter. `refused` is the store's reason if it said no. */
   replay?: { receipt: ReceiptLine[]; kept: Basket; netPaid: Cents; refused: string | null };
   /** Set with needs_choice: what the owner has to decide. */
-  choice?: { leak: Leak; reason: string; bestFix?: Fix };
+  choice?: { leak: Leak; reason: string; options: { text: string; effect: string }[]; bestFix?: Fix };
   model: { used: boolean; name: string | null; calls: number; note: string };
   ms: number;
 }

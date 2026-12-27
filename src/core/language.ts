@@ -36,10 +36,10 @@ export function formatGuard(g: Guard, store: Store): string {
   const name = (id: string) => `"${store.rules.find((r) => r.id === id)?.name ?? id}"`;
   switch (g.type) {
     case 'recheck': return `on return, take back ${name(g.rule)} if it is no longer earned`;
-    case 'return_together': return `items from ${name(g.rule)} come back together or not at all`;
+    case 'refund_must_cover': return `refuse a return that breaks ${name(g.rule)} if the refund can't cover it`;
     case 'skip_gift_cards': return `${name(g.rule)} ignores gift cards`;
     case 'no_combine': return `${name(g.rules[0])} and ${name(g.rules[1])} can't be used together`;
-    case 'cap': return `nobody gets more than ${g.percent}% off an order`;
+    case 'cap': return `nobody gets more than ${g.percent}% off what they keep`;
     case 'gift_cards_final': return "gift cards can't be returned";
     case 'gift_cards_no_points': return 'gift cards earn no points';
     case 'points_settle': return 'points already spent come out of the refund';
@@ -125,10 +125,10 @@ function readGuard(text: string, store: Store): Guard {
   const rule = (name: string) => store.rules.find((r) => same(r.name) === same(name))?.id ?? fail(`There is no rule called "${name}".`);
   let m: RegExpExecArray | null;
   if ((m = /^on return, take back "(.+)" if it is no longer earned$/i.exec(text))) return { type: 'recheck', rule: rule(m[1]!) };
-  if ((m = /^items from "(.+)" come back together or not at all$/i.exec(text))) return { type: 'return_together', rule: rule(m[1]!) };
+  if ((m = /^refuse a return that breaks "(.+)" if the refund can't cover it$/i.exec(text))) return { type: 'refund_must_cover', rule: rule(m[1]!) };
   if ((m = /^"(.+)" ignores gift cards$/i.exec(text))) return { type: 'skip_gift_cards', rule: rule(m[1]!) };
   if ((m = /^"(.+)" and "(.+)" can't be used together$/i.exec(text))) return { type: 'no_combine', rules: [rule(m[1]!), rule(m[2]!)] };
-  if ((m = /^nobody gets more than (\d+)% off an order$/i.exec(text))) return { type: 'cap', percent: Number(m[1]) };
+  if ((m = /^nobody gets more than (\d+)% off what they keep$/i.exec(text))) return { type: 'cap', percent: Number(m[1]) };
   if (/^gift cards can't be returned$/i.test(text)) return { type: 'gift_cards_final' };
   if (/^gift cards earn no points$/i.test(text)) return { type: 'gift_cards_no_points' };
   if (/^points already spent come out of the refund$/i.test(text)) return { type: 'points_settle' };
@@ -156,6 +156,13 @@ export function parseRules(text: string, store: Store): { rules: Rule[]; problem
   const taken = new Set(store.rules.map((r) => r.id));
   const problems = eachLine(text, (line) => rules.push(readRule(line, store, taken)));
   return { rules, problems };
+}
+
+/** Read guard lines, with or without the "guard:" in front. */
+export function parseGuards(text: string, store: Store): { guards: Guard[]; problems: Problem[] } {
+  const guards: Guard[] = [];
+  const problems = eachLine(text, (line) => guards.push(readGuard(line.replace(/^guard\s*:\s*/i, ''), store)));
+  return { guards, problems };
 }
 
 /** Read a whole store file. */

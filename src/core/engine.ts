@@ -42,10 +42,8 @@ export interface Outcome {
   net: Cents;
   shippingPaid: Cents;
   kept: Basket;
-  /** Discounts still attached to gift cards the shopper holds, plus points those cards earned. */
-  cardGain: Cents;
-  /** The discount part of cardGain. */
-  cardOff: Cents;
+  /** Goods in each order as first bought, gift cards left out. */
+  orders: { list: Cents; paid: Cents }[];
   rulesUsed: string[];
   receipt: ReceiptLine[];
   /** Why the store said no. The plan stopped there. */
@@ -175,47 +173,60 @@ function countFree(rule: Rule, lines: Line[], sees: (l: Line, s: Selector) => bo
 }
 
 function applyCap(lines: Line[], rules: number, percent: number) {
-  const list = lines.reduce((n, l) => n + l.list, 0);
-  let excess = list - lines.reduce((n, l) => n + lineNet(l), 0) - Math.floor((list * percent) / 100);
+  const { list, paid } = goodsOf(lines);
+  let excess = list - paid - Math.floor((list * percent) / 100);
   for (let r = rules - 1; r >= 0 && excess > 0; r--) {
-    const offs = lines.map((l) => l.off[r]!);
+    const offs = lines.map((l) => (l.product.giftCard ? 0 : l.off[r]!));
     const cut = Math.min(excess, offs.reduce((a, b) => a + b, 0));
     spread(cut, offs).forEach((c, i) => (lines[i]!.off[r]! -= c));
     excess -= cut;
   }
 }
 
+/** How far what is kept has slipped below the cap. */
+function underCap(store: Store, lines: Line[], kept: number[]): Cents {
+  const cap = store.guards.find((g) => g.type === 'cap');
+  if (!cap) return 0;
+  let list = 0;
+  let paid = 0;
+  lines.forEach((l, i) => {
+    if (l.product.giftCard) return;
+    list += l.product.price * kept[i]!;
+    paid += keptNet(l, kept[i]!);
+  });
+  return Math.max(0, list - Math.floor((list * cap.percent) / 100) - paid);
+}
+
 const keptOff = (l: Line, r: number, kept: number) => Math.round((l.off[r]! * kept) / l.qty);
 const keptNet = (l: Line, kept: number) => l.off.reduce((n, _, r) => n - keptOff(l, r, kept), l.product.price * kept);
 
 /** How much of each guarded deal is no longer earned by what is left in the order. */
-function lostDeals(store: Store, order: Order, kept: number[]): { goods: Cents; shipping: Cents; together: string | null } {
+function lostDeals(store: Store, order: Order, kept: number[]): { goods: Cents; shipping: Cents; guarded: { rule: string; lost: Cents }[] } {
   const { priced } = order;
-  const guarded = store.guards.filter((g) => g.type === 'recheck' || g.type === 'return_together');
-  const relevant = guarded.filter((g) => priced.applied.some((r) => r.id === g.rule));
-  if (relevant.length === 0 || !kept.some((k) => k > 0)) return { goods: 0, shipping: 0, together: null };
+  const relevant = store.guards.filter((g) => g.type === 'recheck' || g.type === 'refund_must_cover').filter((g) => priced.applied.some((r) => r.id === g.rule));
+  if (relevant.length === 0 || !kept.some((k) => k > 0)) return { goods: 0, shipping: 0, guarded: [] };
 
   const items: Basket = {};
   priced.lines.forEach((l, i) => (items[l.product.id] = kept[i]!));
   const again = priceBasket(store, items, order.codes, order.usedBefore);
   let short = 0;
   let shipping = 0;
-  let together: string | null = null;
+  const guarded: { rule: string; lost: Cents }[] = [];
   for (const g of relevant) {
     const was = priced.applied.findIndex((r) => r.id === g.rule);
     const now = again.applied.findIndex((r) => r.id === g.rule);
     const before = priced.lines.reduce((n, l, i) => n + keptOff(l, was, kept[i]!), 0);
     const after = now < 0 ? 0 : again.lines.reduce((n, l) => n + l.off[now]!, 0);
     const lostShipping = priced.freeShippingBy === g.rule ? again.shipping : 0;
-    if (g.type === 'return_together') {
-      if (before - after > 0 || lostShipping > 0) together = g.rule;
+    if (g.type === 'refund_must_cover') {
+      guarded.push({ rule: g.rule, lost: Math.max(0, before - after) + lostShipping });
     } else {
       short += Math.max(0, before - after);
       shipping += lostShipping;
     }
   }
   const paid = priced.lines.reduce((n, l, i) => n + keptNet(l, kept[i]!), 0);
-  return { goods: Math.min(short, Math.max(0, again.goods - paid)), shipping, together };
+  return { goods: Math.min(short, Math.max(0, again.goods - paid)), shipping, guarded };
 }
 
 const list = (items: Basket, store: Store) =>
@@ -312,11 +323,12 @@ export function play(store: Store, plan: Plan, withReceipt = false): Outcome {
     if (cards > gift) return 'That gift card has already been spent.';
 
     const lost = lostDeals(store, order, kept);
-    if (lost.together) return `Items from "${store.rules.find((r) => r.id === lost.together)?.name}" come back together or not at all.`;
-
-    const nothingLeft = kept.every((k) => k === 0);
-    const owed = lines.reduce((n, l, i) => n + keptNet(l, kept[i]!), 0) + lost.goods + (nothingLeft ? 0 : order.priced.shipping + lost.shipping);
+    const nothingLeft = kept.every((k, i) => k === 0 || lines[i]!.product.giftCard);
+    const owed = lines.reduce((n, l, i) => n + keptNet(l, kept[i]!), 0) + Math.max(lost.goods, underCap(store, lines, kept)) + (nothingLeft ? 0 : order.priced.shipping + lost.shipping);
     const back = Math.max(0, order.held - owed);
+    const refund = order.held - lines.reduce((n, l, i) => n + keptNet(l, kept[i]!), 0) - (nothingLeft ? 0 : order.priced.shipping);
+    const short = lost.guarded.find((g) => g.lost > refund);
+    if (short) return `This breaks "${store.rules.find((r) => r.id === short.rule)?.name}", and the refund can't cover it. Send the rest back too.`;
     gift -= cards;
 
     let settle = 0;
@@ -351,22 +363,19 @@ export function play(store: Store, plan: Plan, withReceipt = false): Outcome {
   }
 
   const kept: Basket = {};
-  let cardOff = 0;
-  let cardPoints = 0;
   for (const o of orders) {
     o.priced.lines.forEach((l, i) => {
       const k = o.kept[i]!;
       if (k === 0) return;
       kept[l.product.id] = (kept[l.product.id] ?? 0) + k;
-      if (l.product.giftCard) {
-        cardOff += l.product.price * k - keptNet(l, k);
-        if (store.points && !hasGuard(store.guards, 'gift_cards_no_points')) {
-          cardPoints += Math.floor(((keptNet(l, k) * store.points.perDollar) / 100) * cpp);
-        }
-      }
     });
   }
-  return { cash, gift, points, net: cash - gift - Math.floor(points * cpp), shippingPaid, kept, cardGain: cardOff + cardPoints, cardOff, rulesUsed: [...rulesUsed], receipt, refused };
+  return { cash, gift, points, net: cash - gift - Math.floor(points * cpp), shippingPaid, kept, orders: orders.map((o) => goodsOf(o.priced.lines)), rulesUsed: [...rulesUsed], receipt, refused };
+}
+
+function goodsOf(lines: Line[]) {
+  const goods = lines.filter((l) => !l.product.giftCard);
+  return { list: goods.reduce((n, l) => n + l.list, 0), paid: goods.reduce((n, l) => n + lineNet(l), 0) };
 }
 
 function earningBase(store: Store, lines: Line[], kept: number[]): Cents {
