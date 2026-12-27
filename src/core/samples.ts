@@ -35,7 +35,7 @@ code WELCOME15: 15% off everything, once per shopper
   {
     id: 'nightowl',
     title: 'Night Owl Coffee',
-    blurb: 'The owner already added five safeguards. The big theft takes several orders and a second account.',
+    blurb: 'The owner already added five safeguards. The big theft takes several orders and extra accounts.',
     intent: { ...promise(40, 'One welcome per person, and thanks are for money we keep.'), promises: [...promise(40, '').promises, { type: 'one_each' }] },
     store: read(`store "Night Owl Coffee"
 product "Pour-over Kettle" $70 gear
