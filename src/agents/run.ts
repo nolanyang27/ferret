@@ -173,14 +173,20 @@ class Run {
     }
   }
 
-  /** Known leaks that still work in the repaired store, described as they are now. */
+  /**
+   * Known leaks that still work in the repaired store, described as they are now. A kind of leak keeps the example it
+   * was first shown with for as long as that one works, so a bigger basket never looks like a bigger hole.
+   */
   private stillOpen(extra: Leak[], store = this.current): Leak[] {
     const all = new Map<string, Leak>();
-    for (const l of [...extra, ...this.known]) {
+    const shown = new Set<string>();
+    for (const l of [...this.listed, ...extra, ...this.known]) {
       const f = judge(store, this.o.intent, l.plan);
       if (!f) continue;
       const now = describeLeak(store, this.o.intent, l.plan, f, l.foundBy);
       const old = all.get(now.id);
+      if (shown.has(now.id)) continue;
+      if (this.listed.includes(l)) shown.add(now.id);
       if (!old || perUnit(now.plan, now.amount) > perUnit(old.plan, old.amount)) all.set(now.id, now);
     }
     return [...all.values()].sort((a, b) => b.amount - a.amount);
