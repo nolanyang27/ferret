@@ -303,7 +303,8 @@ input[role='switch']:checked::after { translate: 18px 0; }
   :root { --t-hero: clamp(2.8rem, 1.4rem + 3.4vw, 4.4rem); --t-title: clamp(2rem, 1.3rem + 1.4vw, 2.6rem); }
   .panel { gap: 12px; padding-block: 18px; }
   .panel-body { gap: 11px; }
-  .panel:not(.is-first) .actions .quiet { padding-inline: 15px; }
+  .panel:not(.is-first) .actions .quiet { padding-inline: 14px; }
+  .panel:not(.is-first) .actions .press { padding-inline: 17px; }
   .bench { min-height: calc(100svh - 163px); }
   .score > div { min-height: 96px; padding-block: 10px; }
   .score dd { font-size: 3.2rem; min-height: 48px; }
