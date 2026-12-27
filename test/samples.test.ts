@@ -19,6 +19,8 @@ test.each(samples.map((s) => [s.id, s] as const))('sample %s ends the way its bl
   expect(report!.normal.more).toBe(0);
   // A question put to the owner is never settled quietly by the rules on offer.
   const asked = report!.choice?.leak;
+  // It is listed once, not again as a roundabout order that buys extra and sends it back.
+  if (asked?.contradiction) expect(report!.leaks.filter((l) => l.promise === asked.promise && l.rules.join() === asked.rules.join())).toHaveLength(1);
   if (asked?.contradiction) expect(compareNormal(s.store, report!.storeAfter, [asked.plan]).same).toBe(1);
   // A repair never makes the shown loss bigger: before and after are told on the same scale.
   expect(report!.worstAfter).toBeLessThanOrEqual(report!.worstBefore);

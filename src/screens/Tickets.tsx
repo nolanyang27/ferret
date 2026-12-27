@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { Rule, Selector, Store } from './core-types';
 import { money } from './money';
 
@@ -24,11 +24,18 @@ export function ruleText(r: Rule, store: Store): string {
 
 interface TicketProps { title?: string; /** Several rules on one ticket. */ lines?: string[]; text?: string; state?: 'live' | 'used' | 'new' | 'rejected'; note?: string; onRemove?: () => void; children?: ReactNode }
 
+/** A ticket with more rules than this opens on request, so the buttons under it stay in reach. */
+const SHORT = 5;
+
 export function Ticket({ title, lines, text, state = 'live', note, onRemove, children }: TicketProps) {
+  const [open, setOpen] = useState(false);
+  const long = (lines?.length ?? 0) > SHORT;
   return (
     <div className={`ticket is-${state}`}>
       {title && <strong>{title}</strong>}
-      {lines && (lines.length > 1 ? <ul>{lines.map((l) => <li key={l}><strong>{l}</strong></li>)}</ul> : <strong>{lines[0]}</strong>)}
+      {long && <strong>{lines?.length} rules together</strong>}
+      {lines && (lines.length > 1 ? <ul className={long ? 'is-long' : undefined}>{(long && !open ? lines.slice(0, 3) : lines).map((l) => <li key={l}><strong>{l}</strong></li>)}</ul> : <strong>{lines[0]}</strong>)}
+      {long && <button type="button" className="ticket-x" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? 'Show fewer' : `Read all ${lines?.length} rules`}</button>}
       {text && <span>{text}</span>}
       {note && <em>{note}</em>}
       {children}

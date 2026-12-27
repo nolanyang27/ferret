@@ -136,7 +136,7 @@ export function Screen(p: ScreenProps) {
           ) : (
             <Panel withModel={p.model.kind === 'ready'} view={view} storeName={p.store?.name ?? 'the store'} products={p.store?.products ?? []} intent={p.intent} step={play.step} busy={!p.store}
               theftOver={play.theftOver} waiting={play.waiting} paused={play.paused} approved={p.approved} declined={p.declined} stale={p.stale}
-              onRun={() => { setTab('orders'); toTop(); p.onRun(); }} onStop={p.onStop} onFix={() => { toTop(); play.openGate(); }} onReplayTheft={play.replayTheft} onSkipTheft={play.skipTheft} onSkipToEnd={play.skipToEnd}
+              onRun={() => { setTab('orders'); toTop(); p.onRun(); }} stopped={play.stopped} onStop={() => { play.stop(); p.onStop(); }} onFix={() => { toTop(); play.openGate(); }} onReplayTheft={play.replayTheft} onSkipTheft={play.skipTheft} onSkipToEnd={play.skipToEnd}
               onPause={play.setPaused} onApprove={p.onApprove} onDecline={p.onDecline} onUndo={p.onUndo}
               onEditIntent={() => setDialog('intent')} onAddRule={() => setDialog('rule')} live={live.length} onChoose={p.onChoose && ((i) => { toTop(); p.onChoose?.(i); })}
               onEditStore={p.onStoreText && p.storeText !== undefined ? () => setDialog('store') : undefined} onReset={p.canReset && p.onReset ? () => setDialog('reset') : undefined} />
@@ -161,7 +161,7 @@ export function Screen(p: ScreenProps) {
               onAdd={running ? undefined : () => setDialog('rule')} onRemove={running ? undefined : p.onRemoveRule} />}
           </div>
         </div>
-        <Score worst={worst} normal={normal} proposed={(closed && !p.approved) || (inFix && view.worstLeft !== undefined)} trying={inFix || (choosing && !p.approved)} noChange={nothingOffered || (view.phase === 'done' && report?.status === 'no_leak')} />
+        <Score worst={worst} normal={normal} proposed={(closed && !p.approved) || (inFix && view.worstLeft !== undefined)} soFar={inFix} trying={inFix || (choosing && !p.approved)} noChange={nothingOffered || (view.phase === 'done' && report?.status === 'no_leak')} />
         <Relay events={play.visible} waitingForPerson={finished && !p.approved && !p.declined} approved={p.approved} />
         <Memory entries={p.memory} replaying={p.replaying} result={p.replayResult} onReplay={p.onReplayMemory} />
       </main>

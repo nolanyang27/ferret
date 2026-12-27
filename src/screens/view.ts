@@ -140,7 +140,7 @@ export function turnsOf(events: RunEvent[]): Turn[] {
         found += 1;
         put(e, `Tried ${tried.toLocaleString('en-US')} orders and found ${found === 1 ? 'a leak' : `${found} leaks`}`);
         break;
-      case 'fix.proposed': put(e, e.fix.text.map(tidy).join('. ')); break;
+      case 'fix.proposed': put(e, e.fix.text.length > 5 ? `${e.fix.text.length} rules together` : e.fix.text.map(tidy).join('. ')); break;
       case 'check.result': {
         const c = e.result.counts;
         put(e, e.result.pass && c?.overLimit ? `All ${c.same.toLocaleString('en-US')} normal orders cost the same. ${c.overLimit.toLocaleString('en-US')} already past your limit cost more.` : e.result.detail, e.result.pass ? 'good' : 'bad');

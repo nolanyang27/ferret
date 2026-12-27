@@ -120,6 +120,8 @@ h3 { font-size: 1.125rem; font-weight: 680; line-height: 1.25; }
 .ticket li { padding-left: 16px; position: relative; }
 .ticket li::before { content: ''; position: absolute; left: 0; top: .5em; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .ticket li strong { font-size: 1.125rem; }
+.ticket ul.is-long { gap: 3px; margin-top: 2px; }
+.ticket ul.is-long strong { font-size: 1rem; font-weight: 650; }
 .job { font-weight: 620; border-left: 0; }
 .ticket em { font-style: normal; font-size: var(--t-small); }
 .rail .ticket { flex: 1 0 146px; max-width: 230px; }

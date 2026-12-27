@@ -14,6 +14,13 @@ const run = (s: Store, intent: Intent = wants, over = {}) => {
   }
 };
 
+test('buying extra and sending it back is shown as the plain order it amounts to', () => {
+  const half: Rule = { ...ten, id: 'half', code: 'HALF', then: { type: 'percent', off: 80, on: { type: 'any' } } };
+  const s = store({ rules: [half] });
+  const only = { words: '', promises: [{ type: 'max_off' as const, percent: 50 }] };
+  const plan = [buy({ socks: 4 }, { codes: ['HALF'] }), back({ socks: 2 })];
+  expect(describeLeak(s, only, plan, judge(s, only, plan)!, 'search')).toMatchObject({ contradiction: true, headline: 'Keep 1 Wool Socks for $3.60 instead of $9.00' });
+});
 test('a clumsy version of a leak is shown in its simplest form, whatever promise that breaks', () => {
   const s = store({ rules: [bootsSocks, { ...ten, oncePerShopper: true }] });
   const plan = [buy({ boots: 1, socks: 1 }, { codes: ['TEN'] }), buy({ boots: 1 }, { codes: ['TEN'] }), back({ boots: 1 })];

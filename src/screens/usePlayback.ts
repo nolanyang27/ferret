@@ -52,20 +52,25 @@ export function usePlayback(events: RunEvent[], runKey: string) {
   const [step, setStep] = useState(0);
   const [gateOpen, setGate] = useState(false);
   const [paused, setPaused] = useState(false);
-  useEffect(() => { setShown(0); setStep(0); setGate(false); setPaused(false); }, [runKey]);
+  // The engine is often done long before the screen is, so stopping has to stop the playback too.
+  const [stopped, setStopped] = useState(false);
+  useEffect(() => { setShown(0); setStep(0); setGate(false); setPaused(false); setStopped(false); }, [runKey]);
 
   const visible = useMemo(() => events.slice(0, shown), [events, shown]);
-  const view = useMemo(() => viewOf(visible), [visible]);
+  const view = useMemo(() => {
+    const v = viewOf(visible);
+    return stopped ? { ...v, phase: 'done' as const, report: undefined } : v;
+  }, [visible, stopped]);
   const theftSteps = view.leaks[0]?.receipt.length ?? 0;
   const next = events[shown];
   // The gate stands before the first thing that isn't another leak.
   const atGate = view.phase === 'theft' && !gateOpen && next !== undefined && next.type !== 'leak.found';
 
   useEffect(() => {
-    if (paused || !next || atGate) return;
+    if (paused || stopped || !next || atGate) return;
     const id = setTimeout(() => setShown((n) => n + 1), shown ? restAfter(events, shown - 1) : 0);
     return () => clearTimeout(id);
-  }, [events, shown, next, atGate, paused]);
+  }, [events, shown, next, atGate, paused, stopped]);
 
   // step 0 = everything still on the wall, theftSteps + 1 = the reveal
   useEffect(() => {
@@ -75,7 +80,8 @@ export function usePlayback(events: RunEvent[], runKey: string) {
   }, [view.phase, paused, step, theftSteps]);
 
   return {
-    view, visible, step, paused,
+    view, visible, step, paused, stopped,
+    stop: useCallback(() => setStopped(true), []),
     theftOver: view.phase !== 'theft' || step > theftSteps,
     waiting: atGate && step > theftSteps,
     openGate: useCallback(() => setGate(true), []),

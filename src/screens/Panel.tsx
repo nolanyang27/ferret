@@ -53,6 +53,7 @@ export interface PanelProps {
   /** Playback is waiting for "Write a fix". */
   waiting: boolean;
   paused: boolean;
+  stopped?: boolean;
   approved: boolean;
   declined: boolean;
   busy?: boolean;
@@ -84,6 +85,14 @@ export function Panel(p: PanelProps) {
   const leak = view.leaks[0];
   const fix = view.fixes.at(-1);
   const pause = <button type="button" className="quiet" onClick={() => p.onPause(!p.paused)}>{p.paused ? 'Carry on' : 'Pause'}</button>;
+
+  if (p.stopped || view.report?.status === 'stopped') {
+    return (
+      <Sheet title="You stopped the run." actions={<button type="button" className="press" onClick={p.onRun}>Start again</button>}>
+        <p className="lede">{view.tried ? `The Shopper had tried ${view.tried.toLocaleString('en-US')} orders. ` : ''}Nothing in the store has changed.</p>
+      </Sheet>
+    );
+  }
 
   if (view.phase === 'done' && view.report) return <Ending {...p} report={view.report} />;
 
@@ -186,14 +195,6 @@ function Ending(p: PanelProps & { report: Report }) {
       <Sheet title="Nothing got out." actions={<><button type="button" className="press" onClick={p.onAddRule}>Add a rule and try again</button><button type="button" className="quiet" onClick={p.onRun}>Run it again</button></>}>
         <p className="lede">The Shopper tried {report.plansTried.toLocaleString('en-US')} orders and every one kept the owner’s promises.{p.live ? ` The ${p.live === 1 ? 'rule' : `${p.live} rules`} you approved earlier ${p.live === 1 ? 'is' : 'are'} switched on.` : ''}</p>
         <ul className="plain">{intentLines(report.intent).map((t) => <li key={t}>{t}</li>)}</ul>
-      </Sheet>
-    );
-  }
-
-  if (report.status === 'stopped') {
-    return (
-      <Sheet title="You stopped the run." actions={<button type="button" className="press" onClick={p.onRun}>Start again</button>}>
-        <p className="lede">The Shopper had tried {report.plansTried.toLocaleString('en-US')} orders. Nothing in the store has changed.</p>
       </Sheet>
     );
   }

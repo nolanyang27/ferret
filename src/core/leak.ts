@@ -1,7 +1,7 @@
 /** Turns a raw finding into something a person can read: the shortest plan, the rules to blame, one sentence. */
 import { play } from './engine.ts';
 import { money } from './language.ts';
-import { judge, type Finding } from './promises.ts';
+import { judge, withoutReturned, type Finding } from './promises.ts';
 import { giftCards, inBasket } from './shelf.ts';
 import type { Basket, Intent, Leak, Plan, Store } from './types.ts';
 
@@ -12,8 +12,12 @@ export const perUnit = (plan: Plan, amount: number) => (amount / Math.max(1, uni
 
 const gcd = (a: number, b: number): number => (b ? gcd(b, a % b) : a);
 
-/** Every plan that is one item, one code or one step smaller. */
+/** The same thing with nothing sent back, then every plan that is one item, one code or one step smaller. */
 function* smaller(plan: Plan): Generator<Plan> {
+  if (plan.some((s) => s.do === 'return')) {
+    const straight = withoutReturned(plan);
+    if (straight.length) yield straight;
+  }
   const common = plan.flatMap((s) => Object.values(s.items)).reduce(gcd, 0);
   if (common > 1) yield plan.map((s) => ({ ...s, items: Object.fromEntries(Object.entries(s.items).map(([id, n]) => [id, n / common])) }));
   for (let i = plan.length - 1; i >= 0; i--) {
