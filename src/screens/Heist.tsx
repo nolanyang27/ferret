@@ -28,7 +28,7 @@ export function Heist({ before, after, products }: { before: Game; after?: Game 
   const top = Math.max(1, ...held.map((h) => h.cash + h.card));
   const cards = held.some((h) => h.card > 0);
   const kept = Object.entries(bagsOf(before.plan).at(-1) ?? {}).filter(([id, q]) => q > 0 && !products.find((p) => p.id === id)?.giftCard)
-    .map(([id, q]) => `${q} ${products.find((p) => p.id === id)?.name ?? id}`);
+    .map(([id, q]) => `${q} × ${products.find((p) => p.id === id)?.name ?? id}`);
   const end = held.at(-1)!;
   const steps = WORDS[before.steps] ?? n(before.steps);
   return (
