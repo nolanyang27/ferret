@@ -1,6 +1,6 @@
 /**
  * npm run bench                 60 ordinary test stores (seeds 4001 to 4060)
- * npm run bench -- deep         60 stores already safe against every single-order trick (seeds 4101 to 4160)
+ * npm run bench -- deep         60 stores whose deals already have the usual safeguards (seeds 4101 to 4160)
  * npm run bench -- 1 24 [deep]  any other range
  * Compares Ferret with random shoppers and a paper checklist, then attacks every repaired store again.
  * With FERRET_MODEL_KEY set it also runs Ferret with the model, on the same stores and the same budget of plans.

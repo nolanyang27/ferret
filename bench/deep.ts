@@ -1,6 +1,6 @@
 /**
- * Harder made-up stores. Each one already has the guards that stop every trick inside a single order, and then adds what grown-up
- * shops add: rewards for spending over time, cards for inviting friends, points. What is left to steal takes several orders.
+ * Harder made-up stores. Each one already has the usual safeguards on every deal it runs, and then adds what grown-up shops
+ * add: rewards for spending over time, cards for inviting friends, points. Most of what is left to steal takes several orders.
  * Nothing in here knows how Ferret searches or fixes.
  */
 import { parseStore } from '../src/core/language.ts';
