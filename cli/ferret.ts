@@ -1,0 +1,60 @@
+/**
+ * ferret check store.ferret            exits 1 if the store leaks, so a promotion can't go live by accident
+ * ferret fix store.ferret --out new    writes a copy with the checked guards added, for a person to review
+ */
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { parseArgs } from 'node:util';
+import { learn } from '../src/agents/memory.ts';
+import { runFerret } from '../src/agents/run.ts';
+import { formatStore, money, parseStore } from '../src/core/language.ts';
+import type { Intent, MemoryEntry, Report } from '../src/core/types.ts';
+
+const usage = `ferret check <store file> [--max-off 60] [--memory file] [--json]
+ferret fix   <store file> --out <new file> [--max-off 60] [--memory file]`;
+
+async function main(): Promise<number> {
+  const { values, positionals } = parseArgs({
+    allowPositionals: true,
+    options: { 'max-off': { type: 'string', default: '60' }, memory: { type: 'string' }, out: { type: 'string' }, json: { type: 'boolean', default: false } },
+  });
+  const [command, path] = positionals;
+  const percent = Number(values['max-off']);
+  if (!path || !['check', 'fix'].includes(command ?? '') || (command === 'fix' && !values.out) || !(percent > 0 && percent <= 100)) {
+    console.error(usage);
+    return 2;
+  }
+  const { store, problems } = parseStore(readFileSync(path, 'utf8'));
+  if (problems.length || store.products.length === 0) {
+    for (const p of problems) console.error(`Line ${p.line}: ${p.message}`);
+    if (store.products.length === 0) console.error('The file has no products.');
+    return 2;
+  }
+  const intent: Intent = { words: '', promises: [{ type: 'earned_after_return', except: [] }, { type: 'no_free_money' }, { type: 'max_off', percent }] };
+  const memory: MemoryEntry[] = values.memory && existsSync(values.memory) ? JSON.parse(readFileSync(values.memory, 'utf8')) : [];
+
+  let report: Report | null = null;
+  for await (const e of runFerret({ store, intent, memory })) if (e.type === 'run.finished') report = e.report;
+  if (!report) return 2;
+  if (values.memory) writeFileSync(values.memory, JSON.stringify(learn(memory, report, false, new Date().toISOString().slice(0, 10)), null, 2));
+
+  if (values.json) console.log(JSON.stringify(report));
+  else print(report);
+  if (command === 'fix' && report.patch) {
+    writeFileSync(values.out!, formatStore(report.storeAfter), { flag: 'wx' });
+    console.log(`\nWrote ${values.out}. Nothing in ${path} changed. Read the new guard lines before you use it.`);
+  }
+  return report.leaks.length ? 1 : 0;
+}
+
+function print(r: Report) {
+  if (r.leaks.length === 0) return console.log(`No leak found in ${r.plansTried.toLocaleString('en-US')} shopper plans.`);
+  for (const l of r.leaks) {
+    console.log(`\n${money(l.amount)}  ${l.headline}`);
+    for (const s of l.receipt) console.log(`    ${s.text}: ${s.cash < 0 ? `gets back ${money(-s.cash)}` : `pays ${money(s.cash)}`}`);
+  }
+  if (r.patch) console.log(`\nRules that close ${r.status === 'fixed' ? 'every leak' : 'what can be closed'}:\n${r.patch.text.map((t) => `    guard: ${t}`).join('\n')}`);
+  if (r.choice) console.log(`\nYour call: ${r.choice.reason}`);
+  console.log(`\n${r.normal.same} of ${r.normal.orders} simulated normal orders cost the same${r.normal.less ? `, ${r.normal.less} cost less` : ''}. ${r.plansTried.toLocaleString('en-US')} plans tried.`);
+}
+
+main().then((code) => { process.exitCode = code; }, (e: Error) => { console.error(e.message); process.exitCode = 2; });

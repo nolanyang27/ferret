@@ -96,7 +96,8 @@ class Run {
     this.normal = normalPlans(store, intent, this.seed);
     const remembered = this.replayMemory();
 
-    let open = await this.huntAs('shopper', store, remembered, 20000);
+    const old = new Set(remembered.map((plan) => ({ plan, f: judge(store, intent, plan) })).flatMap(({ plan, f }) => (f ? [describeLeak(store, intent, plan, f, 'memory').id] : [])));
+    let open = (await this.huntAs('shopper', store, remembered, 20000)).map((l) => (old.has(l.id) ? { ...l, foundBy: 'memory' as const } : l));
     this.remember(open);
     for (const leak of open) this.as('shopper', viaOf(leak))({ type: 'leak.found', leak });
     if (open.length === 0) return { status: 'no_leak' };

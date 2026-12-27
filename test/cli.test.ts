@@ -1,0 +1,40 @@
+import { execFile } from 'node:child_process';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { describe, expect, test } from 'vitest';
+
+const run = (...args: string[]) => new Promise<{ code: number; out: string }>((done) => {
+  execFile('npx', ['tsx', 'cli/ferret.ts', ...args], (e, out, err) => done({ code: e ? Number(e.code) : 0, out: out + err }));
+});
+const file = (text: string) => {
+  const path = join(mkdtempSync(join(tmpdir(), 'ferret-')), 'shop.ferret');
+  writeFileSync(path, text);
+  return path;
+};
+const leaky = 'store "Shop"\nproduct "Boots" $120 shoes\nproduct "Socks" $18 basics\nsale "Pair": buy 1 Boots, get 1 Socks free\n';
+
+describe('command line', () => {
+  test('fails the build when a store leaks, passes when it does not', async () => {
+    const path = file(leaky);
+    const [bad, good] = await Promise.all([run('check', path), run('check', file(leaky.replace(/sale.*/, '')))]);
+    expect(bad.code).toBe(1);
+    expect(bad.out).toMatch(/Keep 1 Socks for \$0\.00/);
+    expect(good.code).toBe(0);
+    expect(readFileSync(path, 'utf8')).toBe(leaky);
+  }, 20000);
+  test('writes the approved guards into a new file, never over the old one', async () => {
+    const path = file(leaky);
+    const out = path.replace('shop', 'fixed');
+    const r = await run('fix', path, '--out', out);
+    expect(r.out).toMatch(/Nothing in .* changed/);
+    expect(readFileSync(path, 'utf8')).toBe(leaky);
+    expect(readFileSync(out, 'utf8')).toMatch(/guard: on return, take back "Pair"/);
+    expect((await run('check', out)).code).toBe(0);
+  }, 20000);
+  test('explains a line it cannot read and exits 2', async () => {
+    const r = await run('check', file('store "Shop"\nproduct "Boots" $120 shoes\nsale "x": buy 1 Rocket, get $5 off'));
+    expect(r.code).toBe(2);
+    expect(r.out).toMatch(/Line 3: This store doesn't sell "Rocket"/);
+  }, 20000);
+});
