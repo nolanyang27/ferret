@@ -8,6 +8,8 @@ export interface Wall {
   row: Uint8Array;
   /** What the store loses on each order as it is today. 0: nothing. */
   lost: Uint32Array;
+  /** The order to show first: a big loss in few steps. Null when nothing loses money. */
+  clearest: number | null;
   /** How many normal orders the Cashier rings up. */
   normal: number;
   /** Rules a person can hang to try them out. */

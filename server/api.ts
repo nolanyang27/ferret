@@ -16,8 +16,10 @@ const MAX_POLICY = 6000;
 const RUN_LIMIT_MS = 100_000;
 /** How long the server leaves the model alone after it says its allowance is used up. */
 const REST_MS = 60_000;
+/** What a visitor can still do when the AI can't read a policy. */
+const TYPE_THEM = 'Try the example, or type the rules yourself under “Use your own store”.';
 
-export interface Settings { model: ModelSettings | null; modelCalls: number; runs: number; runsPerDay: number; words: number }
+export interface Settings { model: ModelSettings | null; modelCalls: number; runs: number; runsPerDay: number; policiesPerDay: number; wishesPerDay: number; words: number }
 
 /** Every setting comes from the environment. No key means no model, and everything else still works. */
 export function readSettings(env: Record<string, string | undefined>): Settings {
@@ -27,7 +29,10 @@ export function readSettings(env: Record<string, string | undefined>): Settings 
     model: key ? { key, name: env.FERRET_MODEL?.trim() || 'gemini-3.5-flash-lite', url: env.FERRET_MODEL_URL?.trim() || 'https://generativelanguage.googleapis.com/v1beta/openai', effort: env.FERRET_MODEL_EFFORT?.trim() || (env.FERRET_MODEL ? undefined : 'medium') } : null,
     modelCalls: number('FERRET_MODEL_CALLS', 6),
     runs: number('FERRET_RUNS_PER_10_MINUTES', 20),
-    runsPerDay: number('FERRET_RUNS_PER_DAY', 80),
+    // At 6 calls a run, 5 a policy and 3 a wish, these stay inside the 500 calls a day of a free Google key.
+    runsPerDay: number('FERRET_RUNS_PER_DAY', 40),
+    policiesPerDay: number('FERRET_POLICIES_PER_DAY', 40),
+    wishesPerDay: number('FERRET_WISHES_PER_DAY', 10),
     words: 10,
   };
 }
@@ -43,12 +48,14 @@ class Refused extends Error {
 export function makeApi(settings: Settings) {
   const mayRun = perVisitor(settings.runs);
   const mayRead = perVisitor(settings.words);
-  const mayRunToday = perDay(settings.runsPerDay);
+  const mayRunToday = perDay(settings.runsPerDay, 'The AI has done all its free runs for today.');
+  const mayReadPolicyToday = perDay(settings.policiesPerDay, `The AI has read all the free policies it can today. ${TYPE_THEM}`);
+  const mayReadWishToday = perDay(settings.wishesPerDay, 'The AI has done all its free reading for today.');
   let restUntil = 0;
   /** With the model resting, a run gains nothing from the server, so the page is told at once and runs it itself. */
-  const modelOrRefuse = (): Model | null => {
+  const modelOrRefuse = (next = ''): Model | null => {
     if (!settings.model) return null;
-    if (Date.now() < restUntil) throw new Refused(503, 'The AI model’s free allowance is used up for now.');
+    if (Date.now() < restUntil) throw new Refused(503, `The AI model’s free allowance is used up for now.${next && ` ${next}`}`);
     const model = chatModel(settings.model);
     return {
       name: model.name,
@@ -97,6 +104,7 @@ export function makeApi(settings: Settings) {
       if (!words || words.length > 600) throw new Refused(400, 'Write one to three sentences.');
       const model = modelOrRefuse()!;
       mayRead(visitor);
+      mayReadWishToday();
       let problem = '';
       let promises: Promise_[] = [];
       const guarded = new Guarded(model, (text) => { problem = text.split('. ')[0]!.replace(/\.?$/, '.'); }, 3);
@@ -116,12 +124,13 @@ export function makeApi(settings: Settings) {
       const store = readStore(job);
       const policy = typeof job.policy === 'string' ? job.policy.trim() : '';
       if (!policy || policy.length > MAX_POLICY) throw new Refused(400, `Paste a policy of up to ${MAX_POLICY.toLocaleString('en-US')} characters.`);
-      const model = modelOrRefuse()!;
+      const model = modelOrRefuse(TYPE_THEM)!;
       mayRead(visitor);
+      mayReadPolicyToday();
       let problem = '';
       const reading = await readPolicy(new Guarded(model, (text) => { problem = text.split('. ')[0]!.replace(/\.?$/, '.'); }, 5), store, policy, req.signal);
       if (reading.lines.length + reading.leftOut.length + reading.refused.length > 0) return json(reading);
-      throw problem ? new Refused(502, problem) : new Refused(422, 'Ferret couldn’t find any rules in that.');
+      throw problem ? new Refused(502, `${problem} ${TYPE_THEM}`) : new Refused(422, 'Ferret couldn’t find any rules in that.');
     }),
   };
 }
@@ -208,14 +217,14 @@ function perVisitor(most: number) {
   };
 }
 
-/** The most runs this server starts in a day. Hosting and the model both have free limits, and past them the page runs Ferret itself. */
-function perDay(most: number) {
+/** The most of one kind of work this server does in a day. The day turns at midnight in California, when a free Google key's does. */
+function perDay(most: number, spent: string) {
   let day = '';
   let started = 0;
   return () => {
-    const today = new Date().toISOString().slice(0, 10);
+    const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
     if (today !== day) { day = today; started = 0; }
-    if (started >= most) throw new Refused(429, 'The AI has done all its free runs for today.');
+    if (started >= most) throw new Refused(429, spent);
     started++;
   };
 }

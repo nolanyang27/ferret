@@ -1,7 +1,7 @@
 {
   "name": "ferret",
   "version": "0.1.0",
-  "description": "Find your store's free money before shoppers do.",
+  "description": "Rob your own store first.",
   "private": true,
   "type": "module",
   "license": "MIT",

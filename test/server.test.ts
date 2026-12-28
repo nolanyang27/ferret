@@ -120,7 +120,7 @@ describe('the server', () => {
     expect(await ask(env, '  ')).toEqual([400, expect.stringMatching(/Paste/)]);
     expect((await ask(env, 'x'.repeat(6001)))[0]).toBe(400);
     replies = [{ status: 429 }];
-    expect(await ask(env, 'Ten percent off.')).toEqual([502, 'The model is busy.']);
+    expect(await ask(env, 'Ten percent off.')).toEqual([502, 'The model is busy. Try the example, or type the rules yourself under “Use your own store”.']);
     expect(sent).toHaveLength(1);
   });
   test('thinks first with the model it was built for, and leaves other models as they are', () => {
@@ -188,5 +188,22 @@ describe('free limits', () => {
     await first.body!.cancel();
     expect(first.status).toBe(200);
     expect((await api.run(...post('/api/run', job(), '10.0.0.2'))).status).toBe(429);
+  });
+  test('the server reads only so many policies and so many wishes in a day, whoever asks', async () => {
+    const api = makeApi(readSettings({ ...env, FERRET_POLICIES_PER_DAY: '1', FERRET_WISHES_PER_DAY: '1' }));
+    const ask = { policy: 'Hello.', words: 'I like cheese', store: job().store };
+    replies = Array.from({ length: 12 }, () => calls('nothing', {}));
+    for (const [path, call] of [['/api/policy', api.policy], ['/api/words', api.words]] as const) {
+      expect((await call(...post(path, ask, '10.0.0.1'))).status).not.toBe(429);
+      const before = sent.length;
+      const second = await call(...post(path, ask, '10.0.0.2'));
+      expect(second.status).toBe(429);
+      expect((await second.json()).error).toMatch(/free .* today/);
+      expect(sent.length).toBe(before);
+    }
+  });
+  test('the usual daily limits fit inside a free key’s 500 calls a day', () => {
+    const s = readSettings(env);
+    expect(s.runsPerDay * s.modelCalls + s.policiesPerDay * 5 + s.wishesPerDay * 3).toBeLessThanOrEqual(500);
   });
 });

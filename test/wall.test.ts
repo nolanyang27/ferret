@@ -29,3 +29,14 @@ test('the Fixer’s own rules turn every order on the wall green', async () => {
     expect(dearer).toHaveLength(0);
   }
 }, 60_000);
+
+test.each(samples.map((s) => [s.id, s] as const))('the first receipt of %s is a real order that is easy to read', (_id, s) => {
+  const board = new Board(s.store, s.intent);
+  const { lost, clearest } = board.wall;
+  if (!lost.some((l) => l > 0)) return expect(clearest).toBeNull();
+  const order = board.order('tried', clearest!, [])!;
+  expect(order.lost).toBe(lost[clearest!]);
+  expect(order.lost).toBeGreaterThan(0);
+  expect(order.steps.length).toBeLessThanOrEqual(4);
+  if (s.id === 'trailhead') expect([order.lost, order.steps.length]).toEqual([1800, 2]);
+});

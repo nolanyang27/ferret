@@ -16,6 +16,22 @@ import type { Glance, OrderStory, Ring, Wall } from '../screens/wall-types.ts';
 export const SEED = 1;
 const MOST_ROWS = 7;
 
+/** The order to show somebody first: a big loss in few steps with few things in the bag. Null when nothing loses money. */
+function clearest(tries: Plan[], lost: number[]): number | null {
+  const worst = lost.reduce((a, b) => Math.max(a, b), 0);
+  if (worst === 0) return null;
+  const things = (plan: Plan) => plan.reduce((n, step) => n + Object.values(step.items).reduce((a, b) => a + b, 0) + (step.do === 'buy' ? step.codes.length : 0), 0);
+  for (const [steps, most] of [[2, 3], [2, 5], [3, 6], [4, 10], [Infinity, Infinity]] as const) {
+    let best: number | null = null;
+    tries.forEach((plan, i) => {
+      if (plan.length > steps || things(plan) > most || lost[i]! < worst / 10) return;
+      if (best === null || lost[i]! > lost[best]! || (lost[i] === lost[best] && things(plan) < things(tries[best]!))) best = i;
+    });
+    if (best !== null) return best;
+  }
+  return null;
+}
+
 export class Board {
   private readonly tries: Plan[] = [];
   private readonly normal: Plan[];
@@ -55,6 +71,7 @@ export class Board {
       rows: [...kept.map((m) => m.rules.map(name)), ...(rest.length ? [null] : [])],
       row,
       lost: Uint32Array.from(lost),
+      clearest: clearest(this.tries, lost),
       normal: this.normal.length,
       safeguards: offered(store, intent).map((guard) => ({ guard, text: formatGuard(guard, store) })),
     };
