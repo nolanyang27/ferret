@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { play } from '../src/core/engine.ts';
 import { describeLeak } from '../src/core/leak.ts';
+import { parseStore } from '../src/core/language.ts';
 import { judge } from '../src/core/promises.ts';
 import { baskets, hunt, secondGuess } from '../src/core/search.ts';
 import { everySafeguard } from '../src/agents/fixer.ts';
@@ -210,12 +211,14 @@ describe('second-guessing a set of rules', () => {
     expect(leaks.length).toBeGreaterThan(0);
     expect(judge(now, intent, leaks[0]!.plan)?.promise).toBe('earned_after_return');
   });
-  test('finds a deal that quietly takes the place of another one', () => {
-    // Practice store 4. The free bowl comes from Bundle, then from GIFT, then from nothing, one return at a time.
-    const { store: s } = makeStore(4);
-    const id = (name: string) => s.rules.find((r) => r.name === name)!.id;
-    const { leaks } = guess(4, [{ type: 'skip_gift_cards', rule: id('GIFT') }, { type: 'recheck', rule: id('Bundle') }, { type: 'recheck', rule: id('GIFT') }, { type: 'refund_must_cover', rule: id('GIFT') }]);
-    expect(leaks.some((l) => l.promise === 'earned_after_return')).toBe(true);
+  test('finds a return that breaks two deals and is too small to pay for both', () => {
+    // Two plates and three bowls get $25 off from two deals. One plate sent back breaks both, and its $20 is too little to pay for them.
+    const { store: s } = parseStore('store "T"\nproduct "Plate" $20 table\nproduct "Bowl" $15 table\nproduct "Vase" $40 decor\nsale "Bundle": buy 2 Plate, get 1 Bowl free\nsale "Gift": spend $70, get 1 Bowl free');
+    const mind: Intent = { words: '', promises: [{ type: 'earned_after_return', except: [] }] };
+    const it = secondGuess({ ...s, guards: ['bundle', 'gift'].map((rule) => ({ type: 'recheck' as const, rule })) }, { ...s, guards: everySafeguard(s, mind) }, mind, { budget: 8000, seed: 1 });
+    let n = it.next();
+    while (!n.done) n = it.next();
+    expect(n.value.leaks[0]).toMatchObject({ promise: 'earned_after_return', amount: 500 });
   });
   test('points turned into a gift card are worth what cash is, so that alone is no theft', () => {
     const { store: s, intent } = samples.find((x) => x.id === 'nightowl')!;

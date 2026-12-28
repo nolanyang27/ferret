@@ -25,7 +25,7 @@ So the prover starts with a list of conditions on the whole store. If one is mis
 - *Points and gift cards* are counted as money the shopper still has. Paying with them swaps one for the other at the same value. Paying with points also earns fewer new points, so it never helps. The prover can assume nobody does.
 - *Rewards.* A $30 card for every $150 is counted as 20 cents for each dollar as soon as it is spent. The real card comes later or not at all, so this can only count too much.
 - *Debts.* When something comes back, points and cards earned on it go back too, and if they are already spent, the refund pays for them.
-- *Codes.* Every order is allowed to use every code, which is more than the store allows.
+- *Codes.* Every order is allowed to use every code, which is more than the store allows. For that to be true on a return as well, a code that took nothing off at checkout doesn't count when what is kept is priced again. Such a code isn't used up, so it would otherwise help twice.
 
 **3. So the orders add up.** What a shopper pays for everything is at least the sum of what each order costs by itself. If each order costs at least what an honest shopper pays for the same goods, so does the sum.
 
@@ -60,9 +60,12 @@ node check/run.js proof.json
 
 It was written by the same author from the same rules, so it catches mistakes in the prover's code, not a mistake in the argument above. That is what this page is for.
 
+That happened once. The first version of the argument missed the codes that do nothing at checkout. In one small store, typing such a code made a later refund $11.43 too high, and both programs called that store safe. Playing random strings of orders in proven stores found it. The store is now a test (`test/engine.test.ts`), and so is that kind of attack.
+
 ## How the prover itself is tested
 
 - `test/prove.test.ts` plays every order and every string of returns of small stores in the real engine, with random safeguards on, and compares the worst loss of each kind.
+- The same file plays more than 10,000 random strings of orders, by two accounts, in 60 small stores that the prover calls safe. None may lose more than rounding.
 - Every order that the prover calls a loss is played and judged by the code the Shopper uses.
 - The Auditor attacks after the proof, knowing nothing about it.
 - `docs/NUMBERS.md` has the results on whole sets of stores.
