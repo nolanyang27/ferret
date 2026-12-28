@@ -8,7 +8,7 @@ npm ci
 npm start
 ```
 
-It takes about a minute on four cores and needs no key. It:
+It takes about two minutes on four cores and needs no key. It:
 
 1. starts a Vendure server, sets up twelve products and five promotions with Vendure's own built-in deal types, and reads them back through the Admin API;
 2. lets the agents find leaks and write guards;

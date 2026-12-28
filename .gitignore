@@ -6,3 +6,4 @@ dist
 *.log
 .vendure
 dist-page
+__pycache__/
