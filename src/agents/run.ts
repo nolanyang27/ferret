@@ -320,7 +320,7 @@ class Run {
     if (proven.holes.length === 0) proven = await belt.prove(this.o.bound);
     this.guarantee = { store, proven };
     const n = proven.orders.toLocaleString('en-US');
-    this.as(role, 'proof')({ type: 'tool.called', tool: 'prove', text: proven.proven ? `Proven. None of ${n} ways an order can end loses money${promises.length < intent.promises.length ? ', apart from the limit you have to settle' : ''}.` : `Not proven. ${proven.holes.length ? `One order loses ${money(proven.holes[0]!.lost)}.` : proven.missing[0]!}` });
+    this.as(role, 'proof')({ type: 'tool.called', tool: 'prove', proof: { proven: proven.proven, orders: proven.orders, baskets: proven.baskets, lost: proven.holes[0]?.lost ?? 0 }, text: proven.proven ? `Proven. None of ${n} ways an order can end loses money${promises.length < intent.promises.length ? ', apart from the limit you have to settle' : ''}.` : `Not proven. ${proven.holes.length ? `One order loses ${money(proven.holes[0]!.lost)}.` : proven.missing[0]!}` });
     // A few cents an order is a leak too, because nobody has to stop at one. A reward can take several orders to reach.
     const strict = { ...wants, smallest: ROUNDING + 1 };
     return proven.holes.flatMap((h) => {

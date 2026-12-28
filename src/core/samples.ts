@@ -33,6 +33,23 @@ code WELCOME15: 15% off everything, once per shopper
 `),
   },
   {
+    id: 'mossgate',
+    title: 'Moss Gate Garden',
+    blurb: 'Sells seeds by the handful. One theft here is so rare that only the proof runs into it.',
+    intent: promise(50, 'A discount must still be earned after a return, and nobody gets more than half off.'),
+    store: read(`store "Moss Gate Garden"
+product "Raised Bed" $140 planters
+product "Clay Pot" $9 planters
+product "Seed Packet" $6 seeds
+product "Pruning Shears" $34 tools
+product "Work Gloves" $17 tools
+sale "Spend and save": spend $75, get $11 off
+sale "Shears bring seeds": buy 1 Pruning Shears, get 1 Seed Packet free
+sale "Planter week": spend $80 on any planters, get 10% off any seeds
+code WELCOME: 20% off everything, once per shopper
+`),
+  },
+  {
     id: 'nightowl',
     title: 'Night Owl Coffee',
     blurb: 'The owner already added five safeguards. The big theft takes several orders and extra accounts.',

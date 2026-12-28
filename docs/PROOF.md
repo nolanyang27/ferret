@@ -45,7 +45,8 @@ If an order fails, the prover hands back that exact order. The Fixer gets it as 
 - **Rounding.** Prices are whole cents. An order may lose up to 2 cents to rounding, and the report shows the most it found. When that isn't 0, the app says "no order can take more than 1¢, which is rounding" and not "no order can take money".
 - **Less than $1 per account.** A store in the model lets a shopper go when a refund is a few cents too small to cover spent points or cards, up to $1 in all for each account.
 - **The owner's own open question.** If a rule goes past the owner's limit with no trick, only the owner can settle that. Until then the proof covers the other promises, and says so.
-- **Real life.** Stolen cards, fake returns, two people working together with two real cards, or a store that charges something else than its rules say. The proof is about the rules.
+- **Two real people working together.** One can invite the other, spend the card, and let the friend send everything back. To the store that looks like any two shoppers.
+- **Real life.** Stolen cards, fake returns, or a store that charges something else than its rules say. The proof is about the rules.
 - **Some rare stores** are never called proven: a once per shopper deal without a code, points worth a fraction of a cent, and a deal the shopper may keep after a return together with a rule that refuses returns.
 
 ## Checking it without trusting Ferret

@@ -52,6 +52,9 @@ export function* everyBasket(store: Store, { items, pair }: Bound): Generator<nu
   }
 }
 
+/** Whether a shopper can earn a card alone. Nobody can invite themselves once accounts that pay with the same card count as one. */
+const thanksToSelf = (s: Store) => !!s.reward || (!!s.referral && !has(s, 'one_card_one_shopper'));
+
 /** The parts of the argument that are about the store as a whole. Each one that is missing is a way for orders to touch each other. */
 export function wholeStore(store: Store, intent: Intent): string[] {
   const out: string[] = [];
@@ -59,7 +62,7 @@ export function wholeStore(store: Store, intent: Intent): string[] {
   if (store.rules.some((r) => r.oncePerShopper && !r.code)) out.push('A deal that works once per shopper has no code, so an honest shopper can’t save it for later.');
   if (store.points && !Number.isInteger(store.points.centsPerPoint)) out.push('A point is worth a fraction of a cent, so rounding adds up.');
   if (store.points && !has(store, 'points_settle')) out.push('Points that are already spent don’t come out of a refund.');
-  if ((store.reward || store.referral) && !has(store, 'thanks_settle')) out.push('Reward cards that are already spent don’t come out of a refund.');
+  if (thanksToSelf(store) && !has(store, 'thanks_settle')) out.push('Reward cards that are already spent don’t come out of a refund.');
   if (intent.promises.some((p) => p.type === 'one_each') && (store.referral || store.rules.some((r) => r.oncePerShopper)) && !has(store, 'one_card_one_shopper')) out.push('A second account counts as a second person.');
   if (keep?.type === 'earned_after_return' && keep.except.length && has(store, 'refund_must_cover')) out.push('Some deals may be kept after a return, and other returns can be refused. The proof doesn’t cover both together.');
   return out;
@@ -240,7 +243,7 @@ export function* prove(store: Store, intent: Intent, bound: Bound = boundFor(sto
       let lost = Infinity;
       for (let x = 0; x < masks; x++) if ((x & m) === x) {
         const o = bare?.[x];
-        const more = reward || referral ? Math.max(0, counted[full]! - (o?.p.goods ?? 0)) : 0;
+        const more = thanksToSelf(store) ? Math.max(0, counted[full]! - (o?.p.goods ?? 0)) : 0;
         lost = Math.min(lost, (o?.net ?? 0) - row.net + (more > 0 ? Math.max(ROUNDING + 1, Math.ceil(thanksFor(more))) : 0));
       }
       hole('cards', lost, () => [buy]);

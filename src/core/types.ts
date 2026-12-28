@@ -361,7 +361,7 @@ export type EventBody =
   | { type: 'fix.rejected'; fixId: string; reason: string }
   | { type: 'fix.passed'; fixId: string; /** The most a shopper can still take, over every known leak. */ worstLeft: Cents }
   | { type: 'memory.replayed'; total: number; stillWork: number }
-  | { type: 'tool.called'; tool: string; text: string }
+  | { type: 'tool.called'; tool: string; text: string; /** With tool 'prove': what came of it. `lost` is the most one order still loses. */ proof?: { proven: boolean; orders: number; baskets: number; lost: Cents } }
   | { type: 'tool.denied'; tool: string; text: string }
   | { type: 'model.problem'; text: string }
   | { type: 'run.finished'; report: Report };

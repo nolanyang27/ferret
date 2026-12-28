@@ -93,7 +93,7 @@ function conditions(store, promises) {
   if (store.rules.some((r) => r.oncePerShopper && !r.code)) out.push('A once per shopper deal has no code.');
   if (store.points && store.points.centsPerPoint % 1 !== 0) out.push('A point is worth a fraction of a cent.');
   if (store.points && !on('points_settle')) out.push('Spent points are not taken out of a refund.');
-  if ((store.reward || store.referral) && !on('thanks_settle')) out.push('Spent reward cards are not taken out of a refund.');
+  if ((store.reward || (store.referral && !on('one_card_one_shopper'))) && !on('thanks_settle')) out.push('Spent reward cards are not taken out of a refund.');
   if (promises.some((p) => p.type === 'one_each') && (store.referral || store.rules.some((r) => r.oncePerShopper)) && !on('one_card_one_shopper')) out.push('A second account counts as a second person.');
   if (promises.some((p) => p.type === 'earned_after_return' && p.except.length) && on('refund_must_cover')) out.push('Kept deals and refused returns together are not covered.');
   return out;
@@ -248,7 +248,7 @@ export function* steps(proof) {
       sets.forEach((s, x) => {
         if (!s.every((code) => codesTyped.includes(code))) return;
         const o = alone?.at[x];
-        const more = store.reward || store.referral ? Math.max(0, spent[size - 1] - (o ? o.sale.total : 0)) : 0;
+        const more = store.reward || (store.referral && !on('one_card_one_shopper')) ? Math.max(0, spent[size - 1] - (o ? o.sale.total : 0)) : 0;
         least = Math.min(least, (o ? o.cost : 0) - at[c].cost + (more > 0 ? Math.max(TOLERATED + 1, Math.ceil(thanks(more))) : 0));
       });
       lose('Gift cards make the goods cheaper', least, b, codesTyped);
