@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { DAY, filmPass, HASH, NIGHT, nightBloom, SHADOW } from './film';
+import { CONTEXT, DAY, filmPass, HASH, mustBeQuick, NIGHT, nightBloom, pace, SHADOW } from './film';
 
 export interface Sheet { name: string; across: number; down: number; before: Uint32Array; after: Uint32Array }
 export interface Basket { sheet: number; x: number; y: number }
@@ -39,19 +39,20 @@ attribute vec4 cell;    // middle x, middle z, width, depth
 attribute vec4 high;    // height before, height after, the neighbors' height before and after
 attribute float seed;
 uniform float front, grow;
-varying vec3 vWorld, vNormal; varying vec2 vTop; varying float vHigh, vNear, vRed, vSeed, vId;
+varying vec3 vWorld, vNormal; varying vec2 vTop; varying float vHigh, vNear, vRed, vSeed, vId, vHeld;
 ${HASH}
 void place(out vec3 p) {
   float k = smoothstep(-2., -.42, front - cell.x + (h11(seed * 3.1) - .5) * .5);
   float up = clamp(grow * 2.2 - length(cell.xy - vec2(1., 1.)) * .1 - h11(seed) * .3, 0., 1.); up = 1. - pow(1. - up, 3.);
   float h = mix(high.x * up, high.y, k);
-  vNear = mix(high.z * up, high.w, k); vHigh = h; vRed = smoothstep(.015, .09, h); vSeed = seed;
+  vNear = mix(high.z * up, high.w, k); vHigh = h; vRed = smoothstep(.015, .09, h); vSeed = seed; vHeld = step(.01, high.x) * step(high.y, .01) * k;
   p = vec3(cell.x + position.x * cell.z, position.y * (h + .035), cell.y + position.z * cell.w);
   vTop = position.xz + .5;
 }`;
 
 export function drawRelief(canvas: HTMLCanvasElement, { small, still, onSlow, onSpot }: Options): Relief {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas, ...CONTEXT }), keepUp = pace();
+  mustBeQuick(renderer);
   let ratio = Math.min(devicePixelRatio, small ? 1.75 : 2);
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 0.5, 120);
@@ -71,13 +72,13 @@ export function drawRelief(canvas: HTMLCanvasElement, { small, still, onSlow, on
   geo.index = box.index; geo.setAttribute('position', box.getAttribute('position')); geo.setAttribute('normal', box.getAttribute('normal')); geo.instanceCount = 0;
   const face = new THREE.ShaderMaterial({ uniforms: u,
     vertexShader: `attribute float id; ${STACK} void main(){ vec3 p; place(p); vWorld = p; vNormal = normal; vId = id; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
-    fragmentShader: `varying vec3 vWorld, vNormal; varying vec2 vTop; varying float vHigh, vNear, vRed, vSeed, vId; uniform vec3 light, eye; uniform float front, pick; uniform vec3 focus; ${HASH} ${shadow}
+    fragmentShader: `varying vec3 vWorld, vNormal; varying vec2 vTop; varying float vHigh, vNear, vRed, vSeed, vId, vHeld; uniform vec3 light, eye; uniform float front, pick; uniform vec3 focus; ${HASH} ${shadow}
       void main() {
         ${dusk} vec3 n = normalize(vNormal), look = normalize(eye - vWorld); float cap = step(.5, n.y), y = vWorld.y;
         // A stack is many sheets, and each one sits a little differently.
         float row = y * 30., px = fwidth(row), leaf = h11(floor(row) + vSeed * 13.), seam = smoothstep(.0, .22, fract(row)) * smoothstep(1., .8, fract(row));
         float edge = mix(mix(.70, 1., seam) * (.9 + .16 * leaf), .93, max(cap, smoothstep(.4, 1.3, px)));
-        vec3 base = mix(vec3(.87, .885, .895), mix(vec3(.80, .036, .026), vec3(.90, .085, .05), cap * .6), vRed) * edge * (1. + (h11(vSeed * 5.7) - .5) * .16);
+        vec3 base = mix(vec3(.87, .885, .895), mix(vec3(.80, .036, .026), vec3(.90, .085, .05), cap * .6), vRed); base = mix(base, vec3(1., .80, .20), vHeld * (1. - vRed) * .86) * edge * (1. + (h11(vSeed * 5.7) - .5) * .16);
         vec2 rim = min(vTop, 1. - vTop) / max(fwidth(vTop), vec2(.0001)); float line = 1. - smoothstep(.6, 1.8, min(rim.x, rim.y));
         base += cap * line * vRed * vec3(.16, .10, .09);
         float s = lit(vWorld + n * .04, 5., .0022), f = max(dot(n, light), 0.);
@@ -141,8 +142,8 @@ export function drawRelief(canvas: HTMLCanvasElement, { small, still, onSlow, on
 
   // ---------------------------------------------------------------- what is showing
   let land: Land | null = null, key: Sheet[] | null = null, text = '';
-  let mid: [number, number][] = [], starts: number[] = [], lengthX = 8, lengthZ = 5;
-  let w = 4, h = 4, frame = 0, then = 0, resting = false, closed = false, dirty = true, ticks = 0, seen = 0, slowness = 0, time = 0, where = -99;
+  let mid: [number, number][] = [], starts: number[] = [], peak = 0, lengthX = 8, lengthZ = 5;
+  let w = 4, h = 4, frame = 0, then = 0, resting = false, closed = false, dirty = true, ticks = 0, time = 0, where = -99;
   let view: number[] | null = null;
   const tilt = { x: 0, y: 0, toX: 0, toY: 0 };
 
@@ -171,10 +172,11 @@ export function drawRelief(canvas: HTMLCanvasElement, { small, still, onSlow, on
       }
       sheets.setMatrixAt(i, turn.makeScale(SIDE + 0.34, 1, SIDE + 0.62).setPosition(cx, -THICK / 2 - 0.003, cz + 0.14));
       labels.setMatrixAt(i, turn.makeScale(SIDE, 1, SIDE * 96 / 1024).setPosition(cx, 0.004, cz + SIDE / 2 + 0.19));
-      g.font = '640 60px Archivo, Arial, sans-serif'; g.fillText(s.name, 4, names.height - (i + 0.5) * 96, 1016);
+      g.font = '680 70px Archivo, Arial, sans-serif'; g.fillText(s.name, 4, names.height - (i + 0.5) * 96, 1016);
     });
     geo.setAttribute('cell', new THREE.InstancedBufferAttribute(cell, 4)); geo.setAttribute('high', new THREE.InstancedBufferAttribute(high, 4)); geo.setAttribute('seed', new THREE.InstancedBufferAttribute(seed, 1)); geo.setAttribute('id', new THREE.InstancedBufferAttribute(id, 1));
-    geo.instanceCount = total; sheets.count = labels.count = n; sheets.instanceMatrix.needsUpdate = labels.instanceMatrix.needsUpdate = true; map.needsUpdate = true;
+    geo.instanceCount = total; sheets.count = labels.count = n; sheets.instanceMatrix.needsUpdate = labels.instanceMatrix.needsUpdate = true; map.dispose(); map.needsUpdate = true;
+    peak = 0; for (let i = 1; i < total; i++) if (high[i * 4]! > high[peak * 4]!) peak = i;
     const r = Math.hypot(lengthX, lengthZ) + 0.6; sun.left = -r; sun.right = r; sun.top = Math.min(r, lengthZ + 3.4); sun.bottom = -sun.top; sun.near = 1; sun.far = 60;
     sun.position.copy(light).multiplyScalar(30); sun.lookAt(0, 0.6, 0); sun.updateMatrixWorld(); sun.updateProjectionMatrix(); u.sun.value.multiplyMatrices(sun.projectionMatrix, sun.matrixWorldInverse);
     tu.span.value = lengthZ * 2 + 3;
@@ -187,7 +189,7 @@ export function drawRelief(canvas: HTMLCanvasElement, { small, still, onSlow, on
   };
 
   /** Where the picture may sit on the screen: left, top, right and bottom, as shares of it. */
-  const room = (near: boolean) => (w > 1000 ? (near ? [0.36, 0.2, 0.76, 0.9] : [0.36, 0.13, 1.03, 0.97]) : [near ? 0.06 : -0.02, 0.1, near ? 0.94 : 1.02, 0.94]);
+  const room = (near: boolean) => (w > 1000 ? (near ? [0.36, 0.2, 0.76, 0.9] : [0.36, 0.26, 1.03, 0.97]) : [near ? 0.06 : -0.02, 0.1, near ? 0.94 : 1.02, 0.94]);
   const DIR = new THREE.Vector3(-0.32, 0.54, 1).normalize();
   /** The nearest place from which everything asked for still fits. */
   const stand = (near: number | null): number[] => {
@@ -224,7 +226,9 @@ export function drawRelief(canvas: HTMLCanvasElement, { small, still, onSlow, on
     if (x >= ends) film.uniforms.night!.value = 0; if (x <= from) film.uniforms.edge!.value = -9;
     bloom.strength = x >= ends ? 0 : 0.07;
     const p = land.pick, k = p ? starts[p.sheet]! + p.y * land.sheets[p.sheet]!.across + p.x : -1; u.pick.value = k;
-    if (p && geo.instanceCount) { const c = geo.getAttribute('cell'), e = geo.getAttribute('high'), q = new THREE.Vector3(c.getX(k), land.when === 'after' ? e.getY(k) : e.getX(k), c.getY(k)).project(camera); onSpot({ x: (q.x / 2 + 0.5) * w, y: (0.5 - q.y / 2) * h }); } else onSpot(null);
+    // With nothing picked, the tag stands on the highest stack.
+    const m = p ? k : land.close === null && land.when === 'before' && u.grow.value === 1 ? peak : -1;
+    if (m >= 0 && geo.instanceCount) { const c = geo.getAttribute('cell'), e = geo.getAttribute('high'), q = new THREE.Vector3(c.getX(m), land.when === 'after' ? e.getY(m) : e.getX(m), c.getY(m)).project(camera); onSpot({ x: (q.x / 2 + 0.5) * w, y: (0.5 - q.y / 2) * h }); } else onSpot(null);
     return moving;
   };
   const paint = () => {
@@ -238,7 +242,9 @@ export function drawRelief(canvas: HTMLCanvasElement, { small, still, onSlow, on
     const gap = then ? t - then : 16; then = t;
     const busy = step(Math.min(0.05, gap / 1000));
     if (busy || dirty || ++ticks % 2 === 0) { paint(); dirty = false; }
-    if (busy && gap < 1000 && ++seen > 8) { slowness = slowness * 0.9 + gap * 0.1; if (seen > 30 && slowness > 34) { if (ratio > 0.9) { ratio = Math.max(0.8, ratio * 0.75); size(w, h); } else if (slowness > 110) { onSlow(); return; } seen = 0; slowness = 0; } }
+    const can = keepUp(gap, busy, ratio > 0.9);
+    if (can === 'stop') { closed = true; frame = 0; onSlow(); return; }
+    if (can === 'less') { ratio = Math.max(0.8, ratio * 0.75); size(w, h); }
     frame = still && !busy ? 0 : requestAnimationFrame(loop);
   };
   const wake = () => { dirty = true; if (!frame && !closed && !resting) { then = 0; frame = requestAnimationFrame(loop); } };

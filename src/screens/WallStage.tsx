@@ -85,12 +85,14 @@ interface Props extends Orders {
   events: RunEvent[];
   night: boolean;
   products: Product[];
+  /** Normal orders already past the owner's limit. They are counted apart. */
+  pastLimit: number;
   /** Opens the search behind the longest theft, when the run has one. */
   onHow?: () => void;
 }
 
 /** What stands under the hanging orders: what they show, the normal customers, and each rule the Fixer tried. */
-export function WallStage({ source, wall, view, events, night, products, onHow, says, dearer, rungUp, moves, rings, current, look, onLook }: Props) {
+export function WallStage({ source, wall, view, events, night, products, pastLimit, onHow, says, dearer, rungUp, moves, rings, current, look, onLook }: Props) {
   const [close, setClose] = useState(false);
   const done = view.phase === 'done';
   return (
@@ -98,7 +100,7 @@ export function WallStage({ source, wall, view, events, night, products, onHow, 
       <div className="wall-head"><p className="wall-says">{says}</p>{done && (source.glances || onHow) && <span className="wall-more">{source.glances && <button type="button" className="quiet" onClick={() => setClose(true)}>Look closer</button>}{onHow && <button type="button" className="quiet" onClick={onHow}>See how Ferret searches</button>}</span>}</div>
       {close && source.glances && <WallRoom source={source as DeepSource} wall={wall} events={events} products={products} onClose={() => setClose(false)} />}
       {view.phase !== 'hunting' && <div className="tags-line">
-        <p>{!rungUp ? <>{n(wall.normal)} normal orders<small>None may cost more</small></> : dearer.length ? <><b className="red">{n(dearer.length)} cost more</b><small>of {n(wall.normal)} normal orders</small></> : <>{n(wall.normal)} normal orders<small>All cost the same</small></>}</p>
+        <p>{!rungUp ? <>{n(wall.normal)} normal orders<small>None may cost more</small></> : dearer.length ? <><b className="red">{n(dearer.length)} cost more</b><small>of {n(wall.normal)} normal orders</small></> : <>{n(wall.normal)} normal orders<small>{pastLimit ? 'Within your limit, all cost the same' : 'All cost the same'}</small></>}</p>
         <TagStrip total={wall.normal} dearer={dearer} night={night} waiting={!rungUp} />
       </div>}
       {moves.length > 0 && <Moves start={redIn(wall.lost)} moves={moves} rings={rings} current={current} onLook={done ? (id) => onLook(id === look ? null : id) : undefined} checking={(m) => !view.fixes.find((f) => f.fix.id === m.id)?.checks.some((c) => c.check === 'normal_same')} />}
@@ -122,7 +124,7 @@ function Moves({ start, moves, rings, current, onLook, checking }: { start: numb
         {cols.map((c) => {
           const inside = <><span className="bar"><i style={{ height: `${start && c.red !== null ? Math.max(c.red ? 4 : 0, (c.red / start) * 100) : 0}%` }} /></span>
             <span className="sr">{c.state === 'start' ? 'At the start' : `Rule ${c.label}, ${c.state === 'passed' ? 'kept' : c.state === 'rejected' ? 'turned down' : 'on trial'}`}: {c.red === null ? c.state === 'start' ? 'not tried yet' : 'being rung up' : `${n(c.red)} red`}{c.hurt ? `, ${n(c.hurt)} normal orders cost more` : ''}</span>
-            <em aria-hidden="true">{c.red === null ? '' : n(c.red)}</em>{c.hurt > 0 && <strong aria-hidden="true">+{n(c.hurt)}</strong>}</>;
+            <em aria-hidden="true">{c.red === null ? '' : n(c.red)}</em>{c.hurt > 0 && <strong aria-hidden="true">{cols.length < 6 ? `${n(c.hurt)} pay more` : `+${n(c.hurt)}`}</strong>}</>;
           return (
             <li key={c.id} className={`is-${c.state} ${c.id === current ? 'is-now' : ''}`}>
               {onLook ? <button type="button" aria-pressed={c.id === current} onClick={() => onLook(c.id)}>{inside}</button> : <div>{inside}</div>}

@@ -37,6 +37,8 @@
 .policy-rules .actions { position: sticky; bottom: 0; margin-top: auto; padding: 14px 0 18px; background: var(--sheet); }
 @media (max-width: 900px) {
   .policy { display: block; flex: none; }
+  .room:has(.policy) { scroll-padding-bottom: 110px; }
+  .policy-text .tabs button { white-space: nowrap; padding-inline: 12px; }
   .policy-text { padding: 0 var(--gutter) 16px; }
   .policy .paper { flex: none; min-height: 0; padding: 16px 18px; font-size: 1.0625rem; line-height: 1.65; }
   .policy textarea.paper { height: 330px; }

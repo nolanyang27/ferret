@@ -138,6 +138,7 @@ export function Guarantee({ result, open, products, changed, limited, rules, cau
   const sheets = useMemo(() => whole ? order.slice(0, FIRST).map((p) => { const after = maps.get(key(p, 'after'))!, before = maps.get(key(p, changed ? 'before' : 'after'))!; return { name: `${p[0].name} + ${p[1].name}`, across: after.across, down: after.down, before: before.lost, after: after.lost }; }) : null,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the maps don't change once they are all in
     [whole, order]);
+  const peak = useMemo(() => sheets?.reduce((t, s) => s.before.reduce((a, b) => Math.max(a, b), t), 0) ?? 0, [sheets]);
   const pair = order.find((p) => key(p, 'after') === chosen) ?? order[0];
   const slice = pair && maps.get(key(pair, when));
   const tally = (w: When) => first(w).reduce((t, { s }) => ({ red: t.red + (s ? redOf(s, spare) : 0), all: t.all + (s?.lost.length ?? 0) }), { red: 0, all: 0 });
@@ -187,7 +188,7 @@ export function Guarantee({ result, open, products, changed, limited, rules, cau
       <button type="button" aria-pressed={when === 'after'} onClick={() => setWhen('after')}>With the rules</button>
     </div>
   );
-  const tells = <p role="status" className="map-tells">{!whole ? `Drawing every basket of two products${pairs.length > 60 ? `, ${n(Math.floor(pairs.filter((p) => maps.has(key(p, 'after'))).length / pairs.length * 10) * 10)}% done` : ''}.` : total.red ? <><b className="red">{n(total.red)} of {n(total.all)} baskets of two products</b> can be used to take money in one order.</> : <><b>None of the {n(total.all)} baskets of two products</b> takes money.</>}</p>;
+  const tells = <p role="status" className="map-tells">{!whole ? `Drawing every basket of two products${pairs.length > 60 ? `, ${n(Math.floor(pairs.filter((p) => maps.has(key(p, 'after'))).length / pairs.length * 10) * 10)}% done` : ''}.` : total.red ? <><b className="red">{n(total.red)} of {n(total.all)} two-product baskets</b> can take money.</> : <><b>None of the {n(total.all)} two-product baskets</b> can take money.</>}</p>;
   const field = pair && `${pair[0].name} across and ${pair[1].name} up. ${at ? `${at.x} and ${at.y}: ${lostHere > spare ? `${cents(lostHere)} can be taken` : 'nothing can be taken'}.` : 'Arrow keys pick a basket.'}`;
   const basket = at && pair && <>
     <h3>{at.x} × {pair[0].name}, {at.y} × {pair[1].name}</h3>
@@ -200,7 +201,7 @@ export function Guarantee({ result, open, products, changed, limited, rules, cau
     <section className="promise" ref={box} aria-labelledby="promise-h">
       <div className={`proof-stage ${room ? 'has-room' : ''} ${room && changed && when === 'before' ? 'is-night' : ''} ${near !== null ? 'is-near' : ''}`} ref={map}>
         {room && source && <Land land={sheets && { sheets, top, spare, when: changed ? when : 'after', close: near, pick: near !== null && at ? { sheet: near, ...at } : null, rules: !rules?.length ? 'The rules' : rules.length === 1 ? rules[0]! : `${rules.length} rules together` }}
-          label={near !== null ? field ?? '' : 'Every basket of two products. A red stack stands where one order can take money. The list below opens a pair.'} tag={at && lostHere > spare ? cents(lostHere) : at ? 'Nothing' : ''} onKeyDown={near !== null ? keys : undefined}
+          label={near !== null ? field ?? '' : 'Every basket of two products. A red stack stands where one order can take money. The list below opens a pair.'} tag={at && lostHere > spare ? cents(lostHere) : at ? 'Nothing' : near === null && when === 'before' && peak > spare ? `${cents(peak)} in one order` : ''} onKeyDown={near !== null ? keys : undefined}
           onPick={(b) => { mine.current = true; if (!b) return; const p = order[b.sheet]!, spot = { x: b.x, y: b.y }; if (p === pair) setAt(spot); else next.current = spot; setChosen(key(p, 'after')); }} onFlat={() => setDeep(false)} />}
         <div className="promise-says">
           <h2 id="promise-h">{result.proven ? unsettled ? 'Proven, apart from your limit.' : 'Proven, not just tested.' : hole ? 'Not proven. One order still gets out.' : 'Not proven yet.'}</h2>
@@ -216,6 +217,7 @@ export function Guarantee({ result, open, products, changed, limited, rules, cau
             <div><dt>Baskets checked</dt><dd>{n(result.baskets)}</dd></div>
             <div><dt>Ways to pay for them and send things back</dt><dd>{n(result.orders)}</dd></div>
           </dl>
+          {room && <p className="map-how">Each sheet is a pair of products, and each square is one basket. {changed && when === 'after' ? <>The <b className="is-held">yellow</b> ones could take money until a rule stopped them.</> : <>A <b className="red">red stack</b> can take money, and a taller one takes more.</>} Tap one to see how.</p>}
         </div>
         {room && <div className="land-top" {...touched}>{near !== null && <button type="button" className="quiet" onClick={back}>All pairs</button>}{tabs}{tells}</div>}
         {room && near !== null && basket && <div className="land-story" role="status">{basket}</div>}
@@ -236,7 +238,6 @@ export function Guarantee({ result, open, products, changed, limited, rules, cau
               {basket || <p>Each dot is one basket: more {pair[0].name} to the right, more {pair[1].name} going up. <b className="red">Red</b> means one order can take money, and a bigger dot takes more. Tap one to see how.</p>}
             </div>
           </div>}
-          {room && <p className="map-how">Each sheet is a pair of products, and each square on it is one basket: more of the first to the right, more of the second going back. A <b className="red">red stack</b> means one order can take money, and a taller one takes more. Tap one to see how.</p>}
           <ul className="map-all">
             {(all ? order : order.slice(0, FIRST)).map((p) => {
               const s = maps.get(key(p, when)), red = s ? redOf(s, spare) : 0;

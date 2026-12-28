@@ -94,7 +94,10 @@
   .under { gap: 9px; }
   .tag-strip { height: 44px; }
   .moves ol { height: 74px; }
-  .panel-body { gap: 10px; }
+  .panel-body { gap: 8px; }
+  .is-work .panel h1 { font-size: 2.1rem; }
+  .is-work .checks li { padding-block: 6px; }
+  .is-work .ticket { padding-block: 9px; }
 }
 
 @media (max-width: 900px) {

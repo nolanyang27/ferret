@@ -38,3 +38,37 @@ export function filmPass(): ShaderPass {
         c = mix(min(c, 1.35) / (1. + max(c - .8, 0.) * .5), curve(c * 1.15), dark);
         c = pow(clamp(c, 0., 1.), vec3(1. / 2.2)) + (h21(gl_FragCoord.xy) - .5) * mix(.016, .026, dark); gl_FragColor = vec4(c, 1.); }` });
 }
+
+/** For taking pictures on a computer that draws 3D in software: `?deep` in the address keeps the 3D on however slow it is. */
+export const KEEP = new URLSearchParams(location.search).has('deep');
+/** Turned off for the whole page once one picture couldn't keep up. */
+let able = true;
+/** Software drawing would freeze the page, so the browser is asked to say no instead. */
+export const CONTEXT = { antialias: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: !KEEP } as const;
+
+/** Some browsers say yes and draw in software all the same. Throws when this device should get the flat drawing. */
+export function mustBeQuick(renderer: THREE.WebGLRenderer): void {
+  const gl = renderer.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info');
+  if (KEEP || (able && !/swiftshader|llvmpipe|software|basic render/i.test(String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER))))) return;
+  renderer.dispose();
+  throw new Error('3D would be too slow here');
+}
+
+/** Watches the time between frames. `less` asks for fewer pixels, `stop` for the flat drawing. */
+export function pace(): (gap: number, busy: boolean, canShrink: boolean) => 'fine' | 'less' | 'stop' {
+  let frames = 0, mean = 0, crawl = 0;
+  return (gap, busy, canShrink) => {
+    if (KEEP || ++frames < 4) return 'fine';
+    // A quiet picture only draws every second frame, so a quick frame takes back less than a slow one adds.
+    crawl = gap > 250 ? crawl + 1 : Math.max(0, crawl - 0.4);
+    if (crawl >= 5) { able = false; return 'stop'; }
+    if (!busy || gap > 1000) return 'fine';
+    mean = mean * 0.9 + gap * 0.1;
+    if (frames < 34 || mean < 34) return 'fine';
+    const slow = mean; frames = 4; mean = 0;
+    if (canShrink) return 'less';
+    if (slow <= 110) return 'fine';
+    able = false;
+    return 'stop';
+  };
+}

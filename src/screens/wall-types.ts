@@ -30,6 +30,8 @@ export interface OrderStory {
   paid: Cents;
   /** For a normal order: what it costs without the added rules. */
   before?: Cents;
+  /** What an honest shopper pays for the same goods, when it compares with `paid` directly. */
+  should?: Cents;
   lost: Cents;
 }
 

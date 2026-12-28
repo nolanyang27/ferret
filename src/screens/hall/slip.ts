@@ -24,10 +24,10 @@ export function slipOfLeak(leak: Leak, store: string, step: number, about = 'One
     id: leak.id, store, about, step,
     lines: [...leak.receipt.map((l) => ({
       text: tidy(l.text), cash: cashText(l.cash, l.text),
-      notes: [...l.discounts.map((d) => `${d.name} takes off ${money(d.amount)}`), ...(l.giftCardBalance > 0 ? [`Now holds ${money(l.giftCardBalance)} in gift cards`] : []), ...(l.points > 0 ? [`Now holds ${l.points.toLocaleString('en-US')} points`] : [])],
+      notes: [...l.discounts.map((d) => `${d.name} takes off ${money(d.amount)}`), ...(l.giftCardBalance > 0 || l.points > 0 ? [`Now holds ${[l.giftCardBalance > 0 ? `${money(l.giftCardBalance)} in gift cards` : '', l.points > 0 ? `${l.points.toLocaleString('en-US')} points` : ''].filter(Boolean).join(', ')}`] : [])],
     })), ...(refused ? [{ text: 'Return refused', cash: '', notes: [tidy(refused)] }] : [])],
     totals: [
-      ...(storeMoney ? [['Paid', money(last.cashTotal)], [last.giftCardBalance > 0 ? last.points > 0 ? 'Holds in cards and points' : 'Holds in gift cards' : 'Holds in points', money(last.cashTotal - leak.netPaid)]] as [string, string][] : [['Paid in the end', money(leak.netPaid)]] as [string, string][]),
+      ...(storeMoney ? [['Paid', money(last.cashTotal)], [last.giftCardBalance > 0 ? last.points > 0 ? 'Holds in cards and points' : 'Holds in gift cards' : 'Holds in points', money(last.cashTotal - leak.netPaid)], ['So it all cost', money(leak.netPaid)]] as [string, string][] : [['Paid in the end', money(leak.netPaid)]] as [string, string][]),
       ...(leak.amount > 0 ? [['Should have paid', money(leak.shouldPay)]] as [string, string][] : []),
     ],
     end: { label: leak.amount > 0 ? 'Your store loses, each time' : 'Your store loses', amount: money(leak.amount), bad: leak.amount > 0 },
@@ -38,14 +38,14 @@ export function slipOfOrder(o: OrderStory, store: string, id: string): Slip {
   return {
     id, store, about: 'One shopper, one visit after another', step: 99,
     lines: o.steps.map((s) => ({ text: tidy(s.text), cash: cashText(s.cash, s.text), notes: [] })),
-    totals: [['Paid in the end', money(o.paid)]],
-    end: { label: o.lost ? 'The store lost' : 'The store lost', amount: money(o.lost), bad: o.lost > 0 },
+    totals: [['Paid in the end', money(o.paid)], ...(o.should !== undefined && o.lost ? [['Should have paid', money(o.should)]] as [string, string][] : [])],
+    end: { label: 'The store lost', amount: money(o.lost), bad: o.lost > 0 },
   };
 }
 
 export interface Printed { canvas: HTMLCanvasElement; /** How far down the newest printed line ends, from 0 to 1. */ upTo: number }
 
-const W = 900, PAD = 62, INK = '#1a232c', FAINT = '#56616c', RED = '#c8140a';
+const W = 900, PAD = 62, INK = '#1a232c', FAINT = '#38434d', RED = '#c8140a';
 
 export function print(s: Slip, into = document.createElement('canvas')): Printed {
   const c = into, g = c.getContext('2d')!;
@@ -60,8 +60,8 @@ export function print(s: Slip, into = document.createElement('canvas')): Printed
   const long = s.lines.length > 5, size = long ? 42 : 48, step = long ? 48 : 56, gap = long ? 20 : 30;
   const rows = s.lines.map((l) => {
     font(size, 560); const text = wrap(l.text, W - PAD * 2 - 215);
-    font(size - 9); const notes = l.notes.flatMap((t) => wrap(t, W - PAD * 2));
-    return { text, notes, cash: l.cash, high: text.length * step + notes.length * (step - 8) + gap };
+    font(size - 5); const notes = l.notes.flatMap((t) => wrap(t, W - PAD * 2));
+    return { text, notes, cash: l.cash, high: text.length * step + notes.length * (step - 6) + gap };
   });
   font(46, 560);
   const H = 300 + rows.reduce((n, r) => n + r.high, 0) + s.totals.length * 62 + 40 + 436;
@@ -78,7 +78,7 @@ export function print(s: Slip, into = document.createElement('canvas')): Printed
     if (i < s.step) {
       g.fillStyle = INK; font(size, 560); r.text.forEach((t, k) => g.fillText(t, PAD, y + k * step));
       font(size, 680); right(r.cash, y);
-      g.fillStyle = FAINT; font(size - 9); r.notes.forEach((t, k) => g.fillText(t, PAD, y + r.text.length * step + k * (step - 8) - 6));
+      g.fillStyle = FAINT; font(size - 5); r.notes.forEach((t, k) => g.fillText(t, PAD, y + r.text.length * step + k * (step - 6) - 6));
     }
     y += r.high;
     if (i < s.step) upTo = (y - gap) / H;

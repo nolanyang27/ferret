@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import type { Wall } from '../wall-types';
-import { DAY, filmPass, HASH, NIGHT, nightBloom, SHADOW } from './film';
+import { CONTEXT, DAY, filmPass, HASH, mustBeQuick, NIGHT, nightBloom, pace, SHADOW } from './film';
 import { hang, PLACES, TOP, VIEWS, type Hung, type Place, type Shot, type View } from './layout';
 import { print, type Slip } from './slip';
 
@@ -80,7 +80,8 @@ float panes(vec3 w) { float c = w.x * .30 + w.y * .52 - w.z * .16; return smooth
 const ease = (x: number) => x * x * (3 - 2 * x);
 
 export function draw3d(canvas: HTMLCanvasElement, { small, still, onSlow }: { small: boolean; still: boolean; onSlow: () => void }): Picture {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas, ...CONTEXT }), keepUp = pace();
+  mustBeQuick(renderer);
   let ratio = Math.min(devicePixelRatio, small ? 1.75 : 2);
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // the last pass turns it into screen colors
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(42, 1, 0.1, 80);
@@ -165,14 +166,14 @@ export function draw3d(canvas: HTMLCanvasElement, { small, still, onSlow }: { sm
       p = vec3((x + .5) * 34. * pull - 17., -sag * (1. - edge) + position.y * tall + x * tilt - drop, .10 * sin(x * 19. + at.z * 3.)) + at;
       float lean = .22 * sin(x * 13. + at.z * 5.) + fall * 1.2 * sin(x * 9.); p.z += position.y * tall * lean; n = normalize(vec3(.06 * cos(x * 19.), -lean, 1.)); }`;
   const tapeGeo = new THREE.PlaneGeometry(1, 1, small ? 60 : 120, 2);
-  interface Strip3 { text: string; mesh: THREE.Mesh; face: THREE.ShaderMaterial; depth: THREE.ShaderMaterial; going: boolean; map: THREE.Texture; own: Record<'sag' | 'fall' | 'pull' | 'tall' | 'tilt', { value: number }> & { at: { value: THREE.Vector3 } } }
+  interface Strip3 { text: string; mesh: THREE.Mesh; face: THREE.ShaderMaterial; depth: THREE.ShaderMaterial; going: boolean; /** Put away, not torn down. */ away: boolean; map: THREE.Texture; own: Record<'sag' | 'fall' | 'pull' | 'tall' | 'tilt', { value: number }> & { at: { value: THREE.Vector3 } } }
   const tapes: Strip3[] = [];
   const tapeOf = (text: string, i: number): Strip3 => {
     const c = document.createElement('canvas'), g = c.getContext('2d')!, font = () => { g.font = '720 62px Archivo, Arial, sans-serif'; (g as unknown as { fontStretch: string }).fontStretch = 'condensed'; };
     c.height = 96; font(); const gap = 150, one = Math.min(4000, Math.ceil(g.measureText(text).width) + gap); c.width = one;
     g.fillStyle = '#ffd02b'; g.fillRect(0, 0, one, 96); font(); g.fillStyle = '#1b1600'; g.textBaseline = 'middle'; g.fillText(text, gap / 2, 51, one - gap);
     const m = new THREE.CanvasTexture(c); m.wrapS = THREE.RepeatWrapping; m.anisotropy = 8; m.colorSpace = THREE.SRGBColorSpace;
-    const own = { sag: { value: 0.18 + 0.1 * (i % 3) }, fall: { value: 0 }, pull: { value: still ? 1 : 0 }, tall: { value: 0.46 }, tilt: { value: [0.5, -0.7, 0.25, -0.35, 0.8, -0.2, 0.4][i % 7]! }, at: { value: new THREE.Vector3() } };
+    const own = { sag: { value: 0.2 + 0.05 * (i % 3) }, fall: { value: 0 }, pull: { value: still ? 1 : 0 }, tall: { value: 0.46 }, tilt: { value: [-0.6, -0.74, -0.52, -0.68][i % 4]! }, at: { value: new THREE.Vector3() } };
     const uniforms = { ...u, ...own, map: { value: m }, repeat: { value: (34 / 0.46) * (96 / one) } };
     const face = new THREE.ShaderMaterial({ uniforms, side: THREE.DoubleSide, vertexShader: `${BAND} void main(){ vec3 p, n; band(p, n); vWorld = p; vNormal = n; vUv = uv; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
       fragmentShader: `varying vec2 vUv; varying vec3 vWorld, vNormal; uniform sampler2D map; uniform vec3 light, eye; uniform float repeat, night, sweep, pull; ${HASH} ${shadow}
@@ -184,24 +185,24 @@ export function draw3d(canvas: HTMLCanvasElement, { small, still, onSlow }: { sm
           gl_FragColor = vec4(mix(mix(day, vec3(.86, .885, .90), haze), mix(dark, ${NIGHT}, haze * .7), night), 1.); }` });
     const depthOf = new THREE.ShaderMaterial({ uniforms, side: THREE.DoubleSide, vertexShader: `uniform mat4 sun; varying float z; ${BAND} void main(){ vec3 p, n; band(p, n); vUv = uv; vWorld = p; vNormal = n; gl_Position = sun * vec4(p, 1.); z = gl_Position.z * .5 + .5; }`, fragmentShader: 'varying float z; void main(){ gl_FragColor = vec4(z, 0., 0., 1.); }' });
     const mesh = new THREE.Mesh(tapeGeo, face); mesh.frustumCulled = false; scene.add(mesh);
-    return { text, mesh, face, depth: depthOf, going: false, map: m, own };
+    return { text, mesh, face, depth: depthOf, going: false, away: false, map: m, own };
   };
   const setTapes = (list: Tape[]) => {
     const up = list.filter((t) => t.state === 'up').map((t) => t.text), falling = new Set(list.filter((t) => t.state === 'down').map((t) => t.text));
-    for (const t of tapes) if (!up.includes(t.text) || falling.has(t.text)) t.going = true;
+    for (const t of tapes) if (!up.includes(t.text) || falling.has(t.text)) { if (!t.going) t.away = !falling.has(t.text); t.going = true; }
     for (const text of up) if (!tapes.some((t) => t.text === text && !t.going)) tapes.push(tapeOf(text, tapes.length));
   };
   const moveTapes = (dt: number) => {
     let moving = false;
-    // The newest hangs in front, the older ones further back and higher.
-    const held = tapes.filter((t) => !t.going);
+    // The newest hangs in front. The older ones hang further back, each a clear line above it as the camera sees them.
+    const held = tapes.filter((t) => !t.going), wide = w > 700, eye = VIEWS[wide ? 'wide' : 'tall'][want?.shot ?? 'front'], low = wide && want?.shot === 'done' ? -0.3 : 0.95;
     held.forEach((t, i) => {
-      const k = held.length - 1 - i, to = [k % 2 ? 0.7 : -0.4, 0.95 + k * 0.46, 6.2 - k * 1.1] as const, a = t.own.at.value;
+      const k = held.length - 1 - i, z = 6.2 - k * 0.7, far = (eye[2] - z) / (eye[2] - 6.2), to = [k % 2 ? 0.7 : -0.4, eye[1] + (low - eye[1] + k * 0.57) * far, z] as const, a = t.own.at.value;
       if (!a.z) a.set(...to);
       const nx = [near(a.x, to[0], dt, 3), near(a.y, to[1], dt, 3), near(a.z, to[2], dt, 3)] as const; if (Math.abs(nx[2] - to[2]) > 0.004) moving = true; a.set(...nx);
       t.own.pull.value = near(t.own.pull.value, 1, dt, 3.2); if (t.own.pull.value < 0.997) moving = true; else t.own.pull.value = 1;
     });
-    for (let i = tapes.length - 1; i >= 0; i--) { const t = tapes[i]!; if (!t.going) continue; t.own.fall.value += dt / 1.1; moving = true; if (still || t.own.fall.value > 1.25) { scene.remove(t.mesh); t.face.dispose(); t.depth.dispose(); t.map.dispose(); tapes.splice(i, 1); } }
+    for (let i = tapes.length - 1; i >= 0; i--) { const t = tapes[i]!; if (!t.going) continue; if (t.away && !still) { moving = true; t.own.pull.value = near(t.own.pull.value, 0, dt, 5); if (t.own.pull.value > 0.03) continue; t.own.fall.value = 2; } t.own.fall.value += dt / 1.1; moving = true; if (still || t.own.fall.value > 1.25) { scene.remove(t.mesh); t.face.dispose(); t.depth.dispose(); t.map.dispose(); tapes.splice(i, 1); } }
     return moving;
   };
 
@@ -241,7 +242,7 @@ export function draw3d(canvas: HTMLCanvasElement, { small, still, onSlow }: { sm
 
   // ---------------------------------------------------------------- what is showing
   let want: Showing | null = null, hung: Hung | null = null, wall: Wall | null = null, goal: Uint32Array | null = null, stray = 0;
-  let dirty = true, w = 4, h = 4, frame = 0, resting = false, closed = false, then = 0, fresh = true, ticks = 0, slowness = 0, seen = 0;
+  let dirty = true, w = 4, h = 4, frame = 0, resting = false, closed = false, then = 0, fresh = true, ticks = 0;
   const now = { view: null as View | null, place: null as Place | null, drop: 0, sweep: 99, key: '', printed: 1, feed: 0, count: 0 };
   const lean = { x: 0, y: 0, toX: 0, toY: 0 };
   let slipKey = '', leaving = false;
@@ -328,7 +329,9 @@ export function draw3d(canvas: HTMLCanvasElement, { small, still, onSlow }: { sm
     const busy = step(dt); if (!still) u.time.value += dt;
     if (busy || dirty || ++ticks % 2 === 0) { paint(busy || dirty); dirty = false; }
     // A device that can't keep up gets fewer pixels, and in the end the flat drawing.
-    if (busy && gap < 1000 && ++seen > 8) { slowness = slowness * 0.9 + gap * 0.1; if (seen > 30 && slowness > 34) { if (ratio > 0.9) { ratio = Math.max(0.8, ratio * 0.75); size(w, h); } else if (slowness > 110) { onSlow(); return; } seen = 0; slowness = 0; } }
+    const can = keepUp(gap, busy, ratio > 0.9);
+    if (can === 'stop') { closed = true; frame = 0; onSlow(); return; }
+    if (can === 'less') { ratio = Math.max(0.8, ratio * 0.75); size(w, h); }
     frame = still && !busy ? 0 : requestAnimationFrame(loop);
   };
   const wake = () => { dirty = true; if (!frame && !closed && !resting) { then = 0; frame = requestAnimationFrame(loop); } };

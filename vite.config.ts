@@ -19,7 +19,7 @@ const onePage = (): Plugin => ({
         html = html.replace('</body>', () => `<script type="module">${file.code.replaceAll('</script', '<\\/script')}</script></body>`);
       } else if (name.endsWith('.css')) {
         html = html.replace(/<link rel="stylesheet"[^>]*>/, () => `<style>${String(file.source)}</style>`);
-      } else continue;
+      } else if (!name.includes('.worker-')) continue; // the workers are already in the code
       delete bundle[name];
     }
     const icon = readFileSync(new URL('./public/favicon.svg', import.meta.url)).toString('base64');

@@ -180,10 +180,10 @@ export function Screen(p: ScreenProps) {
   const slip = view.phase === 'theft' && leak ? slipOfLeak(leak, name, play.step)
     : proof && broke ? slipOfLeak(broke, name, 99, 'The order Ferret’s own hunt missed')
     : asked.slip ?? (after && closed && (tab === 'shop' || (p.approved && tab === 'wall')) ? slipOfLeak(after, name, 99, 'The same trick, tried again', report?.replay?.refused) : null);
-  // Each rule is a tape across the room. A long set reads better as one.
+  // Each rule is a tape across the room. Of a long set, the last two hang by name.
   const texts = view.phase === 'idle' || p.declined ? live : p.approved ? p.approvedText ?? [] : view.phase === 'done' && !orders.look && report?.patch ? report.patch.text : null;
   const move = orders.moves.find((m) => m.id === orders.current);
-  const few = (t: string[]) => (t.length > 6 ? [`${t.length} rules together`] : t.map(tidy));
+  const few = (t: string[]) => (t.length > 3 ? [`${t.length - 2} more rules`, ...t.slice(-2).map(tidy)] : t.map(tidy));
   const tapes = texts ? few([...new Set(texts)]).map((text) => ({ text, state: 'up' as const }))
     : [...few([...new Set(orders.moves.filter((m) => m.state === 'passed' && m !== move).flatMap((m) => m.text))]).map((text) => ({ text, state: 'up' as const })), ...few(move?.text ?? []).map((text) => ({ text, state: move?.state === 'rejected' && view.phase !== 'done' ? 'down' as const : 'up' as const }))];
   const canPick = Boolean(wall) && !play.stopped && !listing && view.phase !== 'hunting' && view.phase !== 'theft' && view.phase !== 'proving';
@@ -244,7 +244,7 @@ export function Screen(p: ScreenProps) {
               </div>
             )}
             {listing ? <OrdersWall orders={ordersOf(normalCheck, report)} total={(normal ?? normalCheck?.counts)?.orders ?? 0} title={(nothingOffered ? 'With the last rule tried, ' : '') + firstSentence(tidy(normalCheck?.detail ?? ''))} />
-              : onWall && wall && p.wall && view.phase !== 'hunting' ? <WallStage key={p.runKey} {...orders} source={p.wall} wall={wall} view={view} events={p.events} night={dark} products={p.store?.products ?? []} onHow={onHow} /> : null}
+              : onWall && wall && p.wall && view.phase !== 'hunting' ? <WallStage key={p.runKey} {...orders} source={p.wall} wall={wall} view={view} events={p.events} night={dark} products={p.store?.products ?? []} pastLimit={normal?.overLimit ?? 0} onHow={onHow} /> : null}
             {asked.slip && view.phase !== 'idle' && <button type="button" className="quiet put-back" onClick={asked.clear}>Hang this receipt back up</button>}
           </div>
         </div>

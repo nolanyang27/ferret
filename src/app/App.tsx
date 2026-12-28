@@ -12,7 +12,7 @@ import { checkProof } from '../proof/check.ts';
 import { openProof } from '../proof/proof.ts';
 import { NotFound, Screen, type ModelStatus, type PolicyReading } from '../screens/index.ts';
 import { openWall } from '../wall/wall.ts';
-import { problemIn, startRun } from './runner.ts';
+import { fetchAhead, problemIn, startRun } from './runner.ts';
 import real from './vendure-run.json' with { type: 'json' };
 import type { Saved } from './saved.ts';
 import { signer } from './signer.ts';
@@ -64,6 +64,7 @@ function Ferret() {
     fetch('/api/health').then((r) => (r.ok ? r.json() : null)).then((h: { model?: string | null } | null) => setModelName(h?.model ?? null)).catch(() => setModelName(null));
   }, []);
   useEffect(() => () => stop.current(), []);
+  useEffect(fetchAhead, []);
   useEffect(() => () => wall?.source.close(), [wall]);
   const hang = (on: Store, wants: Intent) => setWall((w) => (w && w.on === on && w.wants === wants ? w
     : { on, wants, source: openWall(on, wants, saved.memory.filter((m) => m.storeId === on.id).map((m) => m.plan)) }));

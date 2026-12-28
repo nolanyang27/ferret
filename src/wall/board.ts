@@ -94,7 +94,7 @@ export class Board {
     const store = this.with(guards);
     const o = play(store, plan, true);
     const f = which === 'tried' ? judge(store, this.intent, plan) : null;
-    return { steps: o.receipt.map((l) => ({ text: l.text, cash: l.cash })), refused: o.refused, paid: o.cash, ...(which === 'normal' ? { before: this.paid[i]!.cash } : {}), lost: f?.amount ?? 0 };
+    return { steps: o.receipt.map((l) => ({ text: l.text, cash: l.cash })), refused: o.refused, paid: o.cash, ...(which === 'normal' ? { before: this.paid[i]!.cash } : {}), ...(f && f.netPaid === o.cash ? { should: f.shouldPay } : {}), lost: f?.amount ?? 0 };
   }
 }
 
