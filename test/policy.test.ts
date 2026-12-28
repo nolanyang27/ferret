@@ -26,6 +26,10 @@ describe('the policy reader', () => {
       'shipping: $4.5', 'sale "x": buy 1 Tent, get 1 Lantern free', 'sale "x": spend $100, get $10 off', 'code CAMP5: 5% off everything, once per shopper', 'sale "x": spend $60 on any camping, get 20% off any Clothing',
     ]);
   });
+  test('a deal the model left without a name is named after what it asks for', () => {
+    const bare = [gift, save, deal({ gives: 'percent', amount: 5, on: 'camping' })].map((d) => ({ ...d, name: undefined }));
+    expect(toLines({ deals: bare }, store).map((l) => l.line.split(':')[0])).toEqual(['sale "Buy Tent"', 'sale "Spend $100"', 'sale "5% off any camping"']);
+  });
   test('keeps lines the text backs up', async () => {
     const r = await read(script({ deals: [gift, save], left_out: [] }).model);
     expect(r.lines).toHaveLength(2);

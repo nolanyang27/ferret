@@ -70,7 +70,7 @@ your rules + what must stay true
 - **Your approval is signed** with a key your browser makes and won't give out. It covers the exact store and the exact rules, so it can't be used on a store that has changed. It ties the approval to that browser's key, and accounts with sign-in are the next step for a store that several people run.
 - **Same rules and same seed, same answer,** so a result can be repeated.
 - **No key needed.** Everything above runs in your browser, and the screen says that no language model is connected.
-- **With a key,** a language model turns a written store policy into rules, each beside the words it came from. Code checks that those words are really in the policy and that they contain every number in the rule. It also reads what the owner wants, and suggests tricks and rules, which the engine tests. The default is Gemini 3.5 Flash-Lite, and any service that speaks the OpenAI chat format will do.
+- **With a key,** a language model turns a written store policy into rules, each beside the words it came from. Code checks that those words are really in the policy and that they contain every number in the rule. It also reads what the owner wants, and suggests tricks, which the engine tests. It can draft rules too when a run is allowed more calls. The default is Gemini 3.5 Flash-Lite, and any service that speaks the OpenAI chat format will do.
 
 The full design is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
@@ -97,7 +97,7 @@ Full tables, with every miss and the older tests, are in [docs/NUMBERS.md](docs/
 
 **What Ferret adds over the blunt method.** Fewer rules, the trick behind each one, and a question to the owner when a rule would change what the store promised. Finding a leak is the easy half: random shoppers with the same number of tries find as many. Ferret also writes the rule, checks it on normal customers, and proves that nothing is left, up to the stated size. Whenever Ferret changes, it gets new test stores, so it is never graded on stores that shaped it.
 
-**What the language model adds.** It does the reading. On 12 practice stores, finding tricks and writing rules came out the same with or without it, so Ferret's own search, network and prover do that part.
+**What the language model adds.** It does the reading. On 12 practice stores, the fixes came out the same with or without it: all 12 fixed, with 36 rules. Ferret's own search, network, prover and Fixer do that part.
 
 **Who counts as normal.** Simulated customers whose orders keep the owner's promises. One thing does change for shoppers: someone who sends back the item that earned a discount may get a smaller refund. On the Trailhead sample that is 13.6% of simulated one-item returns, typically $6.33 less, and 1.9% are refused. The app shows this count before you approve.
 

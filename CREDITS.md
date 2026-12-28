@@ -10,7 +10,7 @@ Checked against `package.json`, `package-lock.json` and the installed packages' 
 | Scheduler (comes with React DOM) | 0.28.0 | MIT | React's timing |
 | [three.js](https://threejs.org) | 0.188.0 | MIT | The 3D pictures: the room of orders and the proof |
 | [Archivo](https://github.com/Omnibus-Type/Archivo) typeface | variable, Latin | SIL Open Font License 1.1, copyright 2020 The Archivo Project Authors | All text. The license is in `src/screens/fonts/OFL.txt` |
-| [Gemini 3.5 Flash-Lite](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite), Google, only when a key is set | `gemini-3.5-flash-lite` | Google's Gemini API terms. Not part of this repository | The model connection's default setting, for turning a written policy into rules, reading the owner's words, and suggesting plans and rules. Used only for the results that name it |
+| [Gemini 3.5 Flash-Lite](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite), Google, only when a key is set | `gemini-3.5-flash-lite` | Google's Gemini API terms. Not part of this repository | The model connection's default setting, for turning a written policy into rules, reading the owner's words, and suggesting plans, and rules if a run is allowed more calls. Used only for the results that name it |
 
 The server uses Node's own modules and no libraries. The live app is hosted on [Vercel](https://vercel.com).
 

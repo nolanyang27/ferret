@@ -102,8 +102,10 @@ export function toLines(args: unknown, store: Store): PolicyLine[] {
     ];
     const gives = d.gives === 'percent' ? `${d.amount}% off ${what(d.on)}` : d.gives === 'dollars' ? `$${d.amount} off` : d.gives === 'free_item' ? `${has(d.free_qty) ? Number(d.free_qty) : 1} ${what(d.free_product)} free` : 'free shipping';
     const code = word(d.code).replace(/^code\s+/i, '');
+    // A model sometimes gives a deal no name. What it asks for makes one an owner can tell from the others.
+    const name = (word(d.name) || (word(d.needs_product) ? `Buy ${word(d.needs_product)}` : has(d.needs_spend) ? `Spend $${d.needs_spend}` : gives)).slice(0, 60);
     out.push({
-      line: `${code ? `code ${code.toUpperCase()}` : `sale "${word(d.name) || 'Deal'}"`}: ${[...parts, `${parts.length ? 'get ' : ''}${gives}`, ...(d.limit === 'once_per_shopper' ? ['once per shopper'] : d.limit === 'once_per_order' ? ['once per order'] : [])].join(', ')}`,
+      line: `${code ? `code ${code.toUpperCase()}` : `sale "${name}"`}: ${[...parts, `${parts.length ? 'get ' : ''}${gives}`, ...(d.limit === 'once_per_shopper' ? ['once per shopper'] : d.limit === 'once_per_order' ? ['once per order'] : [])].join(', ')}`,
       quotes: quoted(d),
     });
   }

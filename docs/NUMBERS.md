@@ -119,7 +119,8 @@ Gemini 3.5 Flash-Lite, on Google's free tier. A model can answer differently eac
 
 - **The 3 misses:** free shipping over $65 was left out, a referral card was marked "taken back on return" when the text says it is kept, and "10% off beans" was tied to one product instead of the category.
 - **Reading what an owner wants** (`npm run bench:model -- 0 unseen`): 20 of 20 new sentences.
-- **Finding tricks and writing rules:** it adds almost nothing. On 12 practice stores, before the prover was added, all 12 were fixed with 38 rules with or without the model. It found one trick that Ferret's own search had not.
+- **Finding tricks** (`npm run bench:model -- 12`, 72 calls): it adds almost nothing. All 12 practice stores were fixed with 36 rules, with or without the model. It found one trick that Ferret's own search had not.
+- **Writing rules:** at the app's 6 calls a run the model wrote none in that test, because it had spent them looking for tricks. The built-in Fixer wrote every rule. In an earlier test with up to 12 calls, before the prover was added, the model did write rules and the stores ended up the same.
 
 ## The sample stores in the app
 
@@ -178,4 +179,4 @@ A set of test stores is fair once. Whenever something was corrected, new stores 
 
 ## Tests
 
-`npm test`: 244 of 244 pass.
+`npm test`: 245 of 245 pass.

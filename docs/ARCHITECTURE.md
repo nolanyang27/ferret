@@ -158,7 +158,7 @@ Two kinds of model have a job here, and neither one decides anything about money
 | Turn a written policy into rule lines | No | Yes, held to the text by code | The owner enters the rules |
 | Read the owner's words into promises | No | Yes. It fills in the switches, which the owner can change before running | The owner sets the switches |
 | Suggest shopping plans the search didn't try | No | Yes, through `try_plan`, reading the receipt and adapting | Search only |
-| Write a rule | No | Yes, through `propose_rule`, with failed checks sent back to it | The built-in Fixer goes through the 13 forms |
+| Write a rule | No | If calls are left after the Shopper's, through `propose_rule`, with failed checks sent back to it. At the default 6 calls a run there usually aren't | The built-in Fixer goes through the 13 forms |
 | Price an order, judge a leak, run a check, prove a store | Never | Never | No change. The engine and the prover do it |
 
 ### Reading a written policy
@@ -177,7 +177,7 @@ Twenty made-up policies with 68 facts were written before the reader and kept as
 | The model's first answer | 59 of 68 | 2 | 12 of 20 |
 | The model, held to the text by code | 65 of 68 | 2 | 17 of 20 |
 
-On 20 new sentences saying what an owner wants, it read all 20 correctly. For finding tricks and writing rules it added almost nothing. Twelve practice stores were all fixed with or without it, with 38 rules in total both times, and it found one trick that the search hadn't. That was before the prover was added. The same author wrote the policies, the stores and the methods, and a model can answer a little differently each time.
+On 20 new sentences saying what an owner wants, it read all 20 correctly. For finding tricks and writing rules it added almost nothing. Twelve practice stores were all fixed with or without it, with 36 rules in total both times, and it found one trick that nothing else had. At the default 6 calls a run it wrote none of those rules, because the Shopper used the calls first. The same author wrote the policies, the stores and the methods, and a model can answer a little differently each time.
 
 The other results in this repository were made without a language model. The name, address and key are environment settings, so another service that speaks the same format can take its place (`server/model.ts`).
 
