@@ -8,28 +8,34 @@ export type Ask = { id: number } & (
   | { do: 'ring'; guards: Guard[] }
   | { do: 'glances'; which: number[]; guards: Guard[] }
   | { do: 'order'; which: 'tried' | 'normal'; i: number; guards: Guard[] });
+export type Told = { id: number } & ({ answer: unknown } | { failed: string });
 type Body<T> = T extends unknown ? Omit<T, 'id'> : never;
 
 export function openWall(store: Store, intent: Intent, seeds: Plan[] = []): WallSource & { close: () => void } {
-  const waiting = new Map<number, { yes: (v: never) => void; no: (e: Error) => void }>();
+  const waiting = new Map<number, { asked: Ask; yes: (v: never) => void; no: (e: Error) => void }>();
   let next = 0;
-  // Some pages don't allow workers. Then there is no wall, and the screens show the store as before.
+  let closed = false;
   let worker: Worker | null = null;
-  try { worker = new BoardWorker(); } catch { /* handled by ask */ }
+  let here: Promise<(ask: Ask) => Told> | null = null;
   const failAll = () => { for (const w of waiting.values()) w.no(new Error('The wall could not be drawn.')); waiting.clear(); };
-  if (worker) {
-    worker.onmessage = ({ data }: MessageEvent<{ id: number; answer: never; failed?: string }>) => {
-      const w = waiting.get(data.id);
-      waiting.delete(data.id);
-      if (data.failed) w?.no(new Error(data.failed)); else w?.yes(data.answer);
-    };
-    worker.onerror = failAll;
-  }
+  const hear = (told: Told) => {
+    const w = waiting.get(told.id);
+    waiting.delete(told.id);
+    if ('failed' in told) w?.no(new Error(told.failed)); else w?.yes(told.answer as never);
+  };
+  // Some pages don't allow workers. The page then answers itself, after what is on screen has been drawn.
+  const askHere = (asked: Ask) => void (here ??= import('./answers.ts').then((m) => m.answers()))
+    .then((answer) => setTimeout(() => { if (!closed) hear(answer(asked)); }, 30), failAll);
+  const withoutWorker = () => { worker?.terminate(); worker = null; for (const w of waiting.values()) askHere(w.asked); };
+  try {
+    worker = new BoardWorker();
+    worker.onmessage = ({ data }: MessageEvent<Told>) => hear(data);
+    worker.onerror = withoutWorker;
+  } catch { /* askHere answers */ }
   const ask = <T>(body: Body<Ask>) => new Promise<T>((yes, no) => {
-    if (!worker) return no(new Error('No workers here.'));
-    const id = next++;
-    waiting.set(id, { yes: yes as (v: never) => void, no });
-    worker.postMessage({ id, ...body });
+    const asked = { id: next++, ...body } as Ask;
+    waiting.set(asked.id, { asked, yes: yes as (v: never) => void, no });
+    if (worker) worker.postMessage(asked); else askHere(asked);
   });
   const wall = ask<Wall>({ do: 'open', store, intent, seeds });
   // The screens carry on without the wall, so say why in the console.
@@ -45,6 +51,6 @@ export function openWall(store: Store, intent: Intent, seeds: Plan[] = []): Wall
     },
     order: (which, i, guards) => ask<OrderStory | null>({ do: 'order', which, i, guards }),
     glances: (which, guards) => ask<Glance[]>({ do: 'glances', which, guards }),
-    close: () => { worker?.terminate(); failAll(); },
+    close: () => { closed = true; worker?.terminate(); failAll(); },
   };
 }

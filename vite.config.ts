@@ -64,7 +64,8 @@ export default defineConfig(({ mode }) => ({
   plugins: [react(), ...(mode === 'page' ? [workersInside(), onePage()] : [preview(), wrongAddress()])],
   ...(mode === 'page' ? { publicDir: false as const, build: { outDir: 'dist-page', assetsInlineLimit: 10_000_000, modulePreload: false, rolldownOptions: { output: { codeSplitting: false } } } } : {}),
   server: { proxy: { '/api': 'http://127.0.0.1:8787' } },
-  worker: { format: 'es' as const },
+  // Opened straight from a file, a browser only allows workers of the older kind.
+  worker: { format: mode === 'page' ? 'iife' as const : 'es' as const },
   // Some tests play whole runs, which takes a while on a slow or busy machine.
   test: { testTimeout: 120_000 },
 }));
