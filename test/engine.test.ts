@@ -155,4 +155,15 @@ describe('guards', () => {
     expect(settled.points).toBe(0);
     expect(settled.cash).toBe(3000 - 1200 + 1020);
   });
+  test('when a refund is a few cents too small for the card already spent, the shopper pays the rest', () => {
+    const referral = { min: 13800, card: 1850, takenBackOnReturn: true };
+    const shop = store({ referral, guards: [{ type: 'thanks_settle' }] });
+    // Inviting this order earned an $18.50 card, which is spent. Then the $18 socks come back.
+    const plan = [buy({ boots: 1, socks: 1 }, { as: 1, invitedBy: 0 }), buy({ flask: 1 }, { useGiftCard: true }), back({ socks: 1 }, 0)];
+    const o = play(shop, plan);
+    expect(o.refused).toBeNull();
+    expect(o.gift).toBe(0);
+    // What was kept is the boots and the flask, at full price.
+    expect(o.cash).toBe(play(shop, [buy({ boots: 1 }), buy({ flask: 1 })]).cash);
+  });
 });

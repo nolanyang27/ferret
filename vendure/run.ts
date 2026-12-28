@@ -83,6 +83,7 @@ const agree = (off: number) => rows.filter((r) => Math.abs(r.was.cash - r.modelW
 const agreeNow = (off: number) => rows.filter((r) => Math.abs(r.now.cash - r.modelNow.cash) <= off && !!r.now.refused === !!r.modelNow.refused).length;
 const result = {
   vendure: '3.9.0', guards: report.patch!.text, leaks,
+  proof: report.guarantee && { proven: report.guarantee.proven, orders: report.guarantee.orders, baskets: report.guarantee.baskets, rounding: report.guarantee.rounding },
   normalOrders: { orders: ringed.length, same: ringed.filter((r) => r.was.cash === r.now.cash && !r.now.refused).length },
   model: { plans: rows.length, exact: agree(0), withinThreeCents: agree(3), afterFixExact: agreeNow(0), afterFixWithinThreeCents: agreeNow(3) },
 };

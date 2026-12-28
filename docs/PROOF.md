@@ -43,7 +43,6 @@ If an order fails, the prover hands back that exact order. The Fixer gets it as 
 
 - **Baskets past the size.** A store with many products or very cheap ones gets a smaller size, so that the proof still takes seconds. The report shows the one that was used.
 - **Rounding.** Prices are whole cents. An order may lose up to 2 cents to rounding, and the report shows the most it found. When that isn't 0, the app says "no order can take more than 1¢, which is rounding" and not "no order can take money".
-- **Less than $1 per account.** A store in the model lets a shopper go when a refund is a few cents too small to cover spent points or cards, up to $1 in all for each account.
 - **The owner's own open question.** If a rule goes past the owner's limit with no trick, only the owner can settle that. Until then the proof covers the other promises, and says so.
 - **Two real people working together.** One can invite the other, spend the card, and let the friend send everything back. To the store that looks like any two shoppers.
 - **Real life.** Stolen cards, fake returns, or a store that charges something else than its rules say. The proof is about the rules.
