@@ -1,20 +1,7 @@
-import type { Cents, Plan } from './core-types';
+import type { Plan } from './core-types';
 import type { OrderStory } from './wall-types';
 
-/** What the prover found out about the repaired store. */
-export interface Guarantee {
-  proven: boolean;
-  /** Safeguards the store as a whole would need before one order says anything about many, in words. */
-  missing: string[];
-  /** Orders that still take money. */
-  holes: { kind: string; plan: Plan; lost: Cents }[];
-  bound: { /** Items in a basket of any mix. */ items: number; /** Money's worth of each, for a basket of two products. */ pair: Cents };
-  baskets: number;
-  /** Every way each basket can be paid for and sent back. */
-  orders: number;
-  /** The most that rounding to whole cents gives away on one order. */
-  rounding: Cents;
-}
+export type { Proven as Guarantee } from './core-types';
 
 /** Every basket of two products: how many of each, and the most one order can take. `lost[y * across + x]` is x of the first and y of the second. */
 export interface Slice { across: number; down: number; lost: Uint32Array }

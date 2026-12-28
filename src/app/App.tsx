@@ -10,7 +10,7 @@ import type { Intent, Report, Rule, RunEvent, Store } from '../core/types.ts';
 import { openInside } from '../inside/inside.ts';
 import { checkProof } from '../proof/check.ts';
 import { openProof } from '../proof/proof.ts';
-import { NotFound, Screen, type ModelStatus } from '../screens/index.ts';
+import { NotFound, Screen, type ModelStatus, type PolicyReading } from '../screens/index.ts';
 import { openWall } from '../wall/wall.ts';
 import { problemIn, startRun } from './runner.ts';
 import type { Saved } from './saved.ts';
@@ -153,6 +153,21 @@ function Ferret() {
     return true;
   };
 
+  /** Rules a person ticked after the AI read a policy. They make a store of their own, and it is robbed at once. */
+  const onUsePolicy = (text: string, promises?: Intent['promises']): string | null => {
+    const r = ownStore(saved, text);
+    if (!r.ok) return r.error.message;
+    const wants: Intent = promises ? { words: '', promises } : r.saved.intents[OWN]!;
+    setSaved({ ...r.saved, intents: { ...r.saved.intents, [OWN]: wants } });
+    begin(r.saved.stores[OWN]!, wants);
+    return null;
+  };
+  const readPolicy = async (policy: string, on: string): Promise<PolicyReading> => {
+    const res = await fetch('/api/policy', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ policy, store: on }) });
+    if (!res.ok) throw new Error(await problemIn(res));
+    return await res.json() as PolicyReading;
+  };
+
   const onReadWords = useCallback(async (words: string) => {
     setReading({ busy: true, error: null });
     try {
@@ -218,6 +233,7 @@ function Ferret() {
       storeText={formatStore(store)} storeError={storeError} onStoreText={onStoreText}
       canReset={changed(saved)} onReset={() => { clear(); setSaved(startOver); }}
       onChoose={onChoose}
+      policy={{ onUse: onUsePolicy, ...(saved.stores[OWN] ? { replaces: saved.stores[OWN].name } : {}), ...(modelName !== null && useModel ? { read: readPolicy, model: modelName } : {}) }}
     />
   );
 }

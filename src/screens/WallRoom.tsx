@@ -235,7 +235,7 @@ function useRings(source: WallSource, beats: Beat[]): Map<string, Ring> {
 
 const NONE = new Uint16Array(0);
 const holes = (x: number) => `${n(x)} ${x === 1 ? 'hole' : 'holes'}`;
-const name = (b: Beat) => (b.who === 'fixer' ? `Fix ${b.no}` : AGENT_NAME[b.who]);
+const name = (b: Beat) => (b.who === 'fixer' ? `Fix ${b.no}` : b.who === 'prover' ? 'Prover' : AGENT_NAME[b.who]);
 
 export type DeepSource = WallSource & Required<Pick<WallSource, 'glances'>>;
 interface Props { source: DeepSource; wall: Wall; events: RunEvent[]; products: Product[]; onClose: () => void }
@@ -283,6 +283,7 @@ export function WallRoom({ source, wall, events, products, onClose }: Props) {
 
   const said = beat.who === 'shopper' ? { h: `Before any fix, the Shopper tries ${n(beat.tried ?? wall.lost.length)} orders.`, p: `${red ? n(red) : 'None'} of them walk out with money. Every one is on this wall.` }
     : beat.who === 'auditor' ? { h: `The Auditor tries ${n(beat.tried ?? 0)} new orders.`, p: beat.leaking ? `${n(beat.leaking)} get out${beat.fresh ? `, and ${beat.fresh === 1 ? 'one trick is' : `${beat.fresh} tricks are`} new. Back to the Fixer.` : '.'} The wall can’t show these: it holds only the Shopper’s orders.` : 'None of them get out.' }
+    : beat.who === 'prover' ? { h: beat.state === 'passed' ? 'The prover checks every order up to a set size.' : 'The prover finds an order nobody tried.', p: `${beat.reason ?? ''}${beat.broke ? ` ${tidy(beat.broke.headline)}. Back to the Fixer.` : ''}` }
     : beat.who === 'person' ? { h: 'Now it’s up to you.', p: `${beat.text.length === 1 ? 'One rule is' : `${beat.text.length} rules are`} waiting. No agent can turn a rule on.${red ? ` ${n(red)} orders are still red, and what to do about those is your call too.` : ''}` }
     : { h: beat.state === 'passed' ? `Fix ${beat.no} stays up.` : `Fix ${beat.no} is turned down.`,
       p: dearer.length ? `It ${red ? `leaves ${n(red)} ${red === 1 ? 'order' : 'orders'} red` : 'closes every hole'}, ${red ? 'and' : 'but'} ${n(dearer.length)} honest ${dearer.length === 1 ? 'customer' : 'customers'} would pay more.`
@@ -303,8 +304,8 @@ export function WallRoom({ source, wall, events, products, onClose }: Props) {
                 return (
                   <li key={b.id} className={`is-${b.who} ${b.state ? `is-${b.state}` : ''}`}>
                     <button type="button" aria-pressed={i === no} onClick={() => { setPlaying(false); setNo(i); }}>
-                      <span className="bar" aria-hidden="true">{b.who === 'auditor' ? <em>{b.leaking ? `${n(b.leaking)} out` : 'none out'}</em> : <><em>{left === null ? '' : n(left)}</em><i style={{ ['--h' as string]: (left ?? 0) / start }} /></>}</span>
-                      <span>{name(b)}</span><span className="sr">{b.state === 'passed' ? ', kept' : b.state === 'rejected' ? ', turned down' : ''}{b.who !== 'auditor' && left !== null ? `, ${n(left)} red` : ''}</span>
+                      <span className="bar" aria-hidden="true">{b.who === 'prover' ? <em>{b.state === 'passed' ? 'proven' : 'not proven'}</em> : b.who === 'auditor' ? <em>{b.leaking ? `${n(b.leaking)} out` : 'none out'}</em> : <><em>{left === null ? '' : n(left)}</em><i style={{ ['--h' as string]: (left ?? 0) / start }} /></>}</span>
+                      <span>{name(b)}</span><span className="sr">{b.who === 'prover' ? '' : b.state === 'passed' ? ', kept' : b.state === 'rejected' ? ', turned down' : ''}{b.who !== 'auditor' && b.who !== 'prover' && left !== null ? `, ${n(left)} red` : ''}</span>
                     </button>
                   </li>
                 );

@@ -136,3 +136,14 @@
 .wall-more { display: flex; flex-wrap: wrap; gap: 8px; flex: none; }
 @media (max-width: 640px) { .wall-more { flex: 1 1 100%; } .wall-more .quiet { flex: 1; } }
 @media (max-width: 640px) { .wall-head { flex-wrap: wrap; } .wall-more .quiet { white-space: nowrap; padding-inline: 10px; } }
+
+/* The proof passes over the whole wall once. A proof that fails stops at the order that breaks it. */
+.wall-proof { position: relative; min-width: 0; min-height: 0; display: grid; overflow: hidden; }
+.wall-proof > i { position: absolute; inset: 0 auto 0 0; width: 100%; pointer-events: none; border-right: 4px solid var(--ink); background: linear-gradient(90deg, transparent 70%, color-mix(in srgb, var(--ink) 20%, transparent)); transform: translateX(0); opacity: 0; }
+.wall-proof.is-broken > i { border-right-color: var(--loss); transform: translateX(-38%); opacity: 1; background: linear-gradient(90deg, transparent 60%, color-mix(in srgb, var(--loss) 26%, transparent)); }
+@media (prefers-reduced-motion: no-preference) {
+  .wall-proof.is-ok > i { animation: pass 1.5s var(--ease); }
+  .wall-proof.is-broken > i { animation: halt .9s var(--ease); }
+}
+@keyframes pass { from { transform: translateX(-100%); opacity: 1; } 90% { opacity: 1; } to { transform: translateX(0); opacity: 0; } }
+@keyframes halt { from { transform: translateX(-100%); } to { transform: translateX(-38%); } }

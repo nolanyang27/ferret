@@ -37,7 +37,7 @@ export function Receipt({ leak, step, refused, closed = false }: { leak: Leak; s
         <div className={storeMoney ? undefined : 'r-paid'}><dt>{storeMoney ? 'Paid' : 'Paid in the end'}</dt><dd>{money(storeMoney ? last.cashTotal : leak.netPaid)}</dd></div>
         {storeMoney && <div><dt>{last.giftCardBalance > 0 ? last.points > 0 ? 'Holds in gift cards and points' : 'Holds in gift cards' : 'Holds in points'}</dt><dd>{money(last.cashTotal - leak.netPaid)}</dd></div>}
         {!closed && <div><dt>{storeMoney ? 'Should have paid for what they keep' : 'Should have paid'}</dt><dd>{money(leak.shouldPay)}</dd></div>}
-        <div className={leak.amount > 0 ? 'r-loss' : 'r-even'}><dt>Your store loses, each time</dt><dd><Price cents={leak.amount} /></dd></div>
+        <div className={leak.amount > 0 ? 'r-loss' : 'r-even'}><dt>Your store loses, each time{leak.smallest !== undefined && <small>Under a dollar, so it only pays when it’s done over and over</small>}</dt><dd><Price cents={leak.amount} /></dd></div>
       </dl>
     </div>
   );

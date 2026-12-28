@@ -1,10 +1,10 @@
-import type { Guard, RunEvent } from './core-types';
-import { tidy } from './view';
+import type { Guard, Leak, RunEvent } from './core-types';
+import { proofOf, tidy } from './view';
 
 /** One turn in the contest, with the rules that were hanging while it happened. */
 export interface Beat {
   id: string;
-  who: 'shopper' | 'fixer' | 'auditor' | 'person';
+  who: 'shopper' | 'fixer' | 'prover' | 'auditor' | 'person';
   /** The Fixer's tries are numbered in the order it made them. */
   no?: number;
   guards: Guard[];
@@ -15,6 +15,8 @@ export interface Beat {
   leaking?: number;
   /** New leaks the Auditor handed back. */
   fresh?: number;
+  /** The order that broke the proof. */
+  broke?: Leak;
 }
 
 const unique = (guards: Guard[]) => [...new Map(guards.map((g) => [JSON.stringify(g), g])).values()];
@@ -32,7 +34,8 @@ export function beatsOf(events: RunEvent[]): Beat[] {
         if (last?.who === who) { last.tried = e.tried; last.leaking = e.leaking; } else beats.push({ id: `${e.seq}`, who, guards: kept, text: [], tried: e.tried, leaking: e.leaking });
         break;
       }
-      case 'leak.found': if (last?.who === 'auditor') last.fresh = (last.fresh ?? 0) + 1; break;
+      case 'tool.called': if (e.tool === 'prove') beats.push({ id: `${e.seq}`, who: 'prover', guards: kept, text: [], state: proofOf(e).ok ? 'passed' : 'rejected', reason: tidy(e.text) }); break;
+      case 'leak.found': if (last?.who === 'prover') last.broke ??= e.leak; else if (last?.who === 'auditor') last.fresh = (last.fresh ?? 0) + 1; break;
       case 'fix.proposed': beats.push({ id: e.fix.id, who: 'fixer', no: ++no, guards: unique([...kept, ...e.fix.guards]), text: e.fix.text.map(tidy) }); break;
       case 'fix.rejected': case 'fix.passed': {
         const b = beats.find((x) => x.id === e.fixId);

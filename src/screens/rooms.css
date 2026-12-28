@@ -83,8 +83,8 @@
 .beats .is-rejected .bar i { background: repeating-linear-gradient(135deg, var(--peg-loss) 0 3px, transparent 3px 7px); }
 .beats .is-passed .bar, .beats .is-person .bar { border-bottom-color: #ffd53d; }
 .beats em { position: absolute; inset: 0 0 auto; font-style: normal; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.beats .is-auditor .bar { display: grid; place-items: center; border-bottom-style: dashed; }
-.beats .is-auditor em { position: static; white-space: normal; line-height: 1.15; }
+.beats :is(.is-auditor, .is-prover) .bar { display: grid; place-items: center; border-bottom-style: dashed; }
+.beats :is(.is-auditor, .is-prover) em { position: static; white-space: normal; line-height: 1.15; }
 .wroom-side { min-height: 0; overflow: auto; background: var(--sheet); padding: 16px 22px 20px; display: grid; gap: 16px; align-content: start; }
 .wroom-side :is(h3, h4, p, ul, ol) { margin: 0; padding: 0; list-style: none; min-height: 0; }
 .wroom-side h3 { font-size: 1.5rem; font-stretch: 80%; line-height: 1.08; }

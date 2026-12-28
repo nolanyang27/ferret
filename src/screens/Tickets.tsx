@@ -12,7 +12,7 @@ export function selectorText(s: Selector, store: Store): string {
 export function ruleText(r: Rule, store: Store): string {
   const when = r.when.map((c) => c.type === 'buy'
     ? `buy ${c.qty > 1 ? `${c.qty} ` : ''}${selectorText(c.item, store)}`
-    : `spend ${money(c.min)}`).join(' and ');
+    : `spend ${money(c.min)}${c.on.type === 'any' ? '' : ` on ${selectorText(c.on, store)}`}`).join(' and ');
   const e = r.then;
   const then = e.type === 'percent' ? `${e.off}% off ${selectorText(e.on, store)}`
     : e.type === 'amount' ? `${money(e.off)} off`
@@ -74,6 +74,7 @@ export function RuleRail({ store, used = [], approved = [], onShowApproved, onAd
           onRemove={onRemove && (() => onRemove(r.id))} />
       ))}
       {thanks.length > 0 && <div className="ticket is-thanks"><strong>Thank-yous</strong>{thanks.map((t) => <span key={t}>{t}</span>)}</div>}
+      {store.shipping > 0 && <div className="ticket is-thanks"><strong>Shipping</strong><span>{money(store.shipping)} an order</span></div>}
       {onAdd && <button type="button" className="ticket ticket-add" onClick={onAdd}><strong>Add a rule</strong><span>and see if it gets robbed</span></button>}
     </div>
   );

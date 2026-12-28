@@ -28,7 +28,9 @@ interface Props {
 export function WallStage({ source, wall, view, events, night, offered, products, onHow }: Props) {
   const moves = useMemo(() => movesOf(view), [view]);
   const rings = useMoveRings(source, events);
-  const { ring: end } = useRing(source, offered ?? []);
+  const { ring: latest, busy } = useRing(source, offered ?? []);
+  // While the rules on offer are being rung up, the last answer is for other rules.
+  const end = busy ? null : latest;
   const [look, setLook] = useState<string | null>(null);
   const [story, setStory] = useState<{ i: number; order: OrderStory } | null>(null);
   const [close, setClose] = useState(false);
@@ -36,9 +38,11 @@ export function WallStage({ source, wall, view, events, night, offered, products
   const last = moves.at(-1);
   const seen = done && look ? moves.find((m) => m.id === look) : undefined;
   // A move that was turned down is taken off the wall again when the Fixer hangs the next one, or at the end.
-  const shown = seen ?? (done ? undefined : view.phase === 'auditing' ? moves.filter((m) => m.state === 'passed').at(-1) : last);
-  const ring = shown ? rings.get(shown.id) : done && look !== 'start' && offered?.length ? end : null;
+  const shown = seen ?? (done ? undefined : view.phase === 'auditing' || view.phase === 'proving' ? moves.filter((m) => m.state === 'passed').at(-1) : last);
+  const ring = shown ? rings.get(shown.id) : done && look !== 'start' && offered?.length ? end ?? rings.get(moves.filter((m) => m.state === 'passed').at(-1)?.id ?? '') : null;
   const lost = ring?.lost ?? wall.lost;
+  /** The rules on offer haven't been rung up yet, so the old red would be a lie. */
+  const waiting = done && !ring && look !== 'start' && Boolean(offered?.length);
   const upTo = view.phase === 'hunting' ? Math.min(wall.lost.length, Math.round(view.tried)) : wall.lost.length;
   const red = redIn(lost, upTo);
   const rungUp = shown ? done || (view.fixes.find((f) => f.fix.id === shown.id)?.checks.some((c) => c.check === 'normal_same') ?? false) : done;
@@ -47,7 +51,12 @@ export function WallStage({ source, wall, view, events, night, offered, products
   const pick = async (i: number) => { const order = await source.order('tried', i, guards).catch(() => null); if (order) setStory({ i, order }); };
 
   const count = n(wall.lost.length);
+  const proof = view.phase === 'proving' ? view.proofs.at(-1) : undefined;
   const says = view.phase === 'hunting' ? <>Each hole is one order the Shopper tried. <b className="red">Red ones walk out with money.</b></>
+    : waiting ? <>Ringing up all {count} orders again with these rules.</>
+    : proof ? proof.ok ? <><b>Every dot here was tried. The prover goes by size instead</b>{proof.orders ? `: all ${n(proof.orders)} ways an order can end, up to a set size` : ''}.</> : !proof.leaks.length ? <><b className="red">No proof yet.</b> The prover needs a rule that holds for the whole store, not only for these orders.</>
+      : red ? <><b className="red">The prover found an order that still gets out.</b> It goes through every order up to a set size, not only the ones here.</>
+      : <><b className="red">None of these {count} orders gets out, but the prover found one that does.</b> It goes through every order up to a set size, not only the ones the Shopper picked.</>
     : view.phase === 'auditing' ? <><b>{n(view.audit.tried)} new attacks from the Auditor.</b> {view.audit.leaking ? <b className="red">{n(view.audit.leaking)} got out.</b> : 'Nothing has got out.'}</>
     : dearer.length ? <><b className="red">{n(dearer.length)} honest {dearer.length === 1 ? 'customer' : 'customers'} would pay more.</b> {red ? `${n(red)} of ${count} orders still walk out with money.` : `Every red hole is closed, and that still isn’t good enough.`}</>
     : red ? <><b className="red">{n(red)} of {count} orders {moves.length ? 'still ' : ''}walk out with money.</b>{seen ? ' That is the wall with this rule up.' : ''}</>
@@ -57,7 +66,10 @@ export function WallStage({ source, wall, view, events, night, offered, products
     <div className="wall-stage">
       <div className="wall-head"><p className="wall-says">{says}</p>{done && (source.glances || onHow) && <span className="wall-more">{source.glances && <button type="button" className="quiet" onClick={() => setClose(true)}>Look closer</button>}{onHow && <button type="button" className="quiet" onClick={onHow}>See how Ferret searches</button>}</span>}</div>
       {close && source.glances && <WallRoom source={source as DeepSource} wall={wall} events={events} products={products} onClose={() => setClose(false)} />}
-      <WallBoard wall={wall} now={lost} shown={upTo} night={night} picked={story?.i ?? null} onPick={view.phase === 'hunting' ? undefined : pick} />
+      <div className={`wall-proof ${proof ? proof.ok ? 'is-ok' : 'is-broken' : ''}`}>
+        <WallBoard wall={wall} now={lost} shown={upTo} night={night} picked={story?.i ?? null} onPick={view.phase === 'hunting' ? undefined : pick} />
+        {proof && <i key={view.proofs.length} aria-hidden="true" />}
+      </div>
       {story && <Story story={story.order} at={story.i} onClose={() => setStory(null)} />}
       <div className="tags-line">
         <p>{!rungUp ? <>{n(wall.normal)} normal orders<small>Must stay white</small></> : dearer.length ? <><b className="red">{n(dearer.length)} cost more</b><small>of {n(wall.normal)} normal orders</small></> : <>{n(wall.normal)} normal orders<small>All cost the same</small></>}</p>

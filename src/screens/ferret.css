@@ -422,3 +422,4 @@ input[role='switch']:checked::after { translate: 18px 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
 }
+.receipt dt small { display: block; font-size: .8125rem; font-weight: 500; line-height: 1.25; max-width: 28ch; }

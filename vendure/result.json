@@ -1,28 +1,120 @@
 {
   "vendure": "3.9.0",
   "guards": [
+    "on return, take back \"Boots bring socks\" if it is no longer earned",
+    "on return, take back \"Cap week\" if it is no longer earned",
     "on return, take back \"Big basket\" if it is no longer earned",
     "on return, take back \"SAVE25\" if it is no longer earned",
-    "on return, take back \"Boots bring socks\" if it is no longer earned",
+    "on return, take back \"WELCOME15\" if it is no longer earned",
     "refuse a return that breaks \"Big basket\" if the refund can't cover it",
-    "refuse a return that breaks \"SAVE25\" if the refund can't cover it"
+    "refuse a return that breaks \"SAVE25\" if the refund can't cover it",
+    "accounts that pay with the same card count as one shopper",
+    "nobody gets more than 35% off what they keep"
   ],
   "leaks": [
     {
-      "headline": "Keep 1 Rain Jacket for $72.50 instead of $95.00",
-      "model": 2250,
-      "realLoss": 2250,
+      "headline": "Keep 9 Field Caps for $111.69 instead of $163.80",
+      "model": 5211,
+      "realLoss": 5211,
       "realLossAfter": 0,
-      "after": "paid 14500, refunded 5000",
-      "steps": "paid 14500, refunded 7250"
+      "after": "paid 16380",
+      "steps": "paid 11169"
     },
     {
-      "headline": "Keep 1 Rain Jacket for $75.11 instead of $95.00",
-      "model": 1989,
-      "realLoss": 1989,
+      "headline": "Keep 4 Trail Boots for $331.50 instead of $382.00",
+      "model": 5050,
+      "realLoss": 5050,
+      "realLossAfter": -375,
+      "after": "paid 16575, declined: This card already used SAVE25 and WELCOME15., paid 22000",
+      "steps": "paid 16575, paid 16575"
+    },
+    {
+      "headline": "Keep 4 Trail Boots for $374.00 instead of $407.00",
+      "model": 3300,
+      "realLoss": 3300,
       "realLossAfter": 0,
-      "after": "paid 17000, refunded 7500",
-      "steps": "paid 17000, refunded 9489"
+      "after": "paid 18700, declined: This card already used WELCOME15., paid 22000",
+      "steps": "paid 18700, paid 18700"
+    },
+    {
+      "headline": "Keep 1 Wool Socks and 1 Pocket Stove for $40.03 instead of $72.00",
+      "model": 3197,
+      "realLoss": 3197,
+      "realLossAfter": 0,
+      "after": "paid 12900, refunded 5700",
+      "steps": "paid 12900, refunded 8897"
+    },
+    {
+      "headline": "Keep 1 Wool Socks and 1 Field Cap for $16.79 instead of $46.00",
+      "model": 2921,
+      "realLoss": 2921,
+      "realLossAfter": 0,
+      "after": "paid 11960, refunded 7360",
+      "steps": "paid 11960, refunded 10281"
+    },
+    {
+      "headline": "Keep 8 Field Caps and 1 Camp Mug for $127.80 instead of $156.00",
+      "model": 2820,
+      "realLoss": 2820,
+      "realLossAfter": 0,
+      "after": "paid 15600",
+      "steps": "paid 12780"
+    },
+    {
+      "headline": "Keep 6 Field Caps for $82.96 instead of $109.20",
+      "model": 2624,
+      "realLoss": 2624,
+      "realLossAfter": 0,
+      "after": "paid 10920",
+      "steps": "paid 8296"
+    },
+    {
+      "headline": "Keep 4 Trail Boots for $390.00 instead of $415.00",
+      "model": 2500,
+      "realLoss": 2500,
+      "realLossAfter": 0,
+      "after": "paid 19500, declined: This card already used SAVE25., paid 22000",
+      "steps": "paid 19500, paid 19500"
+    },
+    {
+      "headline": "Keep 1 Rain Jacket for $71.76 instead of $95.00",
+      "model": 2324,
+      "realLoss": 2324,
+      "realLossAfter": 0,
+      "after": "paid 13900, refunded 4400",
+      "steps": "paid 13900, refunded 6724"
+    },
+    {
+      "headline": "Keep 1 Trail Boots and 1 Wool Socks and 1 Sock Liners and 1 Field Cap and 1 Dry Pouch for $106.77 instead of $128.05",
+      "model": 2128,
+      "realLoss": 2129,
+      "realLossAfter": 0,
+      "after": "paid 12805",
+      "steps": "paid 10676"
+    },
+    {
+      "headline": "Keep 1 Rain Jacket for $74.01 instead of $95.00",
+      "model": 2099,
+      "realLoss": 2099,
+      "realLossAfter": 0,
+      "after": "paid 15860, refunded 6360",
+      "steps": "paid 15860, refunded 8459"
+    },
+    {
+      "headline": "Keep 1 Rain Jacket for $76.73 instead of $95.00",
+      "model": 1827,
+      "realLoss": 1827,
+      "realLossAfter": 0,
+      "after": "This return breaks \"Big basket\", and the refund can't cover it. Send the rest back too.",
+      "steps": "paid 8400, refunded 727"
+    },
+    {
+      "headline": "Keep 1 Rain Jacket for $76.78 instead of $95.00",
+      "model": 1822,
+      "realLoss": 1822,
+      "realLossAfter": 0,
+      "after": "This return breaks \"Big basket\" and \"SAVE25\", and the refund can't cover it. Send the rest back too.",
+      "steps": "paid 18960, refunded 9698, refunded 1584"
     },
     {
       "headline": "Keep 1 Wool Socks for $0.00",
@@ -33,23 +125,53 @@
       "steps": "paid 10000, refunded 10000"
     },
     {
-      "headline": "Keep 1 Rain Jacket for $77.88 instead of $95.00",
-      "model": 1712,
-      "realLoss": 1712,
+      "headline": "Keep 1 Rain Jacket for $78.42 instead of $95.00",
+      "model": 1658,
+      "realLoss": 1658,
       "realLossAfter": 0,
       "after": "This return breaks \"Big basket\", and the refund can't cover it. Send the rest back too.",
-      "steps": "paid 9100, refunded 1312"
+      "steps": "paid 9460, refunded 1618"
+    },
+    {
+      "headline": "Keep 1 Field Cap for $16.66 instead of $28.00",
+      "model": 1134,
+      "realLoss": 1134,
+      "realLossAfter": 0,
+      "after": "paid 6256, refunded 3456",
+      "steps": "paid 6256, refunded 4590"
+    },
+    {
+      "headline": "Keep 1 Field Cap for $19.60 instead of $28.00",
+      "model": 840,
+      "realLoss": 840,
+      "realLossAfter": 0,
+      "after": "paid 3920, refunded 1120",
+      "steps": "paid 3920, refunded 1960"
+    },
+    {
+      "headline": "Keep 1 Tent Lantern for $33.15 instead of $39.00",
+      "model": 585,
+      "realLoss": 585,
+      "realLossAfter": 0,
+      "after": "paid 7905, refunded 4005",
+      "steps": "paid 7905, refunded 4590"
     }
   ],
+  "proof": {
+    "proven": true,
+    "orders": 6643025,
+    "baskets": 12752,
+    "rounding": 0
+  },
   "normalOrders": {
     "orders": 200,
     "same": 200
   },
   "model": {
-    "plans": 404,
-    "exact": 401,
-    "withinThreeCents": 404,
-    "afterFixExact": 400,
-    "afterFixWithinThreeCents": 404
+    "plans": 418,
+    "exact": 395,
+    "withinThreeCents": 418,
+    "afterFixExact": 405,
+    "afterFixWithinThreeCents": 418
   }
 }

@@ -74,6 +74,8 @@ export interface PanelProps {
   onUndo: () => void;
   onEditIntent: () => void;
   onAddRule: () => void;
+  /** Opens the room where the AI reads a written policy. */
+  onPolicy?: () => void;
   onEditStore?: () => void;
   /** Set when this store, its limits or its memory differ from the start. */
   onReset?: () => void;
@@ -106,7 +108,9 @@ export function Panel(p: PanelProps) {
       <Sheet
         title="Find your store’s free money before shoppers do." big
         actions={<><button type="button" className="press" onClick={p.onRun} disabled={p.busy}>{p.busy ? 'Opening the store' : 'Try to rob this store'}</button>
-          <button type="button" className="quiet" onClick={p.onAddRule} disabled={p.busy}>Add your own rule</button></>}
+          {p.onPolicy
+            ? <button type="button" className="quiet" onClick={p.onPolicy} disabled={p.busy}>Paste a written policy</button>
+            : <button type="button" className="quiet" onClick={p.onAddRule} disabled={p.busy}>Add your own rule</button>}</>}
         after={(
         <div className="intent">
           <h2>What this owner wants</h2>
@@ -149,6 +153,24 @@ export function Panel(p: PanelProps) {
   }
 
   const skip = <button type="button" className="quiet" onClick={p.onSkipToEnd}>Skip to the result</button>;
+
+  if (view.phase === 'proving') {
+    const proof = view.proofs.at(-1)!;
+    const order = [...proof.leaks].sort((a, b) => b.amount - a.amount)[0];
+    return proof.ok ? (
+      <Sheet title="Proven." actions={<>{skip}{pause}</>}>
+        {proof.orders && <p className="count"><b>{proof.orders.toLocaleString('en-US')}</b> ways an order can end</p>}
+        <p className="lede">{view.proofs.length > 1 ? 'The prover checked every one again, and this time' : 'The prover checked every one, and'} none of them takes money{/apart from/.test(proof.text) ? ', apart from the limit you still have to settle' : ''}. Now the Auditor attacks anyway.</p>
+      </Sheet>
+    ) : (
+      <Sheet title="Not proven." tone="bad" actions={<>{skip}{pause}</>}>
+        <p className="lede">{!order ? `${proof.text.replace(/^Not proven\. /, '')} Until a rule settles that, nobody can say what many orders together might take. So the Auditor goes looking.`
+          : order.smallest !== undefined ? 'This order takes less than a dollar, so the hunt let it pass. The prover doesn’t, because nobody has to stop at one. The Fixer has to try again.'
+          : 'Ferret’s own hunt missed this order. The prover doesn’t pick and choose: it goes through every order up to a set size. The Fixer has to try again.'}</p>
+        {order && <Receipt leak={order} step={99} />}
+      </Sheet>
+    );
+  }
 
   if (view.phase === 'auditing') {
     return (

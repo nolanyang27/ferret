@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Product } from './core-types';
 
-export type ArtKind = 'boots' | 'socks' | 'shirt' | 'mug' | 'cap' | 'tote' | 'giftcard' | 'box' | 'jacket' | 'shoes' | 'kettle' | 'grinder' | 'coffee';
+export type ArtKind = 'boots' | 'socks' | 'shirt' | 'mug' | 'cap' | 'tote' | 'giftcard' | 'box' | 'jacket' | 'shoes' | 'kettle' | 'grinder' | 'coffee' | 'pot' | 'seeds' | 'shears' | 'gloves' | 'planter' | 'pillow' | 'rug' | 'mat';
 
 /**
  * Every product is one outline plus a little detail. The outline is also the
@@ -33,6 +33,22 @@ const OUTLINE: Record<ArtKind, string> = {
     'M58 52 L94 52 L94 24 L148 24 L148 14 L164 14 L164 46 L150 46 L148 36 L106 36 L106 52 L142 52 L128 92 L134 92 L138 172 Q138 182 128 182 L72 182 Q62 182 62 172 L66 92 L72 92 Z',
   coffee:
     'M58 22 L142 22 L142 46 L154 66 L154 172 Q154 182 144 182 L56 182 Q46 182 46 172 L46 66 L58 46 Z',
+  pot:
+    'M50 92 L92 92 L95 66 Q62 68 54 34 Q88 30 98 52 Q104 18 146 18 Q148 58 106 66 L106 92 L150 92 Q156 92 156 98 L154 116 Q153 122 147 122 L136 174 Q134 182 126 182 L74 182 Q66 182 64 174 L53 122 Q47 122 46 116 L44 98 Q44 92 50 92 Z',
+  seeds:
+    'M54 18 L146 18 Q152 18 152 24 L152 176 Q152 182 146 182 L54 182 Q48 182 48 176 L48 24 Q48 18 54 18 Z',
+  shears:
+    'M88 16 Q98 8 104 20 L112 78 L132 24 Q142 14 148 28 Q148 62 124 104 Q132 112 148 150 Q156 178 138 184 Q122 186 116 164 L104 122 L92 164 Q84 188 66 182 Q50 174 58 148 Q70 114 86 102 Q78 60 88 16 Z',
+  gloves:
+    'M62 184 Q54 184 54 176 L56 118 Q38 104 26 80 Q22 66 34 62 Q44 60 50 72 L64 90 L62 38 Q62 26 72 26 Q82 26 83 38 L86 78 L88 24 Q89 13 99 13 Q109 13 109 25 L110 78 L116 32 Q118 22 127 23 Q137 25 136 36 L132 84 L142 54 Q146 45 154 48 Q162 52 159 62 L144 122 L146 176 Q146 184 138 184 Z',
+  planter:
+    'M28 98 Q22 72 46 66 Q48 40 74 46 Q86 22 108 38 Q134 26 142 52 Q168 48 168 74 Q182 82 174 98 L180 98 Q186 98 186 104 L186 158 Q186 164 180 164 L172 164 L172 180 L154 180 L154 164 L46 164 L46 180 L28 180 L28 164 L20 164 Q14 164 14 158 L14 104 Q14 98 20 98 Z',
+  pillow:
+    'M26 38 Q34 22 52 30 Q100 42 148 30 Q166 22 174 38 Q180 52 172 66 Q162 104 172 142 Q182 160 172 172 Q160 184 144 176 Q100 164 56 176 Q38 184 28 172 Q18 160 28 142 Q38 104 28 66 Q20 52 26 38 Z',
+  rug:
+    'M34 22 L166 22 L166 164 L166 182 L158 182 L154 168 L150 182 L142 182 L138 168 L134 182 L126 182 L122 168 L118 182 L110 182 L106 168 L102 182 L94 182 L90 168 L86 182 L78 182 L74 168 L70 182 L62 182 L58 168 L54 182 L46 182 L42 168 L40 182 L34 182 Z',
+  mat:
+    'M44 40 L156 40 Q182 40 182 72 Q182 104 156 104 L156 164 Q156 172 148 172 L30 172 Q22 172 22 164 L22 72 Q22 40 44 40 Z',
   box:
     'M34 56 L100 32 L166 56 Q172 58 172 65 L172 148 Q172 155 166 157 L106 180 Q100 182 94 180 L34 157 Q28 155 28 148 L28 65 Q28 58 34 56 Z',
 };
@@ -141,6 +157,75 @@ const BODY: Record<ArtKind, ReactNode> = {
       <path d="M104 97 Q94 108 103 117 Q112 126 100 138" fill="none" stroke="#efe3cf" strokeWidth="5" />
     </>
   ),
+  pot: (
+    <>
+      <path d={OUTLINE.pot} fill="#c4643f" />
+      <path d="M92 92 L95 66 Q62 68 54 34 Q88 30 98 52 Q104 18 146 18 Q148 58 106 66 L106 92Z" fill="#1f6b57" />
+      <path d="M53 122 L147 122 L145 132 L55 132Z" fill="#a14e2e" />
+      <path d="M126 132 L145 132 L136 174 Q134 182 126 182 L112 182Z" fill="#a14e2e" />
+    </>
+  ),
+  seeds: (
+    <>
+      <path d={OUTLINE.seeds} fill="#efe3cf" />
+      <path d="M54 18 L146 18 Q152 18 152 24 L152 48 L48 48 L48 24 Q48 18 54 18Z" fill="#1f6b57" />
+      <path d="M100 160 L100 116" stroke="#1f6b57" strokeWidth="7" />
+      <path d="M100 146 Q74 148 70 126 Q94 124 100 146Z M100 154 Q126 154 130 134 Q106 132 100 154Z" fill="#1f6b57" />
+      <g fill="#c4643f"><circle cx="100" cy="72" r="14" /><circle cx="121" cy="87" r="14" /><circle cx="113" cy="111" r="14" /><circle cx="87" cy="111" r="14" /><circle cx="79" cy="87" r="14" /></g>
+      <circle cx="100" cy="94" r="13" fill="#5d3a10" />
+    </>
+  ),
+  shears: (
+    <>
+      <path d="M132 24 Q142 14 148 28 Q148 66 116 114 L96 104Z" fill="#a9b9b4" />
+      <path d="M88 16 Q98 8 104 20 L114 104 L90 112 Q76 60 88 16Z" fill="#cbd6d2" />
+      <path d="M86 102 L110 104 L92 164 Q84 188 66 182 Q50 174 58 148 Q70 114 86 102Z" fill="#c4643f" />
+      <path d="M124 104 Q132 112 148 150 Q156 178 138 184 Q122 186 116 164 L100 108Z" fill="#a14e2e" />
+      <circle cx="106" cy="105" r="9" fill="#2b2320" />
+    </>
+  ),
+  gloves: (
+    <>
+      <path d={OUTLINE.gloves} fill="#d08a2e" />
+      <path d="M55 146 L145 146 L146 176 Q146 184 138 184 L62 184 Q54 184 54 176Z" fill="#37506b" />
+      <path d="M55 146h90v8h-90z" fill="#2c4159" />
+      <path d="M86 78 L87 96 M110 78 L109 96 M132 84 L128 100" stroke="#7d4c12" strokeWidth="5" strokeLinecap="round" />
+    </>
+  ),
+  planter: (
+    <>
+      <path d="M28 104 Q22 72 46 66 Q48 40 74 46 Q86 22 108 38 Q134 26 142 52 Q168 48 168 74 Q182 82 174 104Z" fill="#1f6b57" />
+      <path d="M52 98 Q50 78 66 70 M100 98 Q98 70 112 58 M146 98 Q148 82 138 74" fill="none" stroke="#58a08a" strokeWidth="6" strokeLinecap="round" />
+      <path d="M28 160h18v20h-18z M154 160h18v20h-18z" fill="#5d3a26" />
+      <path d="M20 98 L180 98 Q186 98 186 104 L186 158 Q186 164 180 164 L20 164 Q14 164 14 158 L14 104 Q14 98 20 98Z" fill="#b98d5c" />
+      <path d="M14 128h172v6h-172z" fill="#8a6338" />
+      <path d="M28 98h18v66h-18z M154 98h18v66h-18z" fill="#a87c4c" />
+    </>
+  ),
+  pillow: (
+    <>
+      <path d={OUTLINE.pillow} fill="#4c6b8c" />
+      <path d="M56 36 Q66 104 56 172 M100 40 V166 M144 36 Q134 104 144 172" fill="none" stroke="#e9eeec" strokeWidth="9" />
+    </>
+  ),
+  rug: (
+    <>
+      <path d={OUTLINE.rug} fill="#efe3cf" />
+      <path d="M34 22h132v142h-132z" fill="#a14e2e" />
+      <path d="M46 34h108v118h-108z" fill="none" stroke="#efe3cf" strokeWidth="5" />
+      <path d="M100 46 L140 93 L100 140 L60 93Z" fill="#37506b" />
+      <path d="M100 68 L121 93 L100 118 L79 93Z" fill="#d08a2e" />
+    </>
+  ),
+  mat: (
+    <>
+      <path d={OUTLINE.mat} fill="#8fa39d" />
+      <path d="M44 40 L156 40 Q134 40 134 72 Q134 104 156 104 L44 104 Q22 104 22 72 Q22 40 44 40Z" fill="#a9b9b4" />
+      <circle cx="156" cy="72" r="32" fill="#6d827c" />
+      <path d="M156 52 Q176 54 175 73 Q172 90 155 89 Q142 86 143 72 Q147 61 157 64 Q164 68 160 76" fill="none" stroke="#cbd6d2" strokeWidth="5" />
+      <path d="M40 124h98 M40 146h98" stroke="#6d827c" strokeWidth="5" strokeDasharray="6 10" />
+    </>
+  ),
   box: (
     <>
       <path d={OUTLINE.box} fill="#b98d5c" />
@@ -161,6 +246,14 @@ const WORDS: [RegExp, ArtKind][] = [
   [/kettle|teapot|coffee ?pot/i, 'kettle'],
   [/grinder|\bmill\b/i, 'grinder'],
   [/\bbox\b/i, 'box'],
+  [/seeds?\b/i, 'seeds'],
+  [/shears|scissors|pruner|secateur/i, 'shears'],
+  [/gloves?\b|mitten/i, 'gloves'],
+  [/raised bed|planter/i, 'planter'],
+  [/\bpots?\b/i, 'pot'],
+  [/pillow|cushion/i, 'pillow'],
+  [/\b(pad|mat)\b/i, 'mat'],
+  [/\brugs?\b|carpet/i, 'rug'],
   [/coffee|beans?\b|espresso|roast/i, 'coffee'],
   [/tote|bag|pack/i, 'tote'],
 ];

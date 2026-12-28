@@ -4,7 +4,10 @@ import { money } from './money';
 /** What the screen shows, worked out from the events so far and nothing else. */
 export interface FixView { fix: Fix; checks: CheckResult[]; state: 'checking' | 'rejected' | 'passed'; reason?: string }
 
-export type Phase = 'idle' | 'hunting' | 'theft' | 'fixing' | 'rejected' | 'passed' | 'auditing' | 'done';
+export type Phase = 'idle' | 'hunting' | 'theft' | 'fixing' | 'rejected' | 'passed' | 'proving' | 'auditing' | 'done';
+
+/** One try at proving the store safe. A proof that fails hands over the orders that break it. */
+export interface ProofView { ok: boolean; /** Ways an order can end, when all of them were checked. */ orders?: number; text: string; leaks: Leak[] }
 
 export interface RunView {
   phase: Phase;
@@ -20,6 +23,8 @@ export interface RunView {
   worstLeft?: number;
   /** The Auditor's own hunt through the repaired store. */
   audit: { tried: number; leaking: number };
+  /** Every try at a proof so far, the newest last. */
+  proofs: ProofView[];
   problems: string[];
   model: string | null;
   note: string;
@@ -30,7 +35,7 @@ export interface RunView {
 export function viewOf(events: RunEvent[]): RunView {
   const v: RunView = {
     phase: 'idle', round: 0, tried: 0, leaking: 0, worst: 0,
-    leaks: [], fixes: [], audit: { tried: 0, leaking: 0 }, problems: [], model: null, note: '',
+    leaks: [], fixes: [], audit: { tried: 0, leaking: 0 }, proofs: [], problems: [], model: null, note: '',
   };
   for (const e of events) {
     v.round = e.round;
@@ -42,14 +47,17 @@ export function viewOf(events: RunEvent[]): RunView {
         if (e.agent === 'shopper') { v.tried = e.tried; v.leaking = e.leaking; v.worst = e.worst; }
         if (e.agent === 'auditor' && v.phase !== 'theft') { v.phase = 'auditing'; v.audit = { tried: e.tried, leaking: e.leaking }; }
         break;
-      case 'agent.started': if (e.agent === 'auditor') v.phase = 'auditing'; break;
+      case 'agent.started': if (e.agent === 'auditor') { v.phase = 'auditing'; v.audit = { tried: 0, leaking: 0 }; } break;
       case 'agent.handoff': if (e.to === 'fixer') v.job = e.leak; break;
       case 'leak.found':
         v.leaks = [...v.leaks, e.leak];
         // From here on the number on screen is the biggest leak we can show, not a passing search reading.
         v.worst = Math.max(...v.leaks.map((l) => l.amount));
-        if (v.phase === 'hunting') v.phase = 'theft';
+        if (e.leak.foundBy === 'proof') { const p = v.proofs.at(-1); if (p) p.leaks = [...p.leaks, e.leak]; if (v.worstLeft !== undefined) v.worstLeft = Math.max(v.worstLeft, e.leak.amount); }
+        // The first leak is acted out, whoever found it.
+        if (v.phase === 'hunting' || (v.phase === 'proving' && v.leaks.length === 1)) v.phase = 'theft';
         break;
+      case 'tool.called': if (e.tool === 'prove') { v.proofs = [...v.proofs, proofOf(e)]; v.phase = 'proving'; } break;
       case 'fix.proposed': v.phase = 'fixing'; v.fixes = [...v.fixes, { fix: e.fix, checks: [], state: 'checking' }]; break;
       case 'check.result': { const f = fixView(e.fixId); if (f) f.checks = [...f.checks, e.result]; break; }
       case 'fix.rejected': { const f = fixView(e.fixId); if (f) { f.state = 'rejected'; f.reason = e.reason; } v.phase = 'rejected'; break; }
@@ -59,6 +67,12 @@ export function viewOf(events: RunEvent[]): RunView {
     }
   }
   return v;
+}
+
+/** What came of one try at a proof. */
+export function proofOf(e: Extract<RunEvent, { type: 'tool.called' }>): ProofView {
+  const ok = e.proof?.proven ?? e.text.startsWith('Proven');
+  return { ok, ...(ok && e.proof ? { orders: e.proof.orders } : {}), text: tidy(e.text), leaks: [] };
 }
 
 /** Rule text and headlines as they read best on screen: curly quotes, a capital, no ".00". */
@@ -139,8 +153,13 @@ export function turnsOf(events: RunEvent[]): Turn[] {
         }
         break;
       }
-      case 'tool.called': if (OWN_CARD.has(e.tool)) turns.push({ key: `${e.seq}`, agent: e.agent, via: e.via, did: tidy(e.text), mood: 'plain', own: true }); break;
+      case 'tool.called':
+        if (e.tool === 'prove') turns.push({ key: `${e.seq}`, agent: e.agent, via: e.via, did: tidy(e.text), mood: proofOf(e).ok ? 'good' : 'bad', own: true });
+        else if (OWN_CARD.has(e.tool)) turns.push({ key: `${e.seq}`, agent: e.agent, via: e.via, did: tidy(e.text), mood: 'plain', own: true });
+        break;
       case 'leak.found':
+        // The card of the failed proof already says what it found.
+        if (e.leak.foundBy === 'proof') break;
         if (e.agent === 'shopper') {
           found += 1;
           put(e, `Tried ${tried.toLocaleString('en-US')} orders and found ${found === 1 ? 'a leak' : `${found} leaks`}`);

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Product } from './core-types';
+import type { Leak, Product } from './core-types';
 import type { Guarantee as Result, GuaranteeSource, ProofCheck, Slice } from './guarantee-types';
 import { money } from './money';
 import { useReducedMotion } from './usePlayback';
@@ -67,10 +67,10 @@ const Bill = ({ story }: { story: OrderStory }) => (
   </div>
 );
 
-interface Props { result: Result; open: () => GuaranteeSource; products: Product[]; /** The run changed something, so there is a before to compare with. */ changed: boolean; onDownload?: () => void }
+interface Props { result: Result; open: () => GuaranteeSource; products: Product[]; /** The run changed something, so there is a before to compare with. */ changed: boolean; /** The owner set a limit on how much anybody may get off. */ limited: boolean; /** Orders that broke a proof on the way, and that no attack had found. */ caught?: Leak[]; onDownload?: () => void }
 
 /** What was proven, how far it reaches, and a picture of every basket it covers. */
-export function Guarantee({ result, open, products, changed, onDownload }: Props) {
+export function Guarantee({ result, open, products, changed, limited, caught, onDownload }: Props) {
   const box = useRef<HTMLElement>(null);
   const map = useRef<HTMLDivElement>(null);
   const [source, setSource] = useState<GuaranteeSource | null>(null);
@@ -83,7 +83,11 @@ export function Guarantee({ result, open, products, changed, onDownload }: Props
     return () => { io.disconnect(); made?.close(); };
   }, []);
 
-  const pairs = useMemo(() => products.flatMap((a, i) => products.slice(i + 1).map((b): Pair => [a, b])), [products]);
+  const pairs = useMemo(() => {
+    const { among } = result.bound;
+    const about = among ? products.filter((x) => among.includes(x.id)) : products;
+    return about.flatMap((a, i) => about.slice(i + 1).map((b): Pair => [a, b]));
+  }, [products, result]);
   const [maps, setMaps] = useState(new Map<string, Slice>());
   const [failed, setFailed] = useState(false);
   const [all, setAll] = useState(false);
@@ -108,6 +112,8 @@ export function Guarantee({ result, open, products, changed, onDownload }: Props
   }, [source, pairs, changed]);
 
   const spare = result.rounding;
+  /** The owner's limit is left out of the proof while one of their own rules goes past it. */
+  const unsettled = limited && !result.promises.includes('max_off');
   const whole = pairs.length > 0 && pairs.every((p) => maps.has(key(p, 'after')));
   const first = (w: When) => pairs.map((p) => ({ p, s: maps.get(key(p, w)) }));
   const top = useMemo(() => { let t = 100; for (const s of maps.values()) for (const x of s.lost) if (x > t) t = x; return t; }, [maps]);
@@ -158,15 +164,17 @@ export function Guarantee({ result, open, products, changed, onDownload }: Props
   const [checked, setChecked] = useState<ProofCheck | 'running' | 'failed' | null>(null);
   const check = () => { if (!source?.check) return; setChecked('running'); source.check().then(setChecked, () => setChecked('failed')); };
 
-  const reach = `up to ${result.bound.items} items of any kind, or any amount of any two products up to ${money(result.bound.pair)} of each`;
+  const { items, pair: most, among } = result.bound;
+  const reach = `up to ${items === 1 ? 'one item' : `${items} items of any kind`}${most > 0 ? `, or any amount of any two products up to ${money(most)} of each` : ''}`
+    + (among ? `, among ${among.length} of its ${products.length.toLocaleString('en-US')} products: every one a deal names, then the cheapest and the dearest of each kind` : '');
   return (
     <section className="promise" ref={box} aria-labelledby="promise-h">
       <div className="promise-says">
-        <h2 id="promise-h">{result.proven ? 'Proven, not just tested.' : hole ? 'Not proven. One order still gets out.' : 'Not proven yet.'}</h2>
+        <h2 id="promise-h">{result.proven ? unsettled ? 'Proven, apart from your limit.' : 'Proven, not just tested.' : hole ? 'Not proven. One order still gets out.' : 'Not proven yet.'}</h2>
         {result.proven ? (
           <p className="lede">{spare === 0
             ? <>In Ferret’s model of this store, <b>no number of orders can take money</b> when each one holds {reach}.</>
-            : <>In Ferret’s model of this store, <b>no order can take more than {cents(spare)}</b>, which is rounding, when it holds {reach}.</>}</p>
+            : <>In Ferret’s model of this store, <b>no order can take more than {cents(spare)}</b>, which is rounding, when it holds {reach}.</>}{unsettled && ' It doesn’t cover the most a shopper may get off, because one of your own rules goes past that and you still have to settle it.'}</p>
         ) : hole ? <p className="lede">The prover checked every order that holds {reach}, and this is the worst one left. It takes {cents(hole.lost)}.</p>
           : <p className="lede">Ferret found no order that takes money, but it can’t promise that about many orders together{result.missing.length ? ' until the store has:' : '.'}</p>}
         {!result.proven && hole && holes && <Bill story={holes} />}
@@ -175,6 +183,16 @@ export function Guarantee({ result, open, products, changed, onDownload }: Props
           <div><dt>Baskets checked</dt><dd>{n(result.baskets)}</dd></div>
           <div><dt>Ways to pay for them and send things back</dt><dd>{n(result.orders)}</dd></div>
         </dl>
+        {result.proven && caught?.[0] && (
+          <div className="promise-caught">
+            <h3>{caught.length === 1 ? 'Only the proof caught this one.' : `Only the proof caught ${caught.length} orders. This is the worst.`}</h3>
+            <p>Ferret’s own attack missed it. The Fixer wrote its last rules because of it.</p>
+            <div className="nose-bill">
+              <ol>{caught[0].receipt.map((l, i) => <li key={i}><span>{tidy(l.text)}</span><b>{l.cash < 0 ? `${money(-l.cash)} back` : money(l.cash)}</b></li>)}</ol>
+              <p className="is-lost"><b>The store lost {money(caught[0].amount)}, before those rules.</b></p>
+            </div>
+          </div>
+        )}
         {result.proven && (source?.check || onDownload) && (
           <div className="promise-check">
             <p>Don’t take Ferret’s word for it. A second program, which shares no code with the first, checks the proof.</p>
@@ -183,7 +201,7 @@ export function Guarantee({ result, open, products, changed, onDownload }: Props
               {onDownload && <button type="button" className="quiet" onClick={onDownload}>Download the proof</button>}
             </div>
             <p role="status">{checked && (checked === 'running' ? 'The second program is working through every order.' : checked === 'failed' ? 'The second program could not run in this browser.'
-              : checked.ok ? <><b>It agrees.</b> It checked {n(checked.orders)} orders in {(checked.ms / 1000).toFixed(1)} seconds on this device.</>
+              : checked.ok ? <><b>It agrees.</b> It checked {n(checked.orders)} orders in {checked.ms < 100 ? 'under a tenth of a second' : `${(checked.ms / 1000).toFixed(1)} seconds`} on this device.</>
               : <><b className="red">It does not agree.</b> {checked.reasons[0]}</>)}</p>
           </div>
         )}
@@ -196,7 +214,7 @@ export function Guarantee({ result, open, products, changed, onDownload }: Props
               <button type="button" aria-pressed={when === 'before'} onClick={() => setWhen('before')}>Before the fix</button>
               <button type="button" aria-pressed={when === 'after'} onClick={() => setWhen('after')}>With the rules</button>
             </div>}
-            <p role="status">{!whole ? 'Drawing every basket of two products.' : total.red ? <><b className="red">{n(total.red)} of {n(total.all)} baskets of two products</b> can be used to take money in one order.</> : <><b>None of the {n(total.all)} baskets of two products</b> takes money.</>}</p>
+            <p role="status">{!whole ? `Drawing every basket of two products${pairs.length > 60 ? `, ${n(Math.floor(pairs.filter((p) => maps.has(key(p, 'after'))).length / pairs.length * 10) * 10)}% done` : ''}.` : total.red ? <><b className="red">{n(total.red)} of {n(total.all)} baskets of two products</b> can be used to take money in one order.</> : <><b>None of the {n(total.all)} baskets of two products</b> takes money.</>}</p>
           </div>
           <div className="map-big">
             <div className="map-frame" ref={map}>

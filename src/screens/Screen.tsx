@@ -11,6 +11,8 @@ import { Memory } from './Memory';
 import { Nose } from './Nose';
 import { OrdersWall } from './OrdersWall';
 import { Notice, Panel } from './Panel';
+import { PolicyRoom } from './PolicyRoom';
+import type { PolicySource } from './policy-types';
 import { Proof } from './Proof';
 import { Relay } from './Relay';
 import { Score } from './Score';
@@ -86,6 +88,8 @@ export interface ScreenProps {
   inside?: () => InsideSource;
   /** What the prover found, and a way to ask it for more. */
   guarantee?: { result: Proven; open: () => GuaranteeSource; onDownload?: () => void };
+  /** Reads a policy written for people and turns it into rules a person can switch on. */
+  policy?: PolicySource;
   onRetryLoad: () => void;
   onPickStore: (id: string) => void;
   /** Return false to keep the dialog open, for example when the text can't be read. */
@@ -125,13 +129,14 @@ export function Screen(p: ScreenProps) {
   };
 
   // Two doors, one room: the search behind the longest theft.
+  const [policy, setPolicy] = useState(false);
   const [search, setSearch] = useState<InsideSource | null>(null);
   const onHow = p.inside && p.heist?.before.loss ? () => setSearch(p.inside!()) : undefined;
 
   const report = view.report;
   const leak = view.leaks[0];
   const fix = view.fixes.at(-1);
-  const inFix = view.phase === 'fixing' || view.phase === 'rejected' || view.phase === 'passed' || view.phase === 'auditing';
+  const inFix = view.phase === 'fixing' || view.phase === 'rejected' || view.phase === 'passed' || view.phase === 'proving' || view.phase === 'auditing';
   const working = inFix ? view.job ?? leak : leak;
   const finished = view.phase === 'done' && report?.status === 'fixed';
   const choosing = view.phase === 'done' && report?.status === 'needs_choice';
@@ -193,7 +198,7 @@ export function Screen(p: ScreenProps) {
               onRun={() => { setTab('wall'); toTop(); p.onRun(); }} stopped={play.stopped} onStop={() => { play.stop(); p.onStop(); }} onFix={() => { toTop(); play.openGate(); }} onReplayTheft={play.replayTheft} onSkipTheft={play.skipTheft} onSkipToEnd={play.skipToEnd}
               onPause={play.setPaused} onApprove={(hash) => answer('approved', report?.patch?.text ?? [], (name) => p.onApprove(hash, name))}
               onDecline={() => answer('turned down', report?.patch?.text ?? [], (name) => p.onDecline(name))} onUndo={() => answer('undone', p.approvedText ?? report?.patch?.text ?? [], (name) => p.onUndo(name))}
-              onEditIntent={() => setDialog('intent')} onAddRule={() => setDialog('rule')} live={live.length} onChoose={p.onChoose && ((i) => { const o = report?.choice?.options[i]; const go = (name?: string) => { toTop(); p.onChoose?.(i, name); }; if (o?.pick?.kind === 'guards') answer('approved', [o.text], go); else go(); })}
+              onEditIntent={() => setDialog('intent')} onAddRule={() => setDialog('rule')} onPolicy={p.policy && (() => setPolicy(true))} live={live.length} onChoose={p.onChoose && ((i) => { const o = report?.choice?.options[i]; const go = (name?: string) => { toTop(); p.onChoose?.(i, name); }; if (o?.pick?.kind === 'guards') answer('approved', [o.text], go); else go(); })}
               onEditStore={p.onStoreText && p.storeText !== undefined ? () => setDialog('store') : undefined} onReset={p.canReset && p.onReset ? () => setDialog('reset') : undefined} />
           )}
 
@@ -219,7 +224,7 @@ export function Screen(p: ScreenProps) {
           </div>
         </div>
         <Score worst={worst} normal={normal} proposed={(closed && !p.approved) || (inFix && view.worstLeft !== undefined)} soFar={inFix} trying={inFix || (choosing && !p.approved)} noChange={nothingOffered || (view.phase === 'done' && report?.status === 'no_leak')} />
-        {p.guarantee && view.phase === 'done' && report && report.status !== 'stopped' && !p.declined && <Guarantee key={`proof-${p.runKey}`} {...p.guarantee} products={report.storeAfter.products} changed={Boolean(report.patch)} />}
+        {p.guarantee && view.phase === 'done' && report && report.status !== 'stopped' && !p.declined && <Guarantee key={`proof-${p.runKey}`} {...p.guarantee} products={report.storeAfter.products} changed={Boolean(report.patch)} limited={report.intent.promises.some((x) => x.type === 'max_off')} caught={report.caught} />}
         {view.phase === 'done' && report && report.status !== 'stopped' && wall && p.wall && <YourTurn key={p.runKey} source={p.wall} wall={wall} ferret={report.patch?.guards ?? []} />}
         {p.heist && view.phase === 'done' && report && report.status !== 'stopped' && <Heist key={`heist-${p.runKey}`} products={p.store?.products ?? []} before={p.heist.before} after={p.heist.after} onHow={onHow} />}
         {p.proof && report?.patch && finished && <Proof rules={report.patch.text} proof={p.proof} />}
@@ -229,6 +234,8 @@ export function Screen(p: ScreenProps) {
       </main>
 
       {search && p.heist && <Nose source={search} steps={p.heist.before.steps} loss={p.heist.before.loss} onClose={() => { search.close(); setSearch(null); }} />}
+      {policy && p.policy && <PolicyRoom {...p.policy} storeText={p.storeText} onEditStore={p.onStoreText ? () => { setPolicy(false); setDialog('store'); } : undefined} onClose={() => setPolicy(false)}
+        onUse={(text, promises) => { const wrong = p.policy!.onUse(text, promises); if (!wrong) { setPolicy(false); setTab('wall'); toTop(); } return wrong; }} />}
       <SignDialog answer={signing?.did ?? null} rules={signing?.rules ?? []} name={p.signer ?? ''} onClose={() => setSigning(null)} onSign={(name) => { signing?.send(name); setSigning(null); }} />
       {p.store && <RuleDialog open={dialog === 'rule'} store={p.store} textError={p.textError} onClose={() => setDialog(null)}
         onAddRule={(r) => { p.onAddRule(r); setDialog(null); toTop(); }}

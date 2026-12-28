@@ -1,17 +1,24 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { RunEvent } from './core-types';
-import { viewOf } from './view';
+import { proofOf, viewOf } from './view';
 
 /**
  * How long each moment rests on screen, in milliseconds, in one place so the pace is easy to tune.
  * The first of each kind gets time to be read. After that the run speeds up.
  */
 export const PACE = {
-  hunt: 2400, longHunt: 5200, propose: [2600, 900], check: [1400, 420], rejectedForCustomers: [4400, 1200], rejected: 1300, passed: 600, other: 120, theftStep: 2100, longTheft: 11000, laterHunt: 1100, frames: 50,
+  hunt: 2400, longHunt: 5200, propose: [2600, 900], check: [1400, 420], rejectedForCustomers: [4400, 1200], rejected: 1300, passed: 600, proven: [3600, 1800], unproven: [5200, 2400], other: 120, theftStep: 2100, longTheft: 11000, laterHunt: 1100, frames: 50,
 } as const;
 
 /** A long hunt sends hundreds of small updates. Showing every one would take longer than the hunt itself, so some are skipped. */
 function strideAt(events: RunEvent[], i: number): number {
+  // A failed proof and the orders that broke it are one moment.
+  const first = events[i];
+  if (first?.type === 'tool.called' && first.tool === 'prove') {
+    let n = 1;
+    for (let e = events[i + n]; e?.type === 'leak.found' && e.leak.foundBy === 'proof'; e = events[i + n]) n++;
+    return n;
+  }
   const kind = (e?: RunEvent) => (e?.type === 'search.progress' ? e.agent : null);
   const agent = kind(events[i]);
   if (!agent) return 1;
@@ -38,6 +45,13 @@ function restAfter(events: RunEvent[], i: number, hunt: number): number {
       return PACE.rejectedForCustomers[events.slice(0, i).some((x, k) => x.type === e.type && forCustomers(k)) ? 1 : 0];
     }
     case 'fix.passed': return PACE.passed;
+    case 'tool.called': {
+      if (e.tool !== 'prove') return PACE.other;
+      const again = seen((x) => x.type === e.type && x.tool === 'prove') > 0 ? 1 : 0;
+      return (proofOf(e).ok ? PACE.proven : PACE.unproven)[again]!;
+    }
+    // The rest after a failed proof belongs to the last order it handed over, because they are shown together.
+    case 'leak.found': return e.leak.foundBy === 'proof' ? PACE.unproven[seen((x) => x.type === 'tool.called' && x.tool === 'prove' && !proofOf(x).ok) > 1 ? 1 : 0]! : PACE.other;
     default: return PACE.other;
   }
 }
