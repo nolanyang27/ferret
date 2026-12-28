@@ -26,6 +26,7 @@ export interface Priced {
 
 export interface Order {
   priced: Priced;
+  /** The codes that took something off. One that did nothing isn't used up, so it can't make what is kept cheaper after a return either. */
   codes: string[];
   usedBefore: Set<string>;
   account: Account;
@@ -325,7 +326,7 @@ export function play(store: Store, plan: Plan, withReceipt = false): Outcome {
       const invited = !!store.referral && step.invitedBy !== undefined && host !== who && mine.orders === 0 && counts >= store.referral.min;
       if (invited) thank(store.referral!.card);
       mine.orders++;
-      orders.push({ priced, codes: step.codes, usedBefore, account: mine, invited, kept: priced.lines.map((l) => l.qty), held: total, gift: fromCard, pointsCents, earned, earnedLeft: earned });
+      orders.push({ priced, codes: step.codes.filter((c) => priced.applied.some((r) => r.code === c)), usedBefore, account: mine, invited, kept: priced.lines.map((l) => l.qty), held: total, gift: fromCard, pointsCents, earned, earnedLeft: earned });
       if (withReceipt) {
         const with_ = [
           ...step.codes.map((c) => `code ${c}`),

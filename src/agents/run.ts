@@ -12,7 +12,7 @@ import { trainedLook } from '../core/nose.ts';
 import { nose } from '../core/trained.ts';
 import { mutate, random, usesAccounts } from '../core/search.ts';
 import type { Actor, AgentName, Bound, CheckResult, EventBody, Fix, Guard, Heist, Intent, Leak, MemoryEntry, Plan, Proven, Report, RunEvent, Store, Via } from '../core/types.ts';
-import { ROUNDING } from '../core/prove.ts';
+import { boundFor, ROUNDING } from '../core/prove.ts';
 import { patchHash } from './approve.ts';
 import { compareNormal, normalPlans, ordinaryReturns, type NormalPlans } from './cashier.ts';
 import { candidateFixes, everySafeguard, just } from './fixer.ts';
@@ -322,8 +322,9 @@ class Run {
     const store = this.current;
     const belt = this.belt(role, store, 'proof', wants);
     // Small baskets first: they take a moment, and most holes show there.
-    let proven = await belt.prove(QUICK);
-    if (proven.holes.length === 0) proven = await belt.prove(this.o.bound);
+    const whole = this.o.bound ?? boundFor(store);
+    let proven = await belt.prove(whole.items < QUICK.items ? whole : QUICK);
+    if (proven.holes.length === 0 && proven.bound !== whole) proven = await belt.prove(whole);
     this.guarantee = { store, proven };
     const n = proven.orders.toLocaleString('en-US');
     this.as(role, 'proof')({ type: 'tool.called', tool: 'prove', proof: { proven: proven.proven, orders: proven.orders, baskets: proven.baskets, lost: proven.holes[0]?.lost ?? 0 }, text: proven.proven ? `Proven. None of ${n} ways an order can end loses money${promises.length < intent.promises.length ? ', apart from the limit you have to settle' : ''}.` : `Not proven. ${proven.holes.length ? `One order loses ${money(proven.holes[0]!.lost)}.` : proven.missing[0]!}` });

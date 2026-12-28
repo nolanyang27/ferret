@@ -4,12 +4,13 @@ import { check } from '../check/check.js';
 import { everySafeguard } from '../src/agents/fixer.ts';
 import { runFerret } from '../src/agents/run.ts';
 import { play } from '../src/core/engine.ts';
-import { parseStore } from '../src/core/language.ts';
+import { formatStore, parseStore } from '../src/core/language.ts';
 import { judge } from '../src/core/promises.ts';
-import { boundFor, prove, proofFile, slice } from '../src/core/prove.ts';
+import { boundFor, prove, proofFile, slice, within } from '../src/core/prove.ts';
 import { samples } from '../src/core/samples.ts';
 import { random } from '../src/core/search.ts';
-import type { Bound, Guard, Intent, Promise_, Proven, Report, Store } from '../src/core/types.ts';
+import type { Bound, Guard, Intent, Plan, Promise_, Proven, Report, Store } from '../src/core/types.ts';
+import { back, buy, store as corner } from './fixtures.ts';
 import { slowProve } from './slow-prove.ts';
 
 const end = <T,>(it: Generator<number, T>): T => { for (;;) { const n = it.next(); if (n.done) return n.value; } };
@@ -124,4 +125,50 @@ test('a store with many products or very cheap ones gets a smaller bound, and sa
   expect(bound.items).toBeLessThan(4);
   expect(proved(many, intent, bound)).toMatchObject({ proven: true, bound });
   expect(boundFor(shop(''))).toEqual({ items: 4, pair: 50_000 });
+});
+
+test('knows which plans a proof is about', () => {
+  const s = corner();
+  const size = { items: 4, pair: 50_000 };
+  expect(within(s, size, [buy({ boots: 1, socks: 1, flask: 2 }), back({ boots: 1 })])).toBe(true);
+  // Any amount of two products, up to $500 of each: 27 pairs of socks are $486, 28 are $504.
+  expect(within(s, size, [buy({ socks: 27, flask: 16 })])).toBe(true);
+  expect(within(s, size, [buy({ socks: 28 })])).toBe(false);
+  expect(within(s, size, [buy({ boots: 1, socks: 3, flask: 1 })])).toBe(false);
+  expect(within(s, size, [buy({ boots: 1 }), buy({ socks: 28 })])).toBe(false);
+});
+
+test('in a store it calls safe, no string of orders by several accounts takes anything', () => {
+  // The other tests take one order at a time. This one is about the step from one order to many, which is where a mistake once hid.
+  const rnd = random(4);
+  const pick = <T,>(xs: readonly T[]): T => xs[Math.floor(rnd() * xs.length)]!;
+  const deals = ['sale "Big basket": spend $100, get $20 off', 'sale "Pair": buy 1 Lamp, get 1 Rug free', 'code HELLO: 20% off everything, once per shopper', 'code TEN: get $10 off'];
+  const extras = ['points: earn 5 per $1, worth 1 cents each, kept on return', 'reward "Regulars": every $100 spent, get a $10 gift card, kept on return'];
+  let proven = 0, played = 0;
+  while (proven < 60) {
+    const bare = shop([...deals, ...extras].filter(() => rnd() < 0.6).join('\n'));
+    const guards = everySafeguard(bare, intent).filter(() => rnd() < 0.95);
+    if (bare.rules.length > 1 && rnd() < 0.6) { const [a, b] = [pick(bare.rules).id, pick(bare.rules).id]; if (a !== b) guards.push({ type: 'no_combine', rules: [a, b] }); }
+    const s: Store = { ...bare, guards };
+    if (!proved(s, intent, { items: 4, pair: 0 }).proven) continue;
+    proven++;
+    const typed = bare.rules.flatMap((r) => (r.code ? [r.code] : []));
+    for (let i = 0; i < 400; i++) {
+      const plan: Plan = [];
+      const open: Record<string, number>[] = [];
+      for (let k = 3 + Math.floor(rnd() * 4); k > 0; k--) {
+        const order = Math.floor(rnd() * open.length);
+        const id = pick(['lamp', 'rug']);
+        if (open[order]?.[id] && rnd() < 0.6) { plan.push(back({ [id]: 1 }, order)); open[order][id]!--; continue; }
+        const items = pick<Record<string, number>>([{ lamp: 1 }, { rug: 1 }, { lamp: 1, rug: 1 }, { lamp: 2, rug: 1 }, { lamp: 1, rug: 2 }]);
+        plan.push(buy(items, { codes: typed.filter(() => rnd() < 0.5), usePoints: rnd() < 0.5, useGiftCard: rnd() < 0.5, as: rnd() < 0.2 ? 1 : 0 }));
+        open.push({ ...items });
+      }
+      if (play(s, plan).refused) continue;
+      played++;
+      // Each order may lose a cent or two to rounding.
+      expect(judge(s, intent, plan, 2 * open.length + 1), JSON.stringify([formatStore(s), plan])).toBeNull();
+    }
+  }
+  expect(played).toBeGreaterThan(10_000);
 });

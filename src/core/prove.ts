@@ -18,6 +18,8 @@ export const BOUND: Bound = { items: 4, pair: 50_000 };
 /** From the biggest down. A store with many products, or very cheap ones, gets the first that can be gone through in a few seconds. */
 const BOUNDS: Bound[] = [BOUND, ...[40_000, 30_000, 20_000].map((pair) => ({ items: 4, pair })), ...[30_000, 20_000, 10_000].map((pair) => ({ items: 3, pair })), ...[20_000, 10_000, 5_000, 0].map((pair) => ({ items: 2, pair })), { items: 1, pair: 0 }];
 const MOST_ORDERS = 10_000_000;
+/** Every basket is kept with its price at every set of codes, so this is about memory. */
+const MOST_PRICES = 250_000;
 
 export function boundFor(store: Store, most = MOST_ORDERS): Bound {
   const n = store.products.length;
@@ -26,29 +28,37 @@ export function boundFor(store: Store, most = MOST_ORDERS): Bound {
     let small = 1;
     for (let i = 1; i <= items; i++) small = (small * (n + i)) / i;
     // One product in any amount up to q has this many leftovers in all, and two products multiply.
-    const each = store.products.map((p) => { const q = Math.floor(pair / Math.max(1, p.price)); return (q * (q + 3)) / 2; });
-    const sum = each.reduce((a, b) => a + b, 0);
-    return codes * (small * 2 ** items + (sum * sum - each.reduce((a, b) => a + b * b, 0)) / 2 + sum) <= most;
+    const top = store.products.map((p) => Math.floor(pair / Math.max(1, p.price)));
+    const ofUpToTwo = (each: number[]) => { const sum = each.reduce((a, b) => a + b, 0); return sum + (sum * sum - each.reduce((a, b) => a + b * b, 0)) / 2; };
+    return codes * (small + ofUpToTwo(top)) <= MOST_PRICES && codes * (small * 2 ** items + ofUpToTwo(top.map((q) => (q * (q + 3)) / 2))) <= most;
   }) ?? BOUNDS.at(-1)!;
 }
 
+/** Whether a proof of this size is about this plan, which takes that every order in it is. */
+export const within = (store: Store, { items, pair }: Bound, plan: Plan): boolean => plan.every((step) => {
+  if (step.do !== 'buy') return true;
+  const held = Object.entries(step.items).filter(([, n]) => n > 0);
+  if (held.reduce((n, [, qty]) => n + qty, 0) <= items) return true;
+  return held.length <= 2 && held.every(([id, qty]) => qty * store.products.find((p) => p.id === id)!.price <= pair);
+});
+
 const has = (s: Store, type: Guard['type']) => s.guards.some((g) => g.type === type);
 
-/** Every basket of up to `items` things, and any amount of any two products, up to `pair` for each. In catalog order, as counts. */
-export function* everyBasket(store: Store, { items, pair }: Bound): Generator<number[]> {
+/** What is in a basket: places in the catalog, and how many of each. Only the ones that are in it, because a catalog can have thousands. */
+type Counts = [product: number, qty: number][];
+
+/** Every basket of up to `items` things, and any amount of any two products, up to `pair` for each. */
+export function* everyBasket(store: Store, { items, pair }: Bound): Generator<Counts> {
   const p = store.products;
-  const b = p.map(() => 0);
-  function* fill(i: number, left: number): Generator<number[]> {
-    if (i === p.length) { if (left < items) yield [...b]; return; }
-    for (let n = 0; n <= left; n++) { b[i] = n; yield* fill(i + 1, left - n); }
-    b[i] = 0;
+  function* fill(from: number, room: number, so: Counts): Generator<Counts> {
+    if (so.length) yield so;
+    if (room > 0) for (let i = from; i < p.length; i++) for (let n = 1; n <= room; n++) yield* fill(i + 1, room - n, [...so, [i, n]]);
   }
-  yield* fill(0, items);
+  yield* fill(0, items, []);
   const most = p.map((x) => Math.floor(pair / Math.max(1, x.price)));
-  const only = (i: number, n: number, j = -1, m = 0) => p.map((_, k) => (k === i ? n : k === j ? m : 0));
   for (let i = 0; i < p.length; i++) {
-    for (let n = items + 1; n <= most[i]!; n++) yield only(i, n);
-    for (let j = i + 1; j < p.length; j++) for (let n = 1; n <= most[i]!; n++) for (let m = Math.max(1, items + 1 - n); m <= most[j]!; m++) yield only(i, n, j, m);
+    for (let n = items + 1; n <= most[i]!; n++) yield [[i, n]];
+    for (let j = i + 1; j < p.length; j++) for (let n = 1; n <= most[i]!; n++) for (let m = Math.max(1, items + 1 - n); m <= most[j]!; m++) yield [[i, n], [j, m]];
   }
 }
 
@@ -89,7 +99,7 @@ const makeDesk = (n: number) => {
 };
 
 /** Told about every basket: the most that any codes and any way of sending things back can take with it. */
-export type Watch = (basket: number[], lost: Cents, plan: () => Plan) => void;
+export type Watch = (basket: Counts, lost: Cents, plan: () => Plan) => void;
 
 /** At most this many holes come back, the worst first. */
 const MOST_HOLES = 12;
@@ -124,7 +134,7 @@ export function* prove(store: Store, intent: Intent, bound: Bound = boundFor(sto
   for (const b of all) {
     let id = 0, face = 0;
     const items: Basket = {};
-    b.forEach((n, i) => { if (n) { items[products[i]!.id] = n; id += n * weight[i]!; if (products[i]!.giftCard) face += n * products[i]!.price; } });
+    for (const [i, n] of b) { items[products[i]!.id] = n; id += n * weight[i]!; if (products[i]!.giftCard) face += n * products[i]!.price; }
     if (place.has(id)) throw new Error('Two baskets share a number.');
     place.set(id, rows.length);
     const mine = typed.map((c): Row => {
@@ -145,7 +155,7 @@ export function* prove(store: Store, intent: Intent, bound: Bound = boundFor(sto
 
   // One for each kind of loss and each mix of deals, because each can need a rule of its own.
   const worst = new Map<string, Hole>();
-  let basket: number[] = [];
+  let basket: Counts = [];
   let deals = '';
   const hole = (kind: Hole['kind'], lost: Cents, plan: () => Plan) => {
     if (lost <= 0) return;
@@ -352,8 +362,8 @@ export function slice(store: Store, intent: Intent, a: string, b: string, pair: 
   const [across, down] = products.map((p) => Math.floor(pair / p.price) + 1) as [number, number];
   const lost = new Uint32Array(across * down);
   const plans = new Map<number, Plan>();
-  const it = prove({ ...store, products }, intent, { items: 0, pair }, ([x = 0, y = 0], l, plan) => {
-    const i = y * across + x;
+  const it = prove({ ...store, products }, intent, { items: 0, pair }, (basket, l, plan) => {
+    const i = basket.reduce((at, [product, qty]) => at + qty * (product ? across : 1), 0);
     if (l > lost[i]!) { lost[i] = l; plans.set(i, plan()); }
   });
   while (!it.next().done);

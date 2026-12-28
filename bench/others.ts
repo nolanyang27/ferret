@@ -4,8 +4,9 @@ import { hasLongGame, heist, plainLook, playOut, type Look } from '../src/core/h
 import { trainedLook } from '../src/core/nose.ts';
 import { nose } from '../src/core/trained.ts';
 import { codeChoices, judge } from '../src/core/promises.ts';
+import { within } from '../src/core/prove.ts';
 import { hunt, random } from '../src/core/search.ts';
-import type { Basket, Guard, Intent, Plan, Promise_, Store } from '../src/core/types.ts';
+import type { Basket, Bound, Guard, Intent, Plan, Promise_, Store } from '../src/core/types.ts';
 
 export type Kind = Promise_['type'];
 export const KINDS: Kind[] = ['earned_after_return', 'no_free_money', 'max_off', 'one_each'];
@@ -129,22 +130,24 @@ export function longGames(store: Store, intent: Intent, seed: number, effort = 1
 }
 
 /** Many times what any contestant gets. `effort` scales it. */
-export function longLook(store: Store, intent: Intent, seed: number, effort = 1): { found: Found; plans: number; most: number } {
-  const found: Found = {};
+/** With a size, the tricks made only of baskets that a proof of that size covers are also listed by themselves. */
+export function longLook(store: Store, intent: Intent, seed: number, effort = 1, size?: Bound): { found: Found; inside: Found; plans: number; most: number } {
+  const found: Found = {}, inside: Found = {};
+  const take = (plan: Plan) => { note(found, store, intent, plan); if (size && within(store, size, plan)) note(inside, store, intent, plan); };
   let plans = 0;
-  for (const plan of small(store)) { plans++; note(found, store, intent, plan); }
+  for (const plan of small(store)) { plans++; take(plan); }
   const rnd = random(seed);
   const second = intent.promises.some((p) => p.type === 'one_each') || !!store.referral;
-  for (let i = 0; i < 60_000 * effort; i++) { plans++; note(found, store, intent, randomPlan(store, rnd, i % 2 ? 3 : 6, second)); }
+  for (let i = 0; i < 60_000 * effort; i++) { plans++; take(randomPlan(store, rnd, i % 2 ? 3 : 6, second)); }
   const long = longGames(store, intent, seed, effort);
   plans += long.tried;
-  for (const plan of long.plans) note(found, store, intent, plan);
+  for (const plan of long.plans) take(plan);
   for (const p of intent.promises) {
     const it = hunt(store, { words: '', promises: [p] }, { budget: 60_000 * effort, seed, mutate: 0.5 });
     let step = it.next();
     while (!step.done) step = it.next();
     plans += step.value.tried;
-    for (const l of step.value.leaks) note(found, store, intent, l.plan);
+    for (const l of step.value.leaks) take(l.plan);
   }
-  return { found, plans, most: long.most };
+  return { found, inside, plans, most: long.most };
 }

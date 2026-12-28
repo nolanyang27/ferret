@@ -21,7 +21,7 @@ export function slowProve(store: Store, intent: Intent, items: number): Record<H
   const cards = store.products.some((p) => p.giftCard);
 
   for (const counts of everyBasket(store, { items, pair: 0 })) for (const typed of subsets(codes)) {
-    const basket = Object.fromEntries(counts.flatMap((n, i) => (n ? [[store.products[i]!.id, n] as const] : [])));
+    const basket = Object.fromEntries(counts.map(([i, n]) => [store.products[i]!.id, n]));
     const first: Plan = [buy(basket, typed)];
     const start = play(shop, first);
     const look = (plan: Plan, o: Outcome) => {

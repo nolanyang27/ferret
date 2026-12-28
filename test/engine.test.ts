@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { play } from '../src/core/engine.ts';
-import type { Guard, Rule } from '../src/core/types.ts';
+import type { Guard, Rule, Store } from '../src/core/types.ts';
 import { back, big, bootsSocks, buy, store, ten } from './fixtures.ts';
+import { parseStore } from '../src/core/language.ts';
 import { counted } from '../src/core/shelf.ts';
 
 const cash = (s: ReturnType<typeof store>, plan: Parameters<typeof play>[1]) => play(s, plan).cash;
@@ -165,5 +166,13 @@ describe('guards', () => {
     expect(o.gift).toBe(0);
     // What was kept is the boots and the flask, at full price.
     expect(o.cash).toBe(play(shop, [buy({ boots: 1 }), buy({ flask: 1 })]).cash);
+  });
+  test('a code that took nothing off at checkout is not used up, so it takes nothing off a return either', () => {
+    // Found by the review of the proof. Typed beside a better deal, HELLO did nothing, then made the return $11.43 cheaper, and still worked on the next order.
+    const { store: shop } = parseStore('store "Corner"\nproduct "Lamp" $80 home\nproduct "Rug" $60 home\nsale "Big basket": spend $100, get $20 off\ncode HELLO: 20% off everything, once per shopper');
+    const s: Store = { ...shop, guards: [...['big-basket', 'hello'].map((rule) => ({ type: 'recheck' as const, rule })), { type: 'no_combine', rules: ['big-basket', 'hello'] }] };
+    const plan = (codes: string[]) => [buy({ lamp: 1, rug: 1 }, { codes }), back({ rug: 1 }), buy({ lamp: 1 }, { codes: ['HELLO'] })];
+    expect(cash(s, plan(['HELLO']))).toBe(cash(s, plan([])));
+    expect(cash(s, plan(['HELLO']))).toBe(8000 + 6400);
   });
 });

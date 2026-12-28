@@ -290,7 +290,7 @@ export interface Bound { items: number; pair: Cents }
 /** One order that loses money, and what for: a return, free money, a gift card in the basket, or the owner's limit. */
 export interface Hole { kind: 'return' | 'free' | 'cards' | 'limit'; plan: Plan; lost: Cents }
 export interface Proven {
-  /** No plan made of these baskets takes anything, however many orders and accounts it has, apart from rounding and the change a refund may forgive. */
+  /** No plan made of these baskets takes anything, however many orders and accounts it has, apart from rounding. */
   proven: boolean;
   /** Ways orders can still touch each other. */
   missing: string[];

@@ -76,15 +76,18 @@ async function rightAmount(ctx: RequestContext, injector: Injector, input: any, 
   const withoutGuards = held - paidForKept - shipping;
   if (kept.length === 0) return { amount: withoutGuards, refuse: false, reason: `Everything came back. Refund the ${(withoutGuards / 100).toFixed(2)} that is left.` };
 
+  const promotions = await injector.get(PromotionService).getActivePromotionsInChannel(ctx);
+  // Vendure doesn't count a code as used when it took nothing off, so such a code can't make what is kept cheaper either.
+  const didSomething = new Set(order.lines.flatMap((l) => l.adjustments.map((a) => a.adjustmentSource)));
+  const working = order.couponCodes.filter((code) => promotions.some((p) => p.couponCode === code && didSomething.has(p.getSourceId())));
   const again = new Order({
     id: order.id, code: order.code, customer: order.customer, shippingAddress: order.shippingAddress, currencyCode: order.currencyCode, state: 'AddingItems',
-    shippingLines: [], surcharges: [], couponCodes: order.couponCodes, subTotal: 0, subTotalWithTax: 0, shipping: 0, shippingWithTax: 0,
+    shippingLines: [], surcharges: [], couponCodes: working, subTotal: 0, subTotalWithTax: 0, shipping: 0, shippingWithTax: 0,
     lines: kept.map(({ line, qty }) => new OrderLine({
       id: line.id, quantity: qty, orderPlacedQuantity: 0, adjustments: [], taxLines: line.taxLines, listPrice: line.listPrice, listPriceIncludesTax: line.listPriceIncludesTax,
       productVariant: line.productVariant, productVariantId: line.productVariantId, taxCategoryId: line.taxCategoryId,
     })),
   } as any);
-  const promotions = await injector.get(PromotionService).getActivePromotionsInChannel(ctx);
   await injector.get(OrderCalculator).applyPriceAdjustments(ctx, again, promotions, again.lines, { recalculateShipping: false, recalculateShippingPromotions: false } as any);
 
   const sourceOf = (name: string) => promotions.filter((p) => p.name === name).map((p) => p.getSourceId());
