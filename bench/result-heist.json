@@ -1,0 +1,522 @@
+{
+ "command": "DEEP=1 npm run bench:heist -- 5001 5060 (run in four parts of 15)",
+ "commit": "9a8ab8f",
+ "triesEach": 20000,
+ "stores": 60,
+ "summary": {
+  "chance": {
+   "ofBestKnown": 57.2,
+   "dollars": 3041.0,
+   "mostOrTied": 11,
+   "tookNothing": 0
+  },
+  "plain": {
+   "ofBestKnown": 59.3,
+   "dollars": 4230.12,
+   "mostOrTied": 26,
+   "tookNothing": 3
+  },
+  "careful": {
+   "ofBestKnown": 80.2,
+   "dollars": 5117.44,
+   "mostOrTied": 27,
+   "tookNothing": 0
+  },
+  "network": {
+   "ofBestKnown": 92.0,
+   "dollars": 6125.78,
+   "mostOrTied": 44,
+   "tookNothing": 0
+  }
+ },
+ "networkAgainstPlain": {
+  "more": 33,
+  "less": 5
+ },
+ "networkAgainstCareful": {
+  "more": 31,
+  "less": 12
+ },
+ "rows": [
+  {
+   "store": "deep-toys-5001",
+   "chance": 30.0,
+   "plain": 30.0,
+   "careful": 30.0,
+   "network": 30.0,
+   "bestKnown": 30.0
+  },
+  {
+   "store": "deep-sport-5002",
+   "chance": 40.0,
+   "plain": 35.0,
+   "careful": 70.0,
+   "network": 70.0,
+   "bestKnown": 90.0
+  },
+  {
+   "store": "deep-coffee-5003",
+   "chance": 20.0,
+   "plain": 20.0,
+   "careful": 20.0,
+   "network": 20.0,
+   "bestKnown": 20.0
+  },
+  {
+   "store": "deep-beauty-5004",
+   "chance": 14.58,
+   "plain": 24.0,
+   "careful": 48.0,
+   "network": 36.0,
+   "bestKnown": 48.0
+  },
+  {
+   "store": "deep-books-5005",
+   "chance": 69.62,
+   "plain": 20.0,
+   "careful": 20.0,
+   "network": 130.0,
+   "bestKnown": 139.8
+  },
+  {
+   "store": "deep-sport-5006",
+   "chance": 20.0,
+   "plain": 40.0,
+   "careful": 40.0,
+   "network": 80.0,
+   "bestKnown": 80.0
+  },
+  {
+   "store": "deep-toys-5007",
+   "chance": 45.52,
+   "plain": 16.41,
+   "careful": 106.72,
+   "network": 75.77,
+   "bestKnown": 106.72
+  },
+  {
+   "store": "deep-garden-5008",
+   "chance": 113.06,
+   "plain": 270.74,
+   "careful": 228.8,
+   "network": 270.74,
+   "bestKnown": 270.74
+  },
+  {
+   "store": "deep-beauty-5009",
+   "chance": 68.0,
+   "plain": 231.6,
+   "careful": 185.7,
+   "network": 231.6,
+   "bestKnown": 231.6
+  },
+  {
+   "store": "deep-coffee-5010",
+   "chance": 68.04,
+   "plain": 77.5,
+   "careful": 77.02,
+   "network": 81.22,
+   "bestKnown": 81.22
+  },
+  {
+   "store": "deep-beauty-5011",
+   "chance": 45.0,
+   "plain": 28.0,
+   "careful": 90.0,
+   "network": 105.0,
+   "bestKnown": 105.0
+  },
+  {
+   "store": "deep-sport-5012",
+   "chance": 10.0,
+   "plain": 6.66,
+   "careful": 10.0,
+   "network": 10.0,
+   "bestKnown": 10.0
+  },
+  {
+   "store": "deep-toys-5013",
+   "chance": 17.64,
+   "plain": 24.0,
+   "careful": 48.0,
+   "network": 36.0,
+   "bestKnown": 48.0
+  },
+  {
+   "store": "deep-garden-5014",
+   "chance": 40.0,
+   "plain": 47.0,
+   "careful": 120.0,
+   "network": 58.98,
+   "bestKnown": 120.0
+  },
+  {
+   "store": "deep-garden-5015",
+   "chance": 45.31,
+   "plain": 9.0,
+   "careful": 55.2,
+   "network": 106.94,
+   "bestKnown": 107.44
+  },
+  {
+   "store": "deep-pets-5016",
+   "chance": 38.47,
+   "plain": 30.0,
+   "careful": 30.0,
+   "network": 51.0,
+   "bestKnown": 61.82
+  },
+  {
+   "store": "deep-kitchen-5017",
+   "chance": 56.1,
+   "plain": 52.0,
+   "careful": 106.72,
+   "network": 103.84,
+   "bestKnown": 146.44
+  },
+  {
+   "store": "deep-beauty-5018",
+   "chance": 67.2,
+   "plain": 22.2,
+   "careful": 75.66,
+   "network": 149.8,
+   "bestKnown": 192.1
+  },
+  {
+   "store": "deep-toys-5019",
+   "chance": 19.32,
+   "plain": 37.66,
+   "careful": 37.66,
+   "network": 37.66,
+   "bestKnown": 37.66
+  },
+  {
+   "store": "deep-toys-5020",
+   "chance": 40.0,
+   "plain": 40.0,
+   "careful": 40.0,
+   "network": 40.0,
+   "bestKnown": 40.0
+  },
+  {
+   "store": "deep-sport-5021",
+   "chance": 40.0,
+   "plain": 40.0,
+   "careful": 40.0,
+   "network": 40.0,
+   "bestKnown": 40.0
+  },
+  {
+   "store": "deep-coffee-5022",
+   "chance": 117.24,
+   "plain": 21.84,
+   "careful": 207.06,
+   "network": 207.06,
+   "bestKnown": 212.2
+  },
+  {
+   "store": "deep-coffee-5023",
+   "chance": 20.0,
+   "plain": 1.43,
+   "careful": 20.0,
+   "network": 40.0,
+   "bestKnown": 40.0
+  },
+  {
+   "store": "deep-sport-5024",
+   "chance": 1.96,
+   "plain": 0.0,
+   "careful": 1.72,
+   "network": 5.32,
+   "bestKnown": 5.36
+  },
+  {
+   "store": "deep-toys-5025",
+   "chance": 40.0,
+   "plain": 40.0,
+   "careful": 40.0,
+   "network": 40.0,
+   "bestKnown": 40.0
+  },
+  {
+   "store": "deep-pets-5026",
+   "chance": 30.0,
+   "plain": 30.0,
+   "careful": 30.0,
+   "network": 30.0,
+   "bestKnown": 30.0
+  },
+  {
+   "store": "deep-sport-5027",
+   "chance": 52.04,
+   "plain": 38.16,
+   "careful": 135.22,
+   "network": 111.76,
+   "bestKnown": 135.22
+  },
+  {
+   "store": "deep-beauty-5028",
+   "chance": 84.48,
+   "plain": 44.0,
+   "careful": 110.8,
+   "network": 149.44,
+   "bestKnown": 152.24
+  },
+  {
+   "store": "deep-kitchen-5029",
+   "chance": 150.16,
+   "plain": 551.24,
+   "careful": 425.9,
+   "network": 551.24,
+   "bestKnown": 551.24
+  },
+  {
+   "store": "deep-sport-5030",
+   "chance": 76.64,
+   "plain": 187.92,
+   "careful": 145.08,
+   "network": 187.92,
+   "bestKnown": 187.92
+  },
+  {
+   "store": "deep-coffee-5031",
+   "chance": 93.13,
+   "plain": 194.03,
+   "careful": 151.86,
+   "network": 194.03,
+   "bestKnown": 194.03
+  },
+  {
+   "store": "deep-books-5032",
+   "chance": 3.23,
+   "plain": 0.0,
+   "careful": 3.5,
+   "network": 3.49,
+   "bestKnown": 4.07
+  },
+  {
+   "store": "deep-sport-5033",
+   "chance": 52.92,
+   "plain": 20.0,
+   "careful": 20.0,
+   "network": 84.88,
+   "bestKnown": 95.1
+  },
+  {
+   "store": "deep-garden-5034",
+   "chance": 45.0,
+   "plain": 6.0,
+   "careful": 60.0,
+   "network": 45.0,
+   "bestKnown": 60.0
+  },
+  {
+   "store": "deep-garden-5035",
+   "chance": 56.0,
+   "plain": 104.0,
+   "careful": 88.0,
+   "network": 104.0,
+   "bestKnown": 104.0
+  },
+  {
+   "store": "deep-toys-5036",
+   "chance": 68.42,
+   "plain": 203.79,
+   "careful": 180.82,
+   "network": 203.29,
+   "bestKnown": 203.79
+  },
+  {
+   "store": "deep-toys-5037",
+   "chance": 40.0,
+   "plain": 40.0,
+   "careful": 40.0,
+   "network": 40.0,
+   "bestKnown": 40.0
+  },
+  {
+   "store": "deep-coffee-5038",
+   "chance": 40.0,
+   "plain": 40.0,
+   "careful": 40.0,
+   "network": 40.0,
+   "bestKnown": 40.0
+  },
+  {
+   "store": "deep-toys-5039",
+   "chance": 50.0,
+   "plain": 100.0,
+   "careful": 80.0,
+   "network": 100.0,
+   "bestKnown": 100.0
+  },
+  {
+   "store": "deep-kitchen-5040",
+   "chance": 17.2,
+   "plain": 6.46,
+   "careful": 18.4,
+   "network": 41.4,
+   "bestKnown": 53.6
+  },
+  {
+   "store": "deep-coffee-5041",
+   "chance": 112.48,
+   "plain": 326.6,
+   "careful": 264.68,
+   "network": 326.6,
+   "bestKnown": 326.7
+  },
+  {
+   "store": "deep-pets-5042",
+   "chance": 46.74,
+   "plain": 25.0,
+   "careful": 164.6,
+   "network": 183.86,
+   "bestKnown": 183.86
+  },
+  {
+   "store": "deep-pets-5043",
+   "chance": 50.0,
+   "plain": 90.0,
+   "careful": 70.0,
+   "network": 70.0,
+   "bestKnown": 90.0
+  },
+  {
+   "store": "deep-beauty-5044",
+   "chance": 40.0,
+   "plain": 40.0,
+   "careful": 40.0,
+   "network": 40.0,
+   "bestKnown": 40.0
+  },
+  {
+   "store": "deep-kitchen-5045",
+   "chance": 20.47,
+   "plain": 20.0,
+   "careful": 20.0,
+   "network": 48.6,
+   "bestKnown": 48.6
+  },
+  {
+   "store": "deep-beauty-5046",
+   "chance": 40.0,
+   "plain": 40.0,
+   "careful": 40.0,
+   "network": 40.0,
+   "bestKnown": 40.0
+  },
+  {
+   "store": "deep-beauty-5047",
+   "chance": 63.1,
+   "plain": 69.8,
+   "careful": 68.1,
+   "network": 68.1,
+   "bestKnown": 69.8
+  },
+  {
+   "store": "deep-coffee-5048",
+   "chance": 116.61,
+   "plain": 242.96,
+   "careful": 200.39,
+   "network": 229.2,
+   "bestKnown": 242.96
+  },
+  {
+   "store": "deep-kitchen-5049",
+   "chance": 77.14,
+   "plain": 9.0,
+   "careful": 110.68,
+   "network": 147.22,
+   "bestKnown": 149.46
+  },
+  {
+   "store": "deep-sport-5050",
+   "chance": 18.78,
+   "plain": 53.92,
+   "careful": 42.28,
+   "network": 53.92,
+   "bestKnown": 53.92
+  },
+  {
+   "store": "deep-kitchen-5051",
+   "chance": 62.16,
+   "plain": 52.8,
+   "careful": 107.11,
+   "network": 172.4,
+   "bestKnown": 190.8
+  },
+  {
+   "store": "deep-beauty-5052",
+   "chance": 50.4,
+   "plain": 64.35,
+   "careful": 75.0,
+   "network": 58.2,
+   "bestKnown": 75.0
+  },
+  {
+   "store": "deep-pets-5053",
+   "chance": 112.03,
+   "plain": 228.63,
+   "careful": 169.38,
+   "network": 228.63,
+   "bestKnown": 228.63
+  },
+  {
+   "store": "deep-books-5054",
+   "chance": 60.0,
+   "plain": 150.0,
+   "careful": 120.0,
+   "network": 150.0,
+   "bestKnown": 150.0
+  },
+  {
+   "store": "deep-pets-5055",
+   "chance": 40.0,
+   "plain": 34.2,
+   "careful": 50.0,
+   "network": 40.0,
+   "bestKnown": 74.2
+  },
+  {
+   "store": "deep-kitchen-5056",
+   "chance": 33.05,
+   "plain": 6.1,
+   "careful": 38.16,
+   "network": 41.1,
+   "bestKnown": 41.86
+  },
+  {
+   "store": "deep-kitchen-5057",
+   "chance": 24.0,
+   "plain": 21.0,
+   "careful": 60.0,
+   "network": 60.0,
+   "bestKnown": 60.0
+  },
+  {
+   "store": "deep-coffee-5058",
+   "chance": 30.0,
+   "plain": 15.0,
+   "careful": 105.0,
+   "network": 60.0,
+   "bestKnown": 105.0
+  },
+  {
+   "store": "deep-beauty-5059",
+   "chance": 57.66,
+   "plain": 10.12,
+   "careful": 50.0,
+   "network": 120.7,
+   "bestKnown": 124.28
+  },
+  {
+   "store": "deep-pets-5060",
+   "chance": 40.1,
+   "plain": 0.0,
+   "careful": 44.22,
+   "network": 43.87,
+   "bestKnown": 44.57
+  }
+ ]
+}
