@@ -1,0 +1,5898 @@
+{
+ "summary": {
+  "kind": "deep",
+  "stores": 60,
+  "seeds": [
+   4101,
+   4160
+  ],
+  "leaky": 60,
+  "clean": 0,
+  "ferret": {
+   "found": 137,
+   "of": 142,
+   "falseAlarms": 0
+  },
+  "randomShoppers": {
+   "found": 142,
+   "of": 142,
+   "falseAlarms": 0
+  },
+  "checklist": {
+   "found": 91,
+   "of": 142,
+   "falseAlarms": 21
+  },
+  "cleanStoresLeftAlone": 0,
+  "ended": {
+   "fixed": 60,
+   "needsOwner": 0,
+   "noLeak": 0
+  },
+  "fixedStoresThatHeld": 60,
+  "leakyStoresClosed": {
+   "ferret": 60,
+   "blanket": 60,
+   "of": 60
+  },
+  "proof": {
+   "proven": 60,
+   "provenApartFromTheOwnersLimit": 0,
+   "notProven": 0,
+   "secondProgramAgrees": 60,
+   "beatenByAnAttack": 0,
+   "theftsInBiggerBaskets": 0,
+   "withNoRounding": 60,
+   "fullSize": 40,
+   "ordersChecked": 263522458,
+   "storesWhereItFoundATrick": 6,
+   "blanket": {
+    "proven": 60,
+    "of": 60
+   }
+  },
+  "afterTheOwnerAnswers": {
+   "keep the limit": {
+    "closed": 0,
+    "of": 0
+   },
+   "raise the limit": {
+    "closed": 0,
+    "of": 0
+   },
+   "take the rule": {
+    "closed": 0,
+    "of": 0
+   }
+  },
+  "smallestSet": {
+   "shownToBeSmallest": 60,
+   "of": 60,
+   "smallerSetsRuledOut": 714
+  },
+  "longGame": {
+   "storesRobbed": 60,
+   "taken": 677061,
+   "most": 59694,
+   "afterFerret": {
+    "stores": 60,
+    "robbed": 0,
+    "taken": 0
+   },
+   "afterBlanket": {
+    "stores": 60,
+    "robbed": 0,
+    "taken": 0
+   }
+  },
+  "paperFix": {
+   "leakyStoresClosed": 0,
+   "storesWhereNormalOrdersCostMore": 0,
+   "normalOrdersThatCostMore": 0,
+   "ofOrders": 45910,
+   "onStoresFerretChanged": {
+    "more": 0,
+    "ofOrders": 45910
+   }
+  },
+  "blanketFix": {
+   "leakyStoresClosed": 60,
+   "onStoresFerretChanged": {
+    "more": 1,
+    "ofOrders": 45910
+   },
+   "onStoresFerretCalledFixed": {
+    "stores": 60,
+    "ferretRules": 137,
+    "blanketRules": 539,
+    "closedByBlanket": 60
+   },
+   "customers": {
+    "onStoresFerretCalledFixed": {
+     "stores": 60,
+     "freshNormalOrders": 45910,
+     "returns": 119612,
+     "ferret": {
+      "ordersCostMore": 0,
+      "returnsGetLess": 0,
+      "refused": 0
+     },
+     "blanket": {
+      "ordersCostMore": 1,
+      "returnsGetLess": 0,
+      "refused": 0
+     }
+    },
+    "onStoresLeftToTheOwner": {
+     "stores": 0,
+     "freshNormalOrders": 0,
+     "returns": 0,
+     "ferret": {
+      "ordersCostMore": 0,
+      "returnsGetLess": 0,
+      "refused": 0
+     },
+     "blanket": {
+      "ordersCostMore": 0,
+      "returnsGetLess": 0,
+      "refused": 0
+     }
+    }
+   },
+   "ownerNeverAsked": 0
+  },
+  "ordersAlreadyPastTheLimit": {
+   "orders": 1992,
+   "moreWithFerret": 1992,
+   "moreWithBlanket": 1992,
+   "moreWithChecklist": 0
+  },
+  "ordinaryReturns": {
+   "ferret": {
+    "returns": 119612,
+    "getLess": 0,
+    "refused": 0
+   },
+   "blanket": {
+    "returns": 119612,
+    "getLess": 0,
+    "refused": 0
+   }
+  },
+  "freshNormalOrders": {
+   "orders": 45910,
+   "same": 45910,
+   "more": 0,
+   "less": 0,
+   "stores": 60
+  },
+  "longLookPlans": 19274801,
+  "middleRunMs": 9966,
+  "slowestRunMs": 30446,
+  "model": "not yet measured",
+  "tookSeconds": 1428,
+  "machine": "4 x Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "node": "v22.24.0"
+ },
+ "rows": [
+  {
+   "id": "deep-kitchen-4101",
+   "seed": 4101,
+   "truth": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "looked": 283954,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "status": "fixed",
+    "worst": 630,
+    "plans": 125954,
+    "ms": 9970,
+    "guards": [
+     "points already spent come out of the refund"
+    ],
+    "choice": null,
+    "smaller": 1,
+    "exact": true
+   },
+   "heist": {
+    "before": 528,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "checklist": [
+    "earned_after_return"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 50000,
+    "orders": 1922080,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 764,
+    "same": 764,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "freshOrders": 764,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 764,
+    "more": 0,
+    "rules": 5
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-sport-4102",
+   "seed": 4102,
+   "truth": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "looked": 350930,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money",
+     "one_each"
+    ],
+    "status": "fixed",
+    "worst": 2116,
+    "plans": 131562,
+    "ms": 13059,
+    "guards": [
+     "gift cards earn no points",
+     "points already spent come out of the refund",
+     "accounts that pay with the same card count as one shopper"
+    ],
+    "choice": null,
+    "smaller": 22,
+    "exact": true
+   },
+   "heist": {
+    "before": 4941,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "checklist": [
+    "earned_after_return",
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 50000,
+    "orders": 1480869,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 1,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 621,
+    "same": 621,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money",
+     "one_each"
+    ],
+    "freshOrders": 621,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 621,
+    "more": 0,
+    "rules": 16
+   },
+   "overLimit": {
+    "orders": 67,
+    "ferret": 67,
+    "blanket": 67,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-books-4103",
+   "seed": 4103,
+   "truth": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "looked": 237204,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "status": "fixed",
+    "worst": 228,
+    "plans": 91218,
+    "ms": 8667,
+    "guards": [
+     "points already spent come out of the refund"
+    ],
+    "choice": null,
+    "smaller": 1,
+    "exact": true
+   },
+   "heist": {
+    "before": 330,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "checklist": [
+    "earned_after_return",
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 30000,
+    "orders": 4014418,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 852,
+    "same": 852,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return"
+    ],
+    "freshOrders": 852,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 852,
+    "more": 0,
+    "rules": 8
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-sport-4104",
+   "seed": 4104,
+   "truth": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "looked": 397319,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money",
+     "one_each"
+    ],
+    "status": "fixed",
+    "worst": 7702,
+    "plans": 115669,
+    "ms": 10897,
+    "guards": [
+     "points already spent come out of the refund",
+     "reward cards go back when the spending behind them does",
+     "accounts that pay with the same card count as one shopper"
+    ],
+    "choice": null,
+    "smaller": 7,
+    "exact": true
+   },
+   "heist": {
+    "before": 15090,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "checklist": [
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 50000,
+    "orders": 1994988,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 766,
+    "same": 766,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money",
+     "one_each"
+    ],
+    "freshOrders": 766,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 766,
+    "more": 0,
+    "rules": 8
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-coffee-4105",
+   "seed": 4105,
+   "truth": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "looked": 288531,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "status": "fixed",
+    "worst": 2300,
+    "plans": 128285,
+    "ms": 9991,
+    "guards": [
+     "reward cards go back when the spending behind them does"
+    ],
+    "choice": null,
+    "smaller": 1,
+    "exact": true
+   },
+   "heist": {
+    "before": 6200,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "checklist": [
+    "earned_after_return",
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 50000,
+    "orders": 2212103,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 701,
+    "same": 701,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "freshOrders": 701,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 701,
+    "more": 0,
+    "rules": 9
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 1987,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 1987,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-books-4106",
+   "seed": 4106,
+   "truth": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "looked": 407504,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "one_each"
+    ],
+    "status": "fixed",
+    "worst": 2300,
+    "plans": 124225,
+    "ms": 8127,
+    "guards": [
+     "reward cards go back when the spending behind them does",
+     "accounts that pay with the same card count as one shopper"
+    ],
+    "choice": null,
+    "smaller": 3,
+    "exact": true
+   },
+   "heist": {
+    "before": 3100,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "checklist": [
+    "earned_after_return",
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 30000,
+    "orders": 4197394,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 1080,
+    "same": 1080,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money",
+     "one_each"
+    ],
+    "freshOrders": 1080,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 1080,
+    "more": 0,
+    "rules": 7
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-sport-4107",
+   "seed": 4107,
+   "truth": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "looked": 302109,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "status": "fixed",
+    "worst": 2000,
+    "plans": 121705,
+    "ms": 8208,
+    "guards": [
+     "accounts that pay with the same card count as one shopper"
+    ],
+    "choice": null,
+    "smaller": 1,
+    "exact": true
+   },
+   "heist": {
+    "before": 4000,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "checklist": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 50000,
+    "orders": 1577855,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 822,
+    "same": 822,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "freshOrders": 822,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 822,
+    "more": 1,
+    "rules": 12
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-pets-4108",
+   "seed": 4108,
+   "truth": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "looked": 343937,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "status": "fixed",
+    "worst": 7500,
+    "plans": 147869,
+    "ms": 12093,
+    "guards": [
+     "points already spent come out of the refund",
+     "reward cards go back when the spending behind them does"
+    ],
+    "choice": null,
+    "smaller": 4,
+    "exact": true
+   },
+   "heist": {
+    "before": 10280,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "checklist": [
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 40000,
+    "orders": 8320952,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 838,
+    "same": 838,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "freshOrders": 838,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 838,
+    "more": 0,
+    "rules": 8
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-toys-4109",
+   "seed": 4109,
+   "truth": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "looked": 365042,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money",
+     "one_each"
+    ],
+    "status": "fixed",
+    "worst": 3740,
+    "plans": 135086,
+    "ms": 15114,
+    "guards": [
+     "gift cards earn no points",
+     "points already spent come out of the refund",
+     "reward cards go back when the spending behind them does",
+     "gift cards earn no reward cards",
+     "accounts that pay with the same card count as one shopper"
+    ],
+    "choice": null,
+    "smaller": 57,
+    "exact": true
+   },
+   "heist": {
+    "before": 34988,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "checklist": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 50000,
+    "orders": 9569998,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 1,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 683,
+    "same": 683,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money",
+     "one_each"
+    ],
+    "freshOrders": 683,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 683,
+    "more": 0,
+    "rules": 13
+   },
+   "overLimit": {
+    "orders": 78,
+    "ferret": 78,
+    "blanket": 78,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 1997,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 1997,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-garden-4110",
+   "seed": 4110,
+   "truth": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "looked": 369876,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "status": "fixed",
+    "worst": 6840,
+    "plans": 156282,
+    "ms": 11438,
+    "guards": [
+     "points already spent come out of the refund",
+     "reward cards go back when the spending behind them does"
+    ],
+    "choice": null,
+    "smaller": 4,
+    "exact": true
+   },
+   "heist": {
+    "before": 12768,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "checklist": [
+    "earned_after_return"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 40000,
+    "orders": 7270607,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 742,
+    "same": 742,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "freshOrders": 742,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 742,
+    "more": 0,
+    "rules": 8
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 1998,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 1998,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-coffee-4111",
+   "seed": 4111,
+   "truth": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "looked": 324752,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "one_each"
+    ],
+    "status": "fixed",
+    "worst": 1500,
+    "plans": 138508,
+    "ms": 11627,
+    "guards": [
+     "accounts that pay with the same card count as one shopper"
+    ],
+    "choice": null,
+    "smaller": 1,
+    "exact": true
+   },
+   "heist": {
+    "before": 3000,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "checklist": [
+    "earned_after_return",
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 50000,
+    "orders": 6440283,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 802,
+    "same": 802,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "one_each"
+    ],
+    "freshOrders": 802,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 802,
+    "more": 0,
+    "rules": 9
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 1996,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 1996,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-garden-4112",
+   "seed": 4112,
+   "truth": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "looked": 337196,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "status": "fixed",
+    "worst": 4500,
+    "plans": 265234,
+    "ms": 19631,
+    "guards": [
+     "gift cards earn no points",
+     "points already spent come out of the refund",
+     "reward cards go back when the spending behind them does",
+     "gift cards earn no reward cards"
+    ],
+    "choice": null,
+    "smaller": 42,
+    "exact": true
+   },
+   "heist": {
+    "before": 16192,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "checklist": [
+    "no_free_money",
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 50000,
+    "orders": 5354705,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 666,
+    "same": 666,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "freshOrders": 666,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 666,
+    "more": 0,
+    "rules": 10
+   },
+   "overLimit": {
+    "orders": 88,
+    "ferret": 88,
+    "blanket": 88,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-coffee-4113",
+   "seed": 4113,
+   "truth": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "looked": 343008,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money",
+     "one_each"
+    ],
+    "status": "fixed",
+    "worst": 4258,
+    "plans": 90397,
+    "ms": 6441,
+    "guards": [
+     "points already spent come out of the refund",
+     "reward cards go back when the spending behind them does",
+     "accounts that pay with the same card count as one shopper"
+    ],
+    "choice": null,
+    "smaller": 7,
+    "exact": true
+   },
+   "heist": {
+    "before": 8287,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "checklist": [
+    "earned_after_return",
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 50000,
+    "orders": 1256669,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 684,
+    "same": 684,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "one_each"
+    ],
+    "freshOrders": 684,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 684,
+    "more": 0,
+    "rules": 6
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-kitchen-4114",
+   "seed": 4114,
+   "truth": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "looked": 251181,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "status": "fixed",
+    "worst": 3150,
+    "plans": 96276,
+    "ms": 8223,
+    "guards": [
+     "points already spent come out of the refund"
+    ],
+    "choice": null,
+    "smaller": 1,
+    "exact": true
+   },
+   "heist": {
+    "before": 2460,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "checklist": [
+    "earned_after_return",
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 50000,
+    "orders": 3844160,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 944,
+    "same": 944,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "freshOrders": 944,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 944,
+    "more": 0,
+    "rules": 8
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-garden-4115",
+   "seed": 4115,
+   "truth": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "looked": 234410,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "status": "fixed",
+    "worst": 420,
+    "plans": 90088,
+    "ms": 7742,
+    "guards": [
+     "points already spent come out of the refund"
+    ],
+    "choice": null,
+    "smaller": 1,
+    "exact": true
+   },
+   "heist": {
+    "before": 562,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "checklist": [
+    "earned_after_return"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 40000,
+    "orders": 9025884,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 802,
+    "same": 802,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "freshOrders": 802,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 802,
+    "more": 0,
+    "rules": 4
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-toys-4116",
+   "seed": 4116,
+   "truth": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "looked": 368868,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money",
+     "one_each"
+    ],
+    "status": "fixed",
+    "worst": 3600,
+    "plans": 135651,
+    "ms": 12025,
+    "guards": [
+     "gift cards earn no points",
+     "points already spent come out of the refund",
+     "reward cards go back when the spending behind them does",
+     "gift cards earn no reward cards",
+     "accounts that pay with the same card count as one shopper"
+    ],
+    "choice": null,
+    "smaller": 57,
+    "exact": true
+   },
+   "heist": {
+    "before": 18385,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "checklist": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 40000,
+    "orders": 4766822,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 1,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 679,
+    "same": 679,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money",
+     "one_each"
+    ],
+    "freshOrders": 679,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 679,
+    "more": 0,
+    "rules": 13
+   },
+   "overLimit": {
+    "orders": 85,
+    "ferret": 85,
+    "blanket": 85,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 1998,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 1998,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-beauty-4117",
+   "seed": 4117,
+   "truth": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "looked": 327463,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "status": "fixed",
+    "worst": 660,
+    "plans": 140432,
+    "ms": 9131,
+    "guards": [
+     "points already spent come out of the refund",
+     "gift cards earn no points"
+    ],
+    "choice": null,
+    "smaller": 5,
+    "exact": true
+   },
+   "heist": {
+    "before": 1180,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "checklist": [
+    "earned_after_return"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 50000,
+    "orders": 2847298,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 682,
+    "same": 682,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "freshOrders": 682,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 682,
+    "more": 0,
+    "rules": 8
+   },
+   "overLimit": {
+    "orders": 70,
+    "ferret": 70,
+    "blanket": 70,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-books-4118",
+   "seed": 4118,
+   "truth": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "looked": 351203,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "status": "fixed",
+    "worst": 4500,
+    "plans": 159891,
+    "ms": 12979,
+    "guards": [
+     "gift cards earn no points",
+     "points already spent come out of the refund",
+     "reward cards go back when the spending behind them does",
+     "gift cards earn no reward cards"
+    ],
+    "choice": null,
+    "smaller": 42,
+    "exact": true
+   },
+   "heist": {
+    "before": 23434,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "checklist": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 50000,
+    "orders": 1493107,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 786,
+    "same": 786,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "freshOrders": 786,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 786,
+    "more": 0,
+    "rules": 16
+   },
+   "overLimit": {
+    "orders": 120,
+    "ferret": 120,
+    "blanket": 120,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 1997,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 1997,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-toys-4119",
+   "seed": 4119,
+   "truth": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "looked": 411867,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money",
+     "one_each"
+    ],
+    "status": "fixed",
+    "worst": 8240,
+    "plans": 159818,
+    "ms": 15267,
+    "guards": [
+     "gift cards earn no points",
+     "points already spent come out of the refund",
+     "accounts that pay with the same card count as one shopper"
+    ],
+    "choice": null,
+    "smaller": 22,
+    "exact": true
+   },
+   "heist": {
+    "before": 21846,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "checklist": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 40000,
+    "orders": 7377819,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 812,
+    "same": 812,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money",
+     "one_each"
+    ],
+    "freshOrders": 812,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 812,
+    "more": 0,
+    "rules": 16
+   },
+   "overLimit": {
+    "orders": 140,
+    "ferret": 140,
+    "blanket": 140,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 1981,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 1981,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-pets-4120",
+   "seed": 4120,
+   "truth": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "looked": 396834,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "status": "fixed",
+    "worst": 3600,
+    "plans": 155151,
+    "ms": 11414,
+    "guards": [
+     "points already spent come out of the refund",
+     "gift cards earn no points"
+    ],
+    "choice": null,
+    "smaller": 5,
+    "exact": true
+   },
+   "heist": {
+    "before": 7529,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "checklist": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 40000,
+    "orders": 9265740,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 744,
+    "same": 744,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "no_free_money"
+    ],
+    "freshOrders": 744,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 744,
+    "more": 0,
+    "rules": 11
+   },
+   "overLimit": {
+    "orders": 120,
+    "ferret": 120,
+    "blanket": 120,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 1997,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 1997,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-pets-4121",
+   "seed": 4121,
+   "truth": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "looked": 253494,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "status": "fixed",
+    "worst": 4000,
+    "plans": 87333,
+    "ms": 7719,
+    "guards": [
+     "reward cards go back when the spending behind them does"
+    ],
+    "choice": null,
+    "smaller": 1,
+    "exact": true
+   },
+   "heist": {
+    "before": 5900,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "checklist": [
+    "earned_after_return"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 50000,
+    "orders": 9229805,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 722,
+    "same": 722,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "freshOrders": 722,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 722,
+    "more": 0,
+    "rules": 4
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-beauty-4122",
+   "seed": 4122,
+   "truth": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "looked": 309804,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "status": "fixed",
+    "worst": 4700,
+    "plans": 131159,
+    "ms": 10297,
+    "guards": [
+     "gift cards earn no points",
+     "points already spent come out of the refund",
+     "reward cards go back when the spending behind them does",
+     "gift cards earn no reward cards"
+    ],
+    "choice": null,
+    "smaller": 26,
+    "exact": true
+   },
+   "heist": {
+    "before": 13987,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "checklist": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 50000,
+    "orders": 6530836,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 866,
+    "same": 866,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "freshOrders": 866,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 866,
+    "more": 0,
+    "rules": 12
+   },
+   "overLimit": {
+    "orders": 160,
+    "ferret": 160,
+    "blanket": 160,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 1990,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 1990,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-pets-4123",
+   "seed": 4123,
+   "truth": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "looked": 332631,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money",
+     "one_each"
+    ],
+    "status": "fixed",
+    "worst": 5600,
+    "plans": 80889,
+    "ms": 5022,
+    "guards": [
+     "points already spent come out of the refund",
+     "reward cards go back when the spending behind them does",
+     "accounts that pay with the same card count as one shopper"
+    ],
+    "choice": null,
+    "smaller": 7,
+    "exact": true
+   },
+   "heist": {
+    "before": 16866,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "checklist": [
+    "earned_after_return",
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 50000,
+    "orders": 1066659,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 653,
+    "same": 653,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money",
+     "one_each"
+    ],
+    "freshOrders": 653,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 653,
+    "more": 0,
+    "rules": 8
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 1948,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 1948,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-coffee-4124",
+   "seed": 4124,
+   "truth": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "looked": 363350,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "status": "fixed",
+    "worst": 1000,
+    "plans": 158310,
+    "ms": 8481,
+    "guards": [
+     "reward cards go back when the spending behind them does"
+    ],
+    "choice": null,
+    "smaller": 1,
+    "exact": true
+   },
+   "heist": {
+    "before": 1000,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "checklist": [
+    "earned_after_return",
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 30000,
+    "orders": 3344934,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 1308,
+    "same": 1308,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return"
+    ],
+    "freshOrders": 1308,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 1308,
+    "more": 0,
+    "rules": 9
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 1996,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 1996,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-toys-4125",
+   "seed": 4125,
+   "truth": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "looked": 319336,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "status": "fixed",
+    "worst": 4060,
+    "plans": 137804,
+    "ms": 9488,
+    "guards": [
+     "points already spent come out of the refund",
+     "reward cards go back when the spending behind them does"
+    ],
+    "choice": null,
+    "smaller": 4,
+    "exact": true
+   },
+   "heist": {
+    "before": 11738,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "checklist": [
+    "earned_after_return"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 40000,
+    "orders": 4565374,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 766,
+    "same": 766,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "freshOrders": 766,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 766,
+    "more": 0,
+    "rules": 6
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-sport-4126",
+   "seed": 4126,
+   "truth": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "looked": 270583,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "status": "fixed",
+    "worst": 2288,
+    "plans": 142448,
+    "ms": 9596,
+    "guards": [
+     "points already spent come out of the refund",
+     "reward cards go back when the spending behind them does"
+    ],
+    "choice": null,
+    "smaller": 4,
+    "exact": true
+   },
+   "heist": {
+    "before": 6390,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "checklist": [
+    "earned_after_return",
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 50000,
+    "orders": 1445792,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 802,
+    "same": 802,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "freshOrders": 802,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 802,
+    "more": 0,
+    "rules": 8
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-kitchen-4127",
+   "seed": 4127,
+   "truth": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "looked": 364205,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money",
+     "one_each"
+    ],
+    "status": "fixed",
+    "worst": 4000,
+    "plans": 266350,
+    "ms": 20223,
+    "guards": [
+     "gift cards earn no points",
+     "points already spent come out of the refund",
+     "reward cards go back when the spending behind them does",
+     "gift cards earn no reward cards",
+     "accounts that pay with the same card count as one shopper"
+    ],
+    "choice": null,
+    "smaller": 57,
+    "exact": true
+   },
+   "heist": {
+    "before": 23940,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "checklist": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 50000,
+    "orders": 2092103,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 1,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 684,
+    "same": 684,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money",
+     "one_each"
+    ],
+    "freshOrders": 684,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 684,
+    "more": 0,
+    "rules": 13
+   },
+   "overLimit": {
+    "orders": 73,
+    "ferret": 73,
+    "blanket": 73,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 1990,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 1990,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-coffee-4128",
+   "seed": 4128,
+   "truth": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "looked": 249872,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "status": "fixed",
+    "worst": 1820,
+    "plans": 106882,
+    "ms": 7627,
+    "guards": [
+     "points already spent come out of the refund",
+     "gift cards earn no points"
+    ],
+    "choice": null,
+    "smaller": 4,
+    "exact": true
+   },
+   "heist": {
+    "before": 6704,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "checklist": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 50000,
+    "orders": 555773,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 609,
+    "same": 609,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "no_free_money"
+    ],
+    "freshOrders": 609,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 609,
+    "more": 0,
+    "rules": 13
+   },
+   "overLimit": {
+    "orders": 81,
+    "ferret": 81,
+    "blanket": 81,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 1942,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 1942,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-toys-4129",
+   "seed": 4129,
+   "truth": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "looked": 290671,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money",
+     "one_each"
+    ],
+    "status": "fixed",
+    "worst": 1500,
+    "plans": 119057,
+    "ms": 9199,
+    "guards": [
+     "accounts that pay with the same card count as one shopper"
+    ],
+    "choice": null,
+    "smaller": 1,
+    "exact": true
+   },
+   "heist": {
+    "before": 3000,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "checklist": [
+    "earned_after_return",
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 50000,
+    "orders": 5326149,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 655,
+    "same": 655,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "one_each"
+    ],
+    "freshOrders": 655,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 655,
+    "more": 0,
+    "rules": 5
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-coffee-4130",
+   "seed": 4130,
+   "truth": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "looked": 302607,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "status": "fixed",
+    "worst": 1835,
+    "plans": 132642,
+    "ms": 8197,
+    "guards": [
+     "points already spent come out of the refund"
+    ],
+    "choice": null,
+    "smaller": 1,
+    "exact": true
+   },
+   "heist": {
+    "before": 2345,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "checklist": [
+    "earned_after_return"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 50000,
+    "orders": 2475581,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 695,
+    "same": 695,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "freshOrders": 695,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 695,
+    "more": 0,
+    "rules": 7
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 1973,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 1973,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-sport-4131",
+   "seed": 4131,
+   "truth": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "looked": 360302,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money",
+     "one_each"
+    ],
+    "status": "fixed",
+    "worst": 5920,
+    "plans": 149446,
+    "ms": 8024,
+    "guards": [
+     "accounts that pay with the same card count as one shopper"
+    ],
+    "choice": null,
+    "smaller": 1,
+    "exact": true
+   },
+   "heist": {
+    "before": 13000,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "checklist": [
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 50000,
+    "orders": 833328,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 766,
+    "same": 766,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "one_each"
+    ],
+    "freshOrders": 766,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 766,
+    "more": 0,
+    "rules": 7
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-toys-4132",
+   "seed": 4132,
+   "truth": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "looked": 292057,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money",
+     "one_each"
+    ],
+    "status": "fixed",
+    "worst": 1000,
+    "plans": 120253,
+    "ms": 6826,
+    "guards": [
+     "accounts that pay with the same card count as one shopper"
+    ],
+    "choice": null,
+    "smaller": 1,
+    "exact": true
+   },
+   "heist": {
+    "before": 2000,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "checklist": [
+    "earned_after_return",
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 50000,
+    "orders": 4089249,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 660,
+    "same": 660,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money",
+     "one_each"
+    ],
+    "freshOrders": 660,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 660,
+    "more": 0,
+    "rules": 5
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-pets-4133",
+   "seed": 4133,
+   "truth": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "looked": 236997,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "status": "fixed",
+    "worst": 2000,
+    "plans": 118079,
+    "ms": 7720,
+    "guards": [
+     "reward cards go back when the spending behind them does"
+    ],
+    "choice": null,
+    "smaller": 1,
+    "exact": true
+   },
+   "heist": {
+    "before": 4000,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "checklist": [
+    "earned_after_return",
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 40000,
+    "orders": 4477086,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 683,
+    "same": 683,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "freshOrders": 683,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 683,
+    "more": 0,
+    "rules": 7
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-garden-4134",
+   "seed": 4134,
+   "truth": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "looked": 338265,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "status": "fixed",
+    "worst": 3000,
+    "plans": 156311,
+    "ms": 13530,
+    "guards": [
+     "gift cards earn no points",
+     "points already spent come out of the refund",
+     "gift cards earn no reward cards",
+     "reward cards go back when the spending behind them does"
+    ],
+    "choice": null,
+    "smaller": 42,
+    "exact": true
+   },
+   "heist": {
+    "before": 59694,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "checklist": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 40000,
+    "orders": 6757744,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 1,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 657,
+    "same": 657,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "freshOrders": 657,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 657,
+    "more": 0,
+    "rules": 16
+   },
+   "overLimit": {
+    "orders": 89,
+    "ferret": 89,
+    "blanket": 89,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-kitchen-4135",
+   "seed": 4135,
+   "truth": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "looked": 260126,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "status": "fixed",
+    "worst": 2678,
+    "plans": 130164,
+    "ms": 8089,
+    "guards": [
+     "points already spent come out of the refund",
+     "reward cards go back when the spending behind them does"
+    ],
+    "choice": null,
+    "smaller": 4,
+    "exact": true
+   },
+   "heist": {
+    "before": 7718,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "checklist": [
+    "earned_after_return",
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 50000,
+    "orders": 1922080,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 772,
+    "same": 772,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return"
+    ],
+    "freshOrders": 772,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 772,
+    "more": 0,
+    "rules": 8
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-books-4136",
+   "seed": 4136,
+   "truth": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "looked": 278026,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "status": "fixed",
+    "worst": 8800,
+    "plans": 120024,
+    "ms": 7207,
+    "guards": [
+     "points already spent come out of the refund",
+     "reward cards go back when the spending behind them does"
+    ],
+    "choice": null,
+    "smaller": 4,
+    "exact": true
+   },
+   "heist": {
+    "before": 18020,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "checklist": [
+    "earned_after_return",
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 50000,
+    "orders": 600024,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 664,
+    "same": 664,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "freshOrders": 664,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 664,
+    "more": 0,
+    "rules": 6
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 1934,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 1934,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-sport-4137",
+   "seed": 4137,
+   "truth": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "looked": 431232,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money",
+     "one_each"
+    ],
+    "status": "fixed",
+    "worst": 3000,
+    "plans": 156606,
+    "ms": 14147,
+    "guards": [
+     "gift cards earn no points",
+     "points already spent come out of the refund",
+     "reward cards go back when the spending behind them does",
+     "gift cards earn no reward cards",
+     "accounts that pay with the same card count as one shopper"
+    ],
+    "choice": null,
+    "smaller": 57,
+    "exact": true
+   },
+   "heist": {
+    "before": 15960,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "checklist": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 50000,
+    "orders": 5408197,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 1091,
+    "same": 1091,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money",
+     "one_each"
+    ],
+    "freshOrders": 1091,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 1091,
+    "more": 0,
+    "rules": 16
+   },
+   "overLimit": {
+    "orders": 226,
+    "ferret": 226,
+    "blanket": 226,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 1997,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 1997,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-beauty-4138",
+   "seed": 4138,
+   "truth": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "looked": 352296,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money",
+     "one_each"
+    ],
+    "status": "fixed",
+    "worst": 5890,
+    "plans": 101186,
+    "ms": 8011,
+    "guards": [
+     "points already spent come out of the refund",
+     "reward cards go back when the spending behind them does",
+     "accounts that pay with the same card count as one shopper"
+    ],
+    "choice": null,
+    "smaller": 7,
+    "exact": true
+   },
+   "heist": {
+    "before": 9811,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "checklist": [
+    "earned_after_return",
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 50000,
+    "orders": 2170074,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 790,
+    "same": 790,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money",
+     "one_each"
+    ],
+    "freshOrders": 790,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 790,
+    "more": 0,
+    "rules": 10
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 1997,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 1997,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-coffee-4139",
+   "seed": 4139,
+   "truth": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "looked": 334534,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "status": "fixed",
+    "worst": 2180,
+    "plans": 131566,
+    "ms": 8996,
+    "guards": [
+     "points already spent come out of the refund",
+     "gift cards earn no points"
+    ],
+    "choice": null,
+    "smaller": 5,
+    "exact": true
+   },
+   "heist": {
+    "before": 7537,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "checklist": [
+    "earned_after_return"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 50000,
+    "orders": 7533898,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 670,
+    "same": 670,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "freshOrders": 670,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 670,
+    "more": 0,
+    "rules": 8
+   },
+   "overLimit": {
+    "orders": 84,
+    "ferret": 84,
+    "blanket": 84,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-books-4140",
+   "seed": 4140,
+   "truth": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "looked": 290598,
+   "ferret": {
+    "found": [
+     "earned_after_return"
+    ],
+    "status": "fixed",
+    "worst": 3180,
+    "plans": 106351,
+    "ms": 7940,
+    "guards": [
+     "points already spent come out of the refund",
+     "reward cards go back when the spending behind them does"
+    ],
+    "choice": null,
+    "smaller": 3,
+    "exact": true
+   },
+   "heist": {
+    "before": 10534,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "checklist": [
+    "earned_after_return"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 40000,
+    "orders": 9451947,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 926,
+    "same": 926,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "freshOrders": 926,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 926,
+    "more": 0,
+    "rules": 7
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 1999,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 1999,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-toys-4141",
+   "seed": 4141,
+   "truth": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "looked": 239556,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "status": "fixed",
+    "worst": 1000,
+    "plans": 119094,
+    "ms": 10292,
+    "guards": [
+     "reward cards go back when the spending behind them does"
+    ],
+    "choice": null,
+    "smaller": 1,
+    "exact": true
+   },
+   "heist": {
+    "before": 2000,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "checklist": [
+    "earned_after_return",
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 50000,
+    "orders": 9829224,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 689,
+    "same": 689,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return"
+    ],
+    "freshOrders": 689,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 689,
+    "more": 0,
+    "rules": 7
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-garden-4142",
+   "seed": 4142,
+   "truth": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "looked": 363503,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "one_each"
+    ],
+    "status": "fixed",
+    "worst": 3100,
+    "plans": 103206,
+    "ms": 8128,
+    "guards": [
+     "reward cards go back when the spending behind them does",
+     "accounts that pay with the same card count as one shopper"
+    ],
+    "choice": null,
+    "smaller": 3,
+    "exact": true
+   },
+   "heist": {
+    "before": 5400,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "checklist": [
+    "earned_after_return",
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 40000,
+    "orders": 9025884,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 810,
+    "same": 810,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money",
+     "one_each"
+    ],
+    "freshOrders": 810,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 810,
+    "more": 0,
+    "rules": 5
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 1976,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 1976,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-books-4143",
+   "seed": 4143,
+   "truth": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "looked": 396855,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money",
+     "one_each"
+    ],
+    "status": "fixed",
+    "worst": 5400,
+    "plans": 113595,
+    "ms": 5830,
+    "guards": [
+     "points already spent come out of the refund",
+     "reward cards go back when the spending behind them does",
+     "accounts that pay with the same card count as one shopper"
+    ],
+    "choice": null,
+    "smaller": 7,
+    "exact": true
+   },
+   "heist": {
+    "before": 9534,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "checklist": [
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 50000,
+    "orders": 1318464,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 766,
+    "same": 766,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money",
+     "one_each"
+    ],
+    "freshOrders": 766,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 766,
+    "more": 0,
+    "rules": 6
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-kitchen-4144",
+   "seed": 4144,
+   "truth": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "looked": 385051,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "status": "fixed",
+    "worst": 566,
+    "plans": 163783,
+    "ms": 9966,
+    "guards": [
+     "points already spent come out of the refund"
+    ],
+    "choice": null,
+    "smaller": 1,
+    "exact": true
+   },
+   "heist": {
+    "before": 766,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "checklist": [
+    "earned_after_return"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 50000,
+    "orders": 3452996,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 940,
+    "same": 940,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "freshOrders": 940,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 940,
+    "more": 0,
+    "rules": 9
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 1999,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 1999,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-books-4145",
+   "seed": 4145,
+   "truth": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "looked": 249473,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "status": "fixed",
+    "worst": 2000,
+    "plans": 92726,
+    "ms": 6121,
+    "guards": [
+     "reward cards go back when the spending behind them does"
+    ],
+    "choice": null,
+    "smaller": 1,
+    "exact": true
+   },
+   "heist": {
+    "before": 7000,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "checklist": [
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 30000,
+    "orders": 4063964,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 838,
+    "same": 838,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "freshOrders": 838,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 838,
+    "more": 0,
+    "rules": 4
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-kitchen-4146",
+   "seed": 4146,
+   "truth": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "looked": 289634,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "status": "fixed",
+    "worst": 184,
+    "plans": 131568,
+    "ms": 7207,
+    "guards": [
+     "points already spent come out of the refund",
+     "gift cards earn no points"
+    ],
+    "choice": null,
+    "smaller": 4,
+    "exact": true
+   },
+   "heist": {
+    "before": 1086,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "checklist": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 50000,
+    "orders": 268100,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 737,
+    "same": 737,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "no_free_money"
+    ],
+    "freshOrders": 737,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 737,
+    "more": 0,
+    "rules": 13
+   },
+   "overLimit": {
+    "orders": 126,
+    "ferret": 126,
+    "blanket": 126,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-pets-4147",
+   "seed": 4147,
+   "truth": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "looked": 390053,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money",
+     "one_each"
+    ],
+    "status": "fixed",
+    "worst": 4000,
+    "plans": 108915,
+    "ms": 7696,
+    "guards": [
+     "reward cards go back when the spending behind them does",
+     "accounts that pay with the same card count as one shopper"
+    ],
+    "choice": null,
+    "smaller": 3,
+    "exact": true
+   },
+   "heist": {
+    "before": 7925,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "checklist": [
+    "earned_after_return",
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 50000,
+    "orders": 816938,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 728,
+    "same": 728,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "one_each"
+    ],
+    "freshOrders": 728,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 728,
+    "more": 0,
+    "rules": 9
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 1999,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 1999,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-coffee-4148",
+   "seed": 4148,
+   "truth": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "looked": 348772,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "status": "fixed",
+    "worst": 4200,
+    "plans": 142695,
+    "ms": 10716,
+    "guards": [
+     "gift cards earn no points",
+     "points already spent come out of the refund",
+     "reward cards go back when the spending behind them does",
+     "gift cards earn no reward cards"
+    ],
+    "choice": null,
+    "smaller": 42,
+    "exact": true
+   },
+   "heist": {
+    "before": 23839,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "checklist": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 40000,
+    "orders": 4677506,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 719,
+    "same": 719,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "freshOrders": 719,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 719,
+    "more": 0,
+    "rules": 13
+   },
+   "overLimit": {
+    "orders": 106,
+    "ferret": 106,
+    "blanket": 106,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 1984,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 1984,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-books-4149",
+   "seed": 4149,
+   "truth": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "looked": 347470,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "status": "fixed",
+    "worst": 7700,
+    "plans": 149806,
+    "ms": 10056,
+    "guards": [
+     "points already spent come out of the refund",
+     "reward cards go back when the spending behind them does"
+    ],
+    "choice": null,
+    "smaller": 4,
+    "exact": true
+   },
+   "heist": {
+    "before": 18820,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "checklist": [
+    "earned_after_return",
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 50000,
+    "orders": 2283624,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 860,
+    "same": 860,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "freshOrders": 860,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 860,
+    "more": 0,
+    "rules": 8
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-garden-4150",
+   "seed": 4150,
+   "truth": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "looked": 237645,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "status": "fixed",
+    "worst": 8090,
+    "plans": 91087,
+    "ms": 7753,
+    "guards": [
+     "points already spent come out of the refund",
+     "reward cards go back when the spending behind them does"
+    ],
+    "choice": null,
+    "smaller": 3,
+    "exact": true
+   },
+   "heist": {
+    "before": 5919,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "checklist": [
+    "earned_after_return"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 40000,
+    "orders": 9025884,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 863,
+    "same": 863,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "freshOrders": 863,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 863,
+    "more": 0,
+    "rules": 9
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 1994,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 1994,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-pets-4151",
+   "seed": 4151,
+   "truth": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "looked": 221815,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "status": "fixed",
+    "worst": 4000,
+    "plans": 111739,
+    "ms": 6802,
+    "guards": [
+     "reward cards go back when the spending behind them does"
+    ],
+    "choice": null,
+    "smaller": 1,
+    "exact": true
+   },
+   "heist": {
+    "before": 10000,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "checklist": [
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 50000,
+    "orders": 2650327,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 655,
+    "same": 655,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "freshOrders": 655,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 655,
+    "more": 0,
+    "rules": 5
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-toys-4152",
+   "seed": 4152,
+   "truth": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "looked": 249979,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "status": "fixed",
+    "worst": 3600,
+    "plans": 106860,
+    "ms": 12136,
+    "guards": [
+     "gift cards earn no points",
+     "points already spent come out of the refund",
+     "reward cards go back when the spending behind them does",
+     "gift cards earn no reward cards"
+    ],
+    "choice": null,
+    "smaller": 26,
+    "exact": true
+   },
+   "heist": {
+    "before": 27510,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "checklist": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 50000,
+    "orders": 641214,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 654,
+    "same": 654,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "freshOrders": 654,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 654,
+    "more": 0,
+    "rules": 15
+   },
+   "overLimit": {
+    "orders": 84,
+    "ferret": 84,
+    "blanket": 84,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 1952,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 1952,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-kitchen-4153",
+   "seed": 4153,
+   "truth": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "looked": 347808,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money",
+     "one_each"
+    ],
+    "status": "fixed",
+    "worst": 1000,
+    "plans": 121976,
+    "ms": 12252,
+    "guards": [
+     "accounts that pay with the same card count as one shopper"
+    ],
+    "choice": null,
+    "smaller": 1,
+    "exact": true
+   },
+   "heist": {
+    "before": 2000,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "checklist": [
+    "earned_after_return",
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 50000,
+    "orders": 1150794,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 702,
+    "same": 702,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money",
+     "one_each"
+    ],
+    "freshOrders": 702,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 702,
+    "more": 0,
+    "rules": 9
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-sport-4154",
+   "seed": 4154,
+   "truth": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "looked": 295958,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "status": "fixed",
+    "worst": 2500,
+    "plans": 235517,
+    "ms": 25221,
+    "guards": [
+     "gift cards earn no points",
+     "points already spent come out of the refund",
+     "accounts that pay with the same card count as one shopper"
+    ],
+    "choice": null,
+    "smaller": 22,
+    "exact": true
+   },
+   "heist": {
+    "before": 9818,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "checklist": [
+    "earned_after_return",
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 50000,
+    "orders": 1504712,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 653,
+    "same": 653,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "freshOrders": 653,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 653,
+    "more": 0,
+    "rules": 10
+   },
+   "overLimit": {
+    "orders": 86,
+    "ferret": 86,
+    "blanket": 86,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-coffee-4155",
+   "seed": 4155,
+   "truth": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "looked": 368732,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money",
+     "one_each"
+    ],
+    "status": "fixed",
+    "worst": 5000,
+    "plans": 114275,
+    "ms": 14954,
+    "guards": [
+     "points already spent come out of the refund",
+     "reward cards go back when the spending behind them does",
+     "accounts that pay with the same card count as one shopper"
+    ],
+    "choice": null,
+    "smaller": 7,
+    "exact": true
+   },
+   "heist": {
+    "before": 6072,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "checklist": [
+    "earned_after_return",
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 50000,
+    "orders": 6802796,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 739,
+    "same": 739,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money",
+     "one_each"
+    ],
+    "freshOrders": 739,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 739,
+    "more": 0,
+    "rules": 6
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-coffee-4156",
+   "seed": 4156,
+   "truth": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "looked": 408758,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money",
+     "one_each"
+    ],
+    "status": "fixed",
+    "worst": 4640,
+    "plans": 294248,
+    "ms": 30446,
+    "guards": [
+     "gift cards earn no points",
+     "points already spent come out of the refund",
+     "reward cards go back when the spending behind them does",
+     "gift cards earn no reward cards",
+     "accounts that pay with the same card count as one shopper"
+    ],
+    "choice": null,
+    "smaller": 57,
+    "exact": true
+   },
+   "heist": {
+    "before": 54094,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "checklist": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 50000,
+    "orders": 1755222,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 1,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 731,
+    "same": 731,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money",
+     "one_each"
+    ],
+    "freshOrders": 731,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 731,
+    "more": 0,
+    "rules": 10
+   },
+   "overLimit": {
+    "orders": 109,
+    "ferret": 109,
+    "blanket": 109,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 1998,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 1998,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-garden-4157",
+   "seed": 4157,
+   "truth": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "looked": 286059,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "status": "fixed",
+    "worst": 5240,
+    "plans": 127102,
+    "ms": 17295,
+    "guards": [
+     "points already spent come out of the refund",
+     "reward cards go back when the spending behind them does"
+    ],
+    "choice": null,
+    "smaller": 4,
+    "exact": true
+   },
+   "heist": {
+    "before": 15864,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "checklist": [
+    "earned_after_return",
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 40000,
+    "orders": 5990348,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 726,
+    "same": 726,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "freshOrders": 726,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 726,
+    "more": 0,
+    "rules": 8
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-books-4158",
+   "seed": 4158,
+   "truth": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "looked": 297462,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "status": "fixed",
+    "worst": 7700,
+    "plans": 128335,
+    "ms": 18413,
+    "guards": [
+     "points already spent come out of the refund",
+     "reward cards go back when the spending behind them does"
+    ],
+    "choice": null,
+    "smaller": 4,
+    "exact": true
+   },
+   "heist": {
+    "before": 21300,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "checklist": [
+    "earned_after_return"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 50000,
+    "orders": 8928909,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 683,
+    "same": 683,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money"
+    ],
+    "freshOrders": 683,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 683,
+    "more": 0,
+    "rules": 6
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 2000,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-pets-4159",
+   "seed": 4159,
+   "truth": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "looked": 289224,
+   "ferret": {
+    "found": [
+     "earned_after_return"
+    ],
+    "status": "fixed",
+    "worst": 1000,
+    "plans": 130266,
+    "ms": 25563,
+    "guards": [
+     "reward cards go back when the spending behind them does"
+    ],
+    "choice": null,
+    "smaller": 1,
+    "exact": true
+   },
+   "heist": {
+    "before": 4600,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money"
+   ],
+   "checklist": [
+    "earned_after_return",
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 40000,
+    "orders": 8887064,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 709,
+    "same": 709,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return"
+    ],
+    "freshOrders": 709,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 709,
+    "more": 0,
+    "rules": 9
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 1996,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 1996,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  },
+  {
+   "id": "deep-books-4160",
+   "seed": 4160,
+   "truth": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "looked": 336820,
+   "ferret": {
+    "found": [
+     "earned_after_return",
+     "no_free_money",
+     "one_each"
+    ],
+    "status": "fixed",
+    "worst": 4227,
+    "plans": 102404,
+    "ms": 14876,
+    "guards": [
+     "points already spent come out of the refund",
+     "reward cards go back when the spending behind them does",
+     "accounts that pay with the same card count as one shopper"
+    ],
+    "choice": null,
+    "smaller": 7,
+    "exact": true
+   },
+   "heist": {
+    "before": 8270,
+    "afterFerret": 0,
+    "afterBlanket": 0
+   },
+   "random": [
+    "earned_after_return",
+    "no_free_money",
+    "one_each"
+   ],
+   "checklist": [
+    "earned_after_return",
+    "one_each"
+   ],
+   "proof": {
+    "proven": true,
+    "withoutLimit": false,
+    "rounding": 0,
+    "items": 4,
+    "pair": 40000,
+    "orders": 6338104,
+    "secondProgram": true,
+    "beaten": {},
+    "pastTheSize": {},
+    "tricksItFound": 0,
+    "blanketProven": true,
+    "blanketLoses": 0
+   },
+   "repaired": {
+    "stillLeaks": {},
+    "freshOrders": 799,
+    "same": 799,
+    "more": 0,
+    "less": 0
+   },
+   "paper": {
+    "stillLeaks": [
+     "earned_after_return",
+     "no_free_money",
+     "one_each"
+    ],
+    "freshOrders": 799,
+    "more": 0
+   },
+   "blanket": {
+    "stillLeaks": [],
+    "freshOrders": 799,
+    "more": 0,
+    "rules": 8
+   },
+   "overLimit": {
+    "orders": 0,
+    "ferret": 0,
+    "blanket": 0,
+    "paper": 0
+   },
+   "returns": {
+    "ferret": {
+     "tried": 1997,
+     "less": 0,
+     "refused": 0
+    },
+    "blanket": {
+     "tried": 1997,
+     "less": 0,
+     "refused": 0
+    }
+   },
+   "answers": [],
+   "model": null
+  }
+ ]
+}

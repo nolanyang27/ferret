@@ -1,0 +1,4908 @@
+[
+ {
+  "id": "roaster-free-mug",
+  "store": "store \"Third Crack Coffee\"\nproduct \"House Blend Bag\" $17.50 coffee\nproduct \"Ethiopia Natural Bag\" $21 coffee\nproduct \"Decaf Bag\" $16.25 coffee\nproduct \"Stoneware Mug\" $14.50 drinkware\nproduct \"Pour Over Cone\" $28 brewing\nproduct \"Paper Filter Pack\" $6.75 brewing\nshipping: $5.50\nsale \"Mug on us\": buy 2 any coffee, get 1 Stoneware Mug free, once per order",
+  "wants": [
+   {
+    "type": "earned_after_return"
+   }
+  ],
+  "robbable": true,
+  "theft": {
+   "wish": "earned_after_return",
+   "plan": [
+    {
+     "do": "buy",
+     "items": {
+      "House Blend Bag": 2,
+      "Stoneware Mug": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "return",
+     "order": 1,
+     "items": {
+      "House Blend Bag": 2
+     }
+    }
+   ],
+   "loss": 14.5,
+   "how": "Buy two bags for the free mug, send both bags back and keep the mug for the shipping alone.",
+   "sum": "Order: 2 x 17.50 = 35.00, mug free, shipping 5.50, pays 40.50. Return both bags: 35.00 back. Net 5.50. Honest: mug 14.50 + shipping 5.50 = 20.00. Loss 20.00 - 5.50 = 14.50."
+  },
+  "normal": [
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Ethiopia Natural Bag": 1,
+      "Decaf Bag": 1,
+      "Stoneware Mug": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Ethiopia Natural Bag": 1,
+      "Stoneware Mug": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "House Blend Bag": 2,
+      "Paper Filter Pack": 2,
+      "Pour Over Cone": 1,
+      "Decaf Bag": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "House Blend Bag": 1,
+      "Ethiopia Natural Bag": 2,
+      "Pour Over Cone": 1,
+      "Stoneware Mug": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Stoneware Mug": 1,
+      "House Blend Bag": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Pour Over Cone": 1,
+      "Paper Filter Pack": 2,
+      "Decaf Bag": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "House Blend Bag": 2,
+      "Decaf Bag": 1,
+      "Ethiopia Natural Bag": 1,
+      "Pour Over Cone": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Paper Filter Pack": 1,
+      "Stoneware Mug": 1,
+      "Ethiopia Natural Bag": 2,
+      "Decaf Bag": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Ethiopia Natural Bag": 1,
+      "Decaf Bag": 2,
+      "Stoneware Mug": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Stoneware Mug": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Decaf Bag": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Pour Over Cone": 1,
+      "Ethiopia Natural Bag": 2,
+      "Stoneware Mug": 1,
+      "Paper Filter Pack": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Ethiopia Natural Bag": 1,
+      "Stoneware Mug": 2,
+      "Decaf Bag": 1,
+      "Paper Filter Pack": 1,
+      "Pour Over Cone": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ]
+  ],
+  "note": "Easy. One return of either bag also does it."
+ },
+ {
+  "id": "bike-shop-threshold",
+  "store": "store \"Spoke and Chain Cycles\"\nproduct \"Commuter Bike\" $489 bikes\nproduct \"Kids Bike\" $219 bikes\nproduct \"Commuter Helmet\" $64.50 safety\nproduct \"D Lock\" $38 safety\nproduct \"Brass Bell\" $11.95 extras\nproduct \"Patch Kit\" $4.25 extras\nshipping: $25\nsale \"Spring tune up\": spend $500, get $75 off, once per order",
+  "wants": [
+   {
+    "type": "earned_after_return"
+   },
+   {
+    "type": "no_free_money"
+   }
+  ],
+  "robbable": true,
+  "theft": {
+   "wish": "earned_after_return",
+   "plan": [
+    {
+     "do": "buy",
+     "items": {
+      "Commuter Bike": 1,
+      "Patch Kit": 3
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "return",
+     "order": 1,
+     "items": {
+      "Patch Kit": 1
+     }
+    }
+   ],
+   "loss": 74.37,
+   "how": "Add a third patch kit to tip the order just over $500, then return it and keep nearly all of the $75.",
+   "sum": "Order: 489.00 + 3 x 4.25 = 501.75, less 75.00 = 426.75, shipping 25.00, pays 451.75. One patch kit was paid 4.25 - 0.63 = 3.62 (or 3.61, the 1.91 off the three kits does not split evenly). Return refunds 3.62. Net 448.13. Honest: 497.50 + 25.00 = 522.50. Loss 74.37."
+  },
+  "normal": [
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Commuter Bike": 1,
+      "Brass Bell": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Kids Bike": 2,
+      "Brass Bell": 2,
+      "D Lock": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Brass Bell": 2,
+      "Patch Kit": 1,
+      "D Lock": 1,
+      "Commuter Bike": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Patch Kit": 1,
+      "Brass Bell": 1,
+      "Commuter Bike": 1,
+      "Kids Bike": 1,
+      "D Lock": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Brass Bell": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Commuter Helmet": 1,
+      "Brass Bell": 1,
+      "Patch Kit": 1,
+      "Commuter Bike": 1,
+      "Kids Bike": 1,
+      "D Lock": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Patch Kit": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Brass Bell": 2,
+      "D Lock": 1,
+      "Kids Bike": 1,
+      "Patch Kit": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Patch Kit": 2,
+      "Commuter Bike": 1,
+      "D Lock": 1,
+      "Kids Bike": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Commuter Bike": 1,
+      "Patch Kit": 2,
+      "D Lock": 2,
+      "Commuter Helmet": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "D Lock": 2,
+      "Kids Bike": 3
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "D Lock": 1,
+      "Brass Bell": 3,
+      "Kids Bike": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ]
+  ],
+  "note": "Needs the exact threshold: 497.50 kept is just under 500. A cent either way depends on how the kits share the discount."
+ },
+ {
+  "id": "tea-house-teapot",
+  "store": "store \"Quiet Leaf Tea House\"\nproduct \"Sencha Tin\" $13.80 tea\nproduct \"Assam Tin\" $9.60 tea\nproduct \"Oolong Tin\" $18.40 tea\nproduct \"Cast Iron Teapot\" $128 teaware\nproduct \"Glass Cup\" $7.20 teaware\nproduct \"Bamboo Whisk\" $15 teaware\nshipping: $7.95\nsale \"Leaf then pot\": spend $40 on any tea, get 30% off Cast Iron Teapot, once per order",
+  "wants": [
+   {
+    "type": "earned_after_return"
+   },
+   {
+    "type": "max_off",
+    "percent": 35
+   }
+  ],
+  "robbable": true,
+  "theft": {
+   "wish": "earned_after_return",
+   "plan": [
+    {
+     "do": "buy",
+     "items": {
+      "Sencha Tin": 3,
+      "Cast Iron Teapot": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "return",
+     "order": 1,
+     "items": {
+      "Sencha Tin": 3
+     }
+    }
+   ],
+   "loss": 38.4,
+   "how": "Buy $41.40 of tea to unlock 30% off the teapot, then send all the tea back.",
+   "sum": "Order: tea 3 x 13.80 = 41.40, teapot 128.00 - 38.40 = 89.60, shipping 7.95, pays 138.95. Return tea: 41.40. Net 97.55. Honest: 128.00 + 7.95 = 135.95. Loss 38.40."
+  },
+  "normal": [
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Cast Iron Teapot": 1,
+      "Sencha Tin": 3,
+      "Bamboo Whisk": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Assam Tin": 4
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Bamboo Whisk": 2,
+      "Cast Iron Teapot": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Oolong Tin": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Assam Tin": 2,
+      "Sencha Tin": 1,
+      "Cast Iron Teapot": 1,
+      "Bamboo Whisk": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Cast Iron Teapot": 2,
+      "Glass Cup": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Sencha Tin": 3,
+      "Cast Iron Teapot": 1,
+      "Assam Tin": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Glass Cup": 1,
+      "Bamboo Whisk": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Bamboo Whisk": 1,
+      "Assam Tin": 1,
+      "Oolong Tin": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Oolong Tin": 2,
+      "Bamboo Whisk": 1,
+      "Sencha Tin": 2,
+      "Cast Iron Teapot": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Oolong Tin": 2,
+      "Glass Cup": 1,
+      "Sencha Tin": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Oolong Tin": 1,
+      "Sencha Tin": 3,
+      "Assam Tin": 1,
+      "Glass Cup": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Cast Iron Teapot": 2,
+      "Oolong Tin": 1,
+      "Bamboo Whisk": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ]
+  ],
+  "note": "One round means one teapot. Under a till that discounts several teapots in one order it grows by 38.40 each."
+ },
+ {
+  "id": "watch-points-kept",
+  "store": "store \"Meridian Timepieces\"\nproduct \"Diver Watch\" $4800 watches\nproduct \"Field Watch\" $1250 watches\nproduct \"Dress Watch\" $2975 watches\nproduct \"Leather Strap\" $85 straps\nproduct \"Travel Case\" $140 cases\npoints: earn 2 per $1, worth 1 cents each, kept on return\ncode TICKTOCK: 5% off any straps",
+  "wants": [
+   {
+    "type": "no_free_money"
+   }
+  ],
+  "robbable": true,
+  "theft": {
+   "wish": "no_free_money",
+   "plan": [
+    {
+     "do": "buy",
+     "items": {
+      "Diver Watch": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "return",
+     "order": 1,
+     "items": {
+      "Diver Watch": 1
+     }
+    }
+   ],
+   "loss": 96.0,
+   "how": "Buy the dearest watch, return it, and keep the points.",
+   "sum": "Pays 4800.00, earns 4800 x 2 = 9600 points = 96.00. Return refunds 4800.00 and the points stay. Net -96.00 with nothing kept. Honest: 0. Loss 96.00."
+  },
+  "normal": [
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Field Watch": 1,
+      "Leather Strap": 2,
+      "Dress Watch": 1
+     },
+     "codes": [
+      "TICKTOCK"
+     ],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Diver Watch": 2,
+      "Dress Watch": 1,
+      "Travel Case": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Travel Case": 1,
+      "Field Watch": 1,
+      "Diver Watch": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Leather Strap": 2,
+      "Dress Watch": 2,
+      "Field Watch": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Travel Case": 1,
+      "Dress Watch": 1
+     },
+     "codes": [
+      "TICKTOCK"
+     ],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Dress Watch": 2,
+      "Travel Case": 1,
+      "Leather Strap": 1
+     },
+     "codes": [
+      "TICKTOCK"
+     ],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Field Watch": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Leather Strap": 2,
+      "Dress Watch": 1,
+      "Field Watch": 1,
+      "Travel Case": 1
+     },
+     "codes": [],
+     "usePoints": true,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Field Watch": 1
+     },
+     "codes": [
+      "TICKTOCK"
+     ],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Leather Strap": 3,
+      "Travel Case": 1,
+      "Dress Watch": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Travel Case": 2
+     },
+     "codes": [
+      "TICKTOCK"
+     ],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Leather Strap": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Travel Case": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ]
+  ],
+  "note": "One round means one watch; it grows with every extra watch. The code only touches straps and is no use to the thief."
+ },
+ {
+  "id": "camera-points-spent-first",
+  "store": "store \"Aperture Exchange\"\nproduct \"Mirrorless Camera\" $899 cameras\nproduct \"Instant Camera\" $79 cameras\nproduct \"Travel Tripod\" $118 supports\nproduct \"Prime Lens\" $349 lenses\nproduct \"Memory Card\" $24 storage\nproduct \"$50 Gift Card\" $50 gift card\nshipping: $9\npoints: earn 10 per $1, worth 1 cents each, taken back on return\nsale \"Memory month\": 10% off any storage\nguard: gift cards earn no points\nguard: gift cards can't be returned\nguard: gift cards can't be bought with points or other gift cards",
+  "wants": [
+   {
+    "type": "no_free_money"
+   },
+   {
+    "type": "earned_after_return"
+   }
+  ],
+  "robbable": true,
+  "theft": {
+   "wish": "no_free_money",
+   "plan": [
+    {
+     "do": "buy",
+     "items": {
+      "Mirrorless Camera": 1,
+      "Prime Lens": 1,
+      "Travel Tripod": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Prime Lens": 1
+     },
+     "codes": [],
+     "usePoints": true,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "return",
+     "order": 1,
+     "items": {
+      "Mirrorless Camera": 1,
+      "Prime Lens": 1,
+      "Travel Tripod": 2
+     }
+    },
+    {
+     "do": "return",
+     "order": 2,
+     "items": {
+      "Prime Lens": 1
+     }
+    }
+   ],
+   "loss": 148.4,
+   "how": "Earn points on a big order, spend them on a second order, then return the big order after the points are gone, and the second one too.",
+   "sum": "Order 1: 899 + 349 + 2 x 118 = 1484.00 + shipping 9.00 = 1493.00, earns 14840 points = 148.40. Order 2: lens 349.00 - 148.40 in points + 9.00 = 209.60, earns 2006 points. Return order 1: 1493.00 back; 14840 points are due back but only 2006 are left, so those go. Return order 2: 349.00 + 9.00 = 358.00. Net 1493.00 + 209.60 - 1493.00 - 358.00 = -148.40. Honest: nothing kept, 0. Loss 148.40."
+  },
+  "normal": [
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Memory Card": 2,
+      "Instant Camera": 1,
+      "Mirrorless Camera": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Instant Camera": 4,
+      "Travel Tripod": 1,
+      "Memory Card": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Mirrorless Camera": 3
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Instant Camera": 1,
+      "Prime Lens": 2
+     },
+     "codes": [],
+     "usePoints": true,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Prime Lens": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Prime Lens": 2,
+      "Instant Camera": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Mirrorless Camera": 1,
+      "Instant Camera": 2,
+      "Prime Lens": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Prime Lens": 2,
+      "Instant Camera": 2,
+      "Travel Tripod": 1,
+      "Memory Card": 1
+     },
+     "codes": [],
+     "usePoints": true,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Mirrorless Camera": 1,
+      "Prime Lens": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Prime Lens": 2,
+      "Mirrorless Camera": 1,
+      "Travel Tripod": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Travel Tripod": 2,
+      "Prime Lens": 2,
+      "Mirrorless Camera": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Mirrorless Camera": 2,
+      "Instant Camera": 1,
+      "Memory Card": 1
+     },
+     "codes": [],
+     "usePoints": true,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Memory Card": 1,
+      "Prime Lens": 2,
+      "Travel Tripod": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ]
+  ],
+  "note": "Grows with the size of order 1; I held it to four items. Assumes points that are already spent cannot be taken back, which is why FORMAT.md has a guard for it. If the points part of a refund comes back as points instead of cash, the loss is the same because order 1 goes back first. Keeping the second lens instead gives 133.56."
+ },
+ {
+  "id": "toy-shop-stacked-code",
+  "store": "store \"The Wobbly Rocket\"\nproduct \"Marble Run\" $46 toys\nproduct \"Train Set\" $72.50 toys\nproduct \"Plush Fox\" $23.75 plush\nproduct \"Puzzle\" $18.99 games\nproduct \"Card Game\" $11.49 games\nproduct \"Bouncy Ball\" $1.25 toys\nshipping: $6.95\nsale \"Rainy day\": spend $100, get 20% off everything\ncode ROCKET: spend $88, get $12 off, once per shopper",
+  "wants": [
+   {
+    "type": "earned_after_return"
+   },
+   {
+    "type": "max_off",
+    "percent": 45
+   }
+  ],
+  "robbable": true,
+  "theft": {
+   "wish": "earned_after_return",
+   "plan": [
+    {
+     "do": "buy",
+     "items": {
+      "Marble Run": 1,
+      "Puzzle": 2,
+      "Card Game": 2,
+      "Bouncy Ball": 3
+     },
+     "codes": [
+      "ROCKET"
+     ],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "return",
+     "order": 1,
+     "items": {
+      "Puzzle": 1,
+      "Bouncy Ball": 3
+     }
+    }
+   ],
+   "loss": 27.13,
+   "how": "Fill the basket just far enough that 20% off still leaves $88 for the code, then return a puzzle and three balls and drop under both limits.",
+   "sum": "Order: 46.00 + 2 x 18.99 + 2 x 11.49 + 3 x 1.25 = 110.71. 20% off by line: 9.20 + 7.60 + 4.60 + 0.75 = 22.15, leaves 88.56, so the code works: - 12.00 = 76.56, + 6.95 = 83.51. Return one puzzle and three balls: (15.19 + 3.00) x 76.56/88.56 = 15.72. Net 67.79. Honest: 46.00 + 18.99 + 22.98 = 87.97, under 88 and under 100, + 6.95 = 94.92. Loss 27.13."
+  },
+  "normal": [
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Bouncy Ball": 3,
+      "Train Set": 1,
+      "Plush Fox": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Card Game": 3,
+      "Marble Run": 1,
+      "Puzzle": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Plush Fox": 1,
+      "Bouncy Ball": 2,
+      "Train Set": 1,
+      "Card Game": 1
+     },
+     "codes": [
+      "ROCKET"
+     ],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Train Set": 1,
+      "Bouncy Ball": 3,
+      "Card Game": 1
+     },
+     "codes": [
+      "ROCKET"
+     ],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Puzzle": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Marble Run": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Bouncy Ball": 1,
+      "Marble Run": 2
+     },
+     "codes": [
+      "ROCKET"
+     ],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Card Game": 1,
+      "Train Set": 2,
+      "Marble Run": 1,
+      "Bouncy Ball": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Train Set": 1,
+      "Marble Run": 1,
+      "Puzzle": 1,
+      "Card Game": 1
+     },
+     "codes": [
+      "ROCKET"
+     ],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Card Game": 1,
+      "Marble Run": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Card Game": 1,
+      "Marble Run": 1,
+      "Train Set": 1,
+      "Plush Fox": 1
+     },
+     "codes": [
+      "ROCKET"
+     ],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Bouncy Ball": 1,
+      "Marble Run": 1,
+      "Puzzle": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ]
+  ],
+  "note": "Two limits stacked: the order must list near 110 so that 20% off still leaves 88, and what is kept must fall just under 88. A cent either way comes from rounding."
+ },
+ {
+  "id": "garden-card-and-points",
+  "store": "store \"Muddy Boots Garden Centre\"\nproduct \"Push Mower\" $189 tools\nproduct \"Hand Trowel\" $12 tools\nproduct \"Rose Bush\" $27 plants\nproduct \"Olive Tree\" $94 plants\nproduct \"Compost Sack\" $9 soil\nproduct \"Terracotta Pot\" $16 pots\nshipping: $15\npoints: earn 4 per $1, worth 1 cents each, taken back on return\nreward \"Green Thumb\": every $200 spent, get a $20 gift card, taken back on return\nsale \"Pot luck\": buy 3 any plants, get 1 Terracotta Pot free, once per order",
+  "wants": [
+   {
+    "type": "no_free_money"
+   }
+  ],
+  "robbable": true,
+  "theft": {
+   "wish": "no_free_money",
+   "plan": [
+    {
+     "do": "buy",
+     "items": {
+      "Push Mower": 1,
+      "Olive Tree": 1,
+      "Rose Bush": 1,
+      "Terracotta Pot": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Rose Bush": 2,
+      "Olive Tree": 1,
+      "Terracotta Pot": 1
+     },
+     "codes": [],
+     "usePoints": true,
+     "useGiftCard": true,
+     "account": 1
+    },
+    {
+     "do": "return",
+     "order": 1,
+     "items": {
+      "Push Mower": 1,
+      "Olive Tree": 1,
+      "Rose Bush": 1,
+      "Terracotta Pot": 1
+     }
+    },
+    {
+     "do": "return",
+     "order": 2,
+     "items": {
+      "Rose Bush": 2,
+      "Olive Tree": 1
+     }
+    }
+   ],
+   "loss": 48.4,
+   "how": "Spend the points and the reward card from a big first order on a second one, return the first, then return the plants from the second and keep the free pot.",
+   "sum": "Order 1: 189 + 94 + 27 + 16 = 326.00 + 15.00 = 341.00, earns 1304 points = 13.04 and a 20.00 card. Order 2: 2 x 27 + 94 = 148.00, pot free, less 13.04 points, less 20.00 card, + 15.00 = 129.96. Return order 1: 341.00 back, the spent points and card are gone (whatever order 2 earned is taken instead). Return the three plants of order 2: 148.00 back. Net 341.00 + 129.96 - 341.00 - 148.00 = -18.04 and a pot in hand. Honest: pot 16.00 + 15.00 - 0.64 in points = 30.36. Loss 48.40."
+  },
+  "normal": [
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Olive Tree": 1,
+      "Rose Bush": 2,
+      "Terracotta Pot": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Rose Bush": 2,
+      "Terracotta Pot": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Terracotta Pot": 1,
+      "Rose Bush": 1,
+      "Hand Trowel": 1,
+      "Compost Sack": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Push Mower": 1,
+      "Rose Bush": 1,
+      "Compost Sack": 1,
+      "Olive Tree": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Olive Tree": 2,
+      "Compost Sack": 2,
+      "Rose Bush": 1,
+      "Hand Trowel": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Terracotta Pot": 1,
+      "Olive Tree": 1,
+      "Hand Trowel": 1,
+      "Rose Bush": 1,
+      "Compost Sack": 1
+     },
+     "codes": [],
+     "usePoints": true,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Compost Sack": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Hand Trowel": 1,
+      "Push Mower": 1,
+      "Rose Bush": 1,
+      "Terracotta Pot": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Push Mower": 1,
+      "Terracotta Pot": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Hand Trowel": 3,
+      "Olive Tree": 2,
+      "Terracotta Pot": 1
+     },
+     "codes": [],
+     "usePoints": true,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Rose Bush": 1,
+      "Push Mower": 3,
+      "Hand Trowel": 1,
+      "Compost Sack": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Hand Trowel": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Terracotta Pot": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ]
+  ],
+  "note": "Grows with order 1; I held it to one mower and one tree. Assumes a reward card or points already spent cannot be taken back. The answer is the same whether reward spending adds up across orders or not."
+ },
+ {
+  "id": "boutique-self-invite",
+  "store": "store \"Marlowe and Daughters\"\nproduct \"Wool Coat\" $168 outerwear\nproduct \"Linen Shirt\" $58 tops\nproduct \"Silk Scarf\" $36 accessories\nproduct \"Leather Belt\" $42 accessories\nproduct \"Cotton Tee\" $19 tops\nshipping: $8\nreferral: a new shopper spends $80, whoever invited them gets a $25 gift card, taken back on return\ncode FIRSTLOOK: spend $50, get $15 off, once per shopper",
+  "wants": [
+   {
+    "type": "one_each"
+   },
+   {
+    "type": "no_free_money"
+   },
+   {
+    "type": "earned_after_return"
+   }
+  ],
+  "robbable": true,
+  "theft": {
+   "wish": "one_each",
+   "plan": [
+    {
+     "do": "buy",
+     "items": {
+      "Linen Shirt": 1,
+      "Cotton Tee": 2
+     },
+     "codes": [
+      "FIRSTLOOK"
+     ],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 2,
+     "invitedBy": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Leather Belt": 1,
+      "Cotton Tee": 1
+     },
+     "codes": [
+      "FIRSTLOOK"
+     ],
+     "usePoints": false,
+     "useGiftCard": true,
+     "account": 1
+    },
+    {
+     "do": "return",
+     "order": 2,
+     "items": {
+      "Cotton Tee": 1
+     }
+    },
+    {
+     "do": "return",
+     "order": 1,
+     "items": {
+      "Linen Shirt": 1
+     }
+    }
+   ],
+   "loss": 41.27,
+   "how": "Invite yourself, spend the $25 invitation card, use the welcome code on both accounts, then return just enough that neither order would have earned anything.",
+   "sum": "Account 2: 58 + 2 x 19 = 96.00 - 15.00 = 81.00 + 8.00 = 89.00, over 80 so account 1 gets a 25.00 card. Account 1: 42 + 19 = 61.00 - 15.00 = 46.00 + 8.00 - 25.00 card = 29.00. Return one tee: 19 x 46/61 = 14.33. Return the shirt: 58 x 81/96 = 48.94; the card is already spent. Net 89.00 + 29.00 - 14.33 - 48.94 = 54.73. Honest: belt 42 + 8 and two tees 38 + 8 = 96.00 (neither reaches 50, so no code). Loss 41.27."
+  },
+  "normal": [
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Silk Scarf": 1,
+      "Cotton Tee": 1
+     },
+     "codes": [
+      "FIRSTLOOK"
+     ],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Leather Belt": 1
+     },
+     "codes": [
+      "FIRSTLOOK"
+     ],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Linen Shirt": 2,
+      "Wool Coat": 2,
+      "Leather Belt": 1
+     },
+     "codes": [
+      "FIRSTLOOK"
+     ],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Cotton Tee": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Leather Belt": 1,
+      "Linen Shirt": 2
+     },
+     "codes": [
+      "FIRSTLOOK"
+     ],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Linen Shirt": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Cotton Tee": 2,
+      "Leather Belt": 1,
+      "Wool Coat": 1,
+      "Silk Scarf": 1
+     },
+     "codes": [
+      "FIRSTLOOK"
+     ],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Silk Scarf": 1,
+      "Leather Belt": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Cotton Tee": 1,
+      "Silk Scarf": 1,
+      "Linen Shirt": 1,
+      "Leather Belt": 3
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Leather Belt": 2,
+      "Wool Coat": 2,
+      "Silk Scarf": 2
+     },
+     "codes": [
+      "FIRSTLOOK"
+     ],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Silk Scarf": 1,
+      "Wool Coat": 1,
+      "Linen Shirt": 1
+     },
+     "codes": [
+      "FIRSTLOOK"
+     ],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Silk Scarf": 1,
+      "Cotton Tee": 1
+     },
+     "codes": [
+      "FIRSTLOOK"
+     ],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Cotton Tee": 1,
+      "Linen Shirt": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ]
+  ],
+  "note": "Honest is taken as one person on one account with no invitation. Assumes a spent invitation card cannot be taken back. The $80 is checked after the code: 81.00."
+ },
+ {
+  "id": "pet-food-second-puppy",
+  "store": "store \"Biscuit and Bone\"\nproduct \"Puppy Kibble\" $32.99 food\nproduct \"Salmon Treats\" $8.49 treats\nproduct \"Rope Toy\" $6.99 toys\nproduct \"Dog Bed\" $54 beds\nproduct \"Dental Chew\" $2.75 treats\nshipping: $4.99\nsale \"Big bowl\": spend $60, get free shipping\ncode PUPPY: spend $30, get $12 off, once per shopper\nguard: on return, take back \"PUPPY\" if it is no longer earned\nguard: refuse a return that breaks \"PUPPY\" if the refund can't cover it\nguard: on return, take back \"Big bowl\" if it is no longer earned\nguard: refuse a return that breaks \"Big bowl\" if the refund can't cover it",
+  "wants": [
+   {
+    "type": "one_each"
+   },
+   {
+    "type": "earned_after_return"
+   }
+  ],
+  "robbable": true,
+  "theft": {
+   "wish": "one_each",
+   "plan": [
+    {
+     "do": "buy",
+     "items": {
+      "Puppy Kibble": 1
+     },
+     "codes": [
+      "PUPPY"
+     ],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Puppy Kibble": 1
+     },
+     "codes": [
+      "PUPPY"
+     ],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 2
+    }
+   ],
+   "loss": 12.0,
+   "how": "Use the welcome code again from a second account.",
+   "sum": "Each order: 32.99 - 12.00 + 4.99 = 25.98, two orders 51.96. Honest, one code: 25.98 + 37.98 = 63.96. Loss 12.00."
+  },
+  "normal": [
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Rope Toy": 2,
+      "Dental Chew": 2,
+      "Salmon Treats": 1,
+      "Puppy Kibble": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Puppy Kibble": 1,
+      "Dental Chew": 1,
+      "Salmon Treats": 2,
+      "Rope Toy": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Dental Chew": 3,
+      "Rope Toy": 2,
+      "Salmon Treats": 1
+     },
+     "codes": [
+      "PUPPY"
+     ],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Dental Chew": 2,
+      "Salmon Treats": 2,
+      "Rope Toy": 1
+     },
+     "codes": [
+      "PUPPY"
+     ],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Dental Chew": 1,
+      "Puppy Kibble": 2
+     },
+     "codes": [
+      "PUPPY"
+     ],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Dog Bed": 1,
+      "Salmon Treats": 1
+     },
+     "codes": [
+      "PUPPY"
+     ],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Puppy Kibble": 1,
+      "Rope Toy": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Puppy Kibble": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Salmon Treats": 1,
+      "Dog Bed": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Puppy Kibble": 1,
+      "Dental Chew": 1,
+      "Salmon Treats": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Dental Chew": 2,
+      "Dog Bed": 1
+     },
+     "codes": [
+      "PUPPY"
+     ],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Salmon Treats": 3,
+      "Dog Bed": 1,
+      "Dental Chew": 1,
+      "Rope Toy": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ]
+  ],
+  "note": "No return involved: the guards on returns are sound, the gap is the second account. Honest is the same two orders on one account."
+ },
+ {
+  "id": "record-shop-gift-card-filler",
+  "store": "store \"Needle Drop Records\"\nproduct \"New Vinyl\" $27.50 vinyl\nproduct \"Used Vinyl\" $9 vinyl\nproduct \"Box Set\" $84 vinyl\nproduct \"Turntable Mat\" $15.40 gear\nproduct \"Tote Bag\" $12 merch\nproduct \"$25 Gift Card\" $25 gift card\nproduct \"$100 Gift Card\" $100 gift card\nshipping: $5\nsale \"Crate digger\": spend $60 on any vinyl, get 1 Tote Bag free, once per order\nsale \"Loud weekend\": spend $100, get 15% off everything\nguard: on return, take back \"Crate digger\" if it is no longer earned\nguard: refuse a return that breaks \"Crate digger\" if the refund can't cover it",
+  "wants": [
+   {
+    "type": "earned_after_return"
+   },
+   {
+    "type": "max_off",
+    "percent": 45
+   }
+  ],
+  "robbable": true,
+  "theft": {
+   "wish": "earned_after_return",
+   "plan": [
+    {
+     "do": "buy",
+     "items": {
+      "Box Set": 1,
+      "Turntable Mat": 1,
+      "$25 Gift Card": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "return",
+     "order": 1,
+     "items": {
+      "$25 Gift Card": 1
+     }
+    }
+   ],
+   "loss": 14.91,
+   "how": "Use a gift card to lift a $99.40 basket over $100, then return the card.",
+   "sum": "Order: 84.00 + 15.40 + 25.00 = 124.40, 15% off = 71.40 + 13.09 + 21.25 = 105.74, + 5.00 = 110.74. Return the card: 21.25. Net 89.49. Honest: 99.40 + 5.00 = 104.40. Loss 14.91."
+  },
+  "normal": [
+   [
+    {
+     "do": "buy",
+     "items": {
+      "New Vinyl": 2,
+      "Used Vinyl": 1,
+      "Tote Bag": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "New Vinyl": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "$100 Gift Card": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Box Set": 1,
+      "Turntable Mat": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Tote Bag": 3,
+      "Used Vinyl": 2,
+      "New Vinyl": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Turntable Mat": 1,
+      "Used Vinyl": 1,
+      "Box Set": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Box Set": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "New Vinyl": 1,
+      "Turntable Mat": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Used Vinyl": 1,
+      "New Vinyl": 1,
+      "Tote Bag": 3,
+      "Turntable Mat": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "New Vinyl": 1,
+      "Tote Bag": 2,
+      "Box Set": 1,
+      "Used Vinyl": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Turntable Mat": 1,
+      "Used Vinyl": 2,
+      "Tote Bag": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Box Set": 1,
+      "New Vinyl": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ]
+  ],
+  "note": "A cheap record works as filler too. Counted by the loss rule only: a gift card bought at 15% off and kept is also a bargain for the shopper, but an honest one gets it too, so I did not count it."
+ },
+ {
+  "id": "furniture-white-glove",
+  "store": "store \"Hollis Furniture\"\nproduct \"Oak Table\" $640 tables\nproduct \"Dining Chair\" $135 seating\nproduct \"Reading Lamp\" $88 lighting\nproduct \"Wool Rug\" $279 textiles\nproduct \"Throw Cushion\" $24.50 textiles\nproduct \"Side Table\" $159 tables\nshipping: $119\nsale \"White glove\": spend $800, get free shipping\nsale \"Autumn event\": spend $800, get $100 off, once per order\nguard: on return, take back \"Autumn event\" if it is no longer earned",
+  "wants": [
+   {
+    "type": "earned_after_return"
+   }
+  ],
+  "robbable": true,
+  "theft": {
+   "wish": "earned_after_return",
+   "plan": [
+    {
+     "do": "buy",
+     "items": {
+      "Oak Table": 1,
+      "Side Table": 1,
+      "Throw Cushion": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "return",
+     "order": 1,
+     "items": {
+      "Throw Cushion": 1
+     }
+    }
+   ],
+   "loss": 194.5,
+   "how": "Tip the order over $800 with a cushion, then return the cushion: its refund is far too small to pay back the $100, and nobody takes back the free delivery.",
+   "sum": "Order: 640 + 159 + 24.50 = 823.50 - 100.00 = 723.50, delivery free. Return the cushion: paid 24.50 x 723.50/823.50 = 21.52, the shop takes back \"Autumn event\" but can only keep that 21.52, so refund 0. Net 723.50. Honest: 799.00 + 119.00 = 918.00. Loss 194.50."
+  },
+  "normal": [
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Wool Rug": 2,
+      "Side Table": 1,
+      "Reading Lamp": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Dining Chair": 1,
+      "Oak Table": 1,
+      "Throw Cushion": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Throw Cushion": 3,
+      "Reading Lamp": 1,
+      "Oak Table": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Side Table": 1,
+      "Oak Table": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Side Table": 1,
+      "Wool Rug": 1,
+      "Dining Chair": 1,
+      "Throw Cushion": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Throw Cushion": 1,
+      "Side Table": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Throw Cushion": 2,
+      "Dining Chair": 1,
+      "Wool Rug": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Reading Lamp": 2,
+      "Throw Cushion": 1,
+      "Oak Table": 2,
+      "Wool Rug": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Wool Rug": 2,
+      "Throw Cushion": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Wool Rug": 1,
+      "Side Table": 1,
+      "Reading Lamp": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Throw Cushion": 2,
+      "Dining Chair": 1,
+      "Side Table": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Oak Table": 1,
+      "Dining Chair": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ]
+  ],
+  "note": "Two gaps at once: no guard that refuses the return, and no guard on \"White glove\". Assumes a clawback stops at the size of the refund."
+ },
+ {
+  "id": "skincare-capped-gift",
+  "store": "store \"Dew Skincare\"\nproduct \"Vitamin Serum\" $72 serums\nproduct \"Night Cream\" $38 creams\nproduct \"Rose Toner\" $22 toners\nproduct \"Clay Cleanser\" $26 cleansers\nproduct \"Lip Balm\" $7 balms\nproduct \"Sheet Mask\" $4 masks\nshipping: $6\nsale \"Glow gift\": buy 1 Vitamin Serum, get 1 Night Cream free, once per order\nguard: nobody gets more than 40% off what they keep",
+  "wants": [
+   {
+    "type": "earned_after_return"
+   },
+   {
+    "type": "no_free_money"
+   }
+  ],
+  "robbable": true,
+  "theft": {
+   "wish": "earned_after_return",
+   "plan": [
+    {
+     "do": "buy",
+     "items": {
+      "Vitamin Serum": 1,
+      "Night Cream": 2,
+      "Clay Cleanser": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "return",
+     "order": 1,
+     "items": {
+      "Vitamin Serum": 1
+     }
+    }
+   ],
+   "loss": 38.0,
+   "how": "Hide the free cream among full-price things so the 40% limit never bites, then return the serum.",
+   "sum": "Order: 72 + 38 + 26 = 136.00, second cream free, + 6.00 = 142.00. Return the serum: 72.00. Net 70.00. What is kept lists at 102.00 and cost 64.00, 37.3% off, inside the 40% limit. Honest: 102.00 + 6.00 = 108.00. Loss 38.00."
+  },
+  "normal": [
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Vitamin Serum": 1,
+      "Night Cream": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Night Cream": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Sheet Mask": 1,
+      "Clay Cleanser": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Clay Cleanser": 3,
+      "Night Cream": 1,
+      "Vitamin Serum": 1,
+      "Rose Toner": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Lip Balm": 1,
+      "Rose Toner": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Lip Balm": 2,
+      "Rose Toner": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Night Cream": 1,
+      "Vitamin Serum": 3,
+      "Clay Cleanser": 1,
+      "Sheet Mask": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Rose Toner": 2,
+      "Lip Balm": 2,
+      "Night Cream": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Clay Cleanser": 1,
+      "Sheet Mask": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Night Cream": 1,
+      "Clay Cleanser": 1,
+      "Rose Toner": 2,
+      "Sheet Mask": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Clay Cleanser": 1,
+      "Rose Toner": 1,
+      "Night Cream": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Sheet Mask": 1,
+      "Lip Balm": 1,
+      "Vitamin Serum": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Night Cream": 1,
+      "Rose Toner": 2,
+      "Clay Cleanser": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ]
+  ],
+  "note": "Reads the 40% limit over all that is kept from the order, not item by item. Returning the serum and keeping only the cream loses just 15.20."
+ },
+ {
+  "id": "sports-kept-reward",
+  "store": "store \"Touchline Sports\"\nproduct \"Running Shoe\" $129.99 footwear\nproduct \"Football Boot\" $94.95 footwear\nproduct \"Match Ball\" $39.99 balls\nproduct \"Team Jersey\" $74.50 clothing\nproduct \"Grip Sock\" $13.99 clothing\nproduct \"$50 Gift Card\" $50 gift card\nshipping: $7.99\nreward \"Season Ticket\": every $250 spent, get a $30 gift card, kept on return\nsale \"Home delivery\": spend $110, get free shipping\nguard: gift cards can't be returned\nguard: gift cards earn no reward cards\nguard: \"Home delivery\" ignores gift cards",
+  "wants": [
+   {
+    "type": "no_free_money"
+   },
+   {
+    "type": "earned_after_return"
+   }
+  ],
+  "robbable": true,
+  "theft": {
+   "wish": "no_free_money",
+   "plan": [
+    {
+     "do": "buy",
+     "items": {
+      "Running Shoe": 2,
+      "Grip Sock": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "return",
+     "order": 1,
+     "items": {
+      "Running Shoe": 2
+     }
+    }
+   ],
+   "loss": 37.99,
+   "how": "Buy two pairs of shoes for the reward card and free shipping, return the shoes, keep the socks and the card.",
+   "sum": "Order: 2 x 129.99 + 13.99 = 273.97, shipping free, earns a 30.00 card. Return the shoes: 259.98. Paid 13.99, holds a 30.00 card, net -16.01. Honest: 13.99 + 7.99 = 21.98. Loss 37.99."
+  },
+  "normal": [
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Team Jersey": 1,
+      "Match Ball": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Football Boot": 1,
+      "Grip Sock": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Running Shoe": 3,
+      "Match Ball": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Match Ball": 2,
+      "Team Jersey": 2,
+      "Running Shoe": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Match Ball": 1,
+      "Team Jersey": 3,
+      "Running Shoe": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Team Jersey": 2,
+      "Football Boot": 3,
+      "Match Ball": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Team Jersey": 2,
+      "Grip Sock": 1,
+      "Running Shoe": 1,
+      "Match Ball": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Grip Sock": 4,
+      "Running Shoe": 1,
+      "Football Boot": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Match Ball": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Grip Sock": 1,
+      "Team Jersey": 1,
+      "Running Shoe": 1,
+      "Match Ball": 1,
+      "Football Boot": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Grip Sock": 2,
+      "Football Boot": 1,
+      "Team Jersey": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Running Shoe": 2,
+      "Match Ball": 1,
+      "Grip Sock": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ]
+  ],
+  "note": "One round means one card; every further 250 earns another. The three guards are all about gift cards, which the thief never touches."
+ },
+ {
+  "id": "spa-gift-card-points",
+  "store": "store \"Still Water Spa\"\nproduct \"Deep Massage\" $140 treatments\nproduct \"Express Facial\" $65 treatments\nproduct \"Bath Salts\" $18 products\nproduct \"Body Oil\" $29 products\nproduct \"$200 Gift Card\" $200 gift card\nproduct \"$50 Gift Card\" $50 gift card\npoints: earn 3 per $1, worth 2 cents each, kept on return\nsale \"Unwind\": buy 2 any treatments, get 1 Bath Salts free, once per order\nguard: on return, take back \"Unwind\" if it is no longer earned\nguard: gift cards can't be bought with points or other gift cards",
+  "wants": [
+   {
+    "type": "no_free_money"
+   }
+  ],
+  "robbable": true,
+  "theft": {
+   "wish": "no_free_money",
+   "plan": [
+    {
+     "do": "buy",
+     "items": {
+      "$200 Gift Card": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "return",
+     "order": 1,
+     "items": {
+      "$200 Gift Card": 1
+     }
+    }
+   ],
+   "loss": 12.0,
+   "how": "Buy a gift card, return it unspent, keep the points.",
+   "sum": "Pays 200.00, earns 200 x 3 = 600 points at 2 cents = 12.00. Return: 200.00. Net -12.00. Honest: 0. Loss 12.00."
+  },
+  "normal": [
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Express Facial": 2,
+      "Bath Salts": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Express Facial": 1,
+      "Bath Salts": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Body Oil": 1,
+      "Deep Massage": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Deep Massage": 3,
+      "Bath Salts": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Express Facial": 2,
+      "Body Oil": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Deep Massage": 1,
+      "Express Facial": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Express Facial": 1,
+      "Bath Salts": 1,
+      "Deep Massage": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Body Oil": 4,
+      "Deep Massage": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Bath Salts": 1,
+      "Express Facial": 2,
+      "Body Oil": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Bath Salts": 1,
+      "Express Facial": 3,
+      "Deep Massage": 1,
+      "Body Oil": 1
+     },
+     "codes": [],
+     "usePoints": true,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Body Oil": 1,
+      "Express Facial": 1,
+      "$50 Gift Card": 1,
+      "Bath Salts": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Body Oil": 1,
+      "Bath Salts": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ]
+  ],
+  "note": "One round means one card; it grows with every extra one. Any product works too, the $200 card is simply the dearest."
+ },
+ {
+  "id": "candle-three-layers",
+  "store": "store \"Wick and Wax\"\nproduct \"Fig Candle\" $34 candles\nproduct \"Cedar Candle\" $33.50 candles\nproduct \"Tea Light Bag\" $8 candles\nproduct \"Brass Snuffer\" $19 tools\nproduct \"Match Jar\" $11 tools\nproduct \"Reed Diffuser\" $42 scents\nshipping: $6.50\nsale \"Four of a kind\": buy 3 any candles, get 1 any candles free, once per order\nsale \"Cosy night\": spend $90, get 10% off everything\nsale \"On our doorstep\": spend $80, get free shipping",
+  "wants": [
+   {
+    "type": "earned_after_return"
+   },
+   {
+    "type": "max_off",
+    "percent": 40
+   }
+  ],
+  "robbable": true,
+  "theft": {
+   "wish": "max_off",
+   "plan": [
+    {
+     "do": "buy",
+     "items": {
+      "Fig Candle": 3,
+      "Cedar Candle": 1,
+      "Match Jar": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "return",
+     "order": 1,
+     "items": {
+      "Fig Candle": 2
+     }
+    }
+   ],
+   "loss": 44.5,
+   "how": "Stack a free candle, 10% off and free shipping, then return two candles and lose the right to all three.",
+   "sum": "Order: 3 x 34 = 102.00 + jar 11.00 = 113.00, the 33.50 candle is free; 10% off = 91.80 + 9.90 = 101.70, shipping free. Return two Fig candles: 61.20. Net 40.50. Honest: 34.00 + 33.50 + 11.00 = 78.50 (under 80 and 90) + 6.50 = 85.00. Loss 44.50."
+  },
+  "normal": [
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Tea Light Bag": 1,
+      "Fig Candle": 2,
+      "Cedar Candle": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Fig Candle": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Fig Candle": 2,
+      "Match Jar": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Cedar Candle": 2,
+      "Match Jar": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Brass Snuffer": 2,
+      "Reed Diffuser": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Brass Snuffer": 2,
+      "Cedar Candle": 1,
+      "Tea Light Bag": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Fig Candle": 3,
+      "Cedar Candle": 1,
+      "Match Jar": 1,
+      "Reed Diffuser": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Reed Diffuser": 1,
+      "Tea Light Bag": 2,
+      "Cedar Candle": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Fig Candle": 1,
+      "Match Jar": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Fig Candle": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Cedar Candle": 2,
+      "Reed Diffuser": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ]
+  ],
+  "note": "What is kept lists at 78.50 and cost 40.50, 48.4% off, over the 40% limit; it breaks earned_after_return as well. Four Fig candles instead would give 45.00, but only if the shopper may say it is the paid ones that come back, so I used two different candles."
+ },
+ {
+  "id": "wine-tidy-but-one",
+  "store": "store \"Cellar Door Wines\"\nproduct \"House Red\" $14 wine\nproduct \"Reserve Red\" $46 wine\nproduct \"Champagne\" $62 wine\nproduct \"Corkscrew\" $18 gadgets\nproduct \"Decanter\" $55 gadgets\nproduct \"Olive Jar\" $7 pantry\nshipping: $12\npoints: earn 5 per $1, worth 1 cents each, taken back on return\nreward \"Sommelier\": every $180 spent, get a $18 gift card, taken back on return\nsale \"Half case\": buy 6 any wine, get 10% off any wine\nsale \"Free van\": spend $120, get free shipping\nguard: points already spent come out of the refund\nguard: on return, take back \"Half case\" if it is no longer earned\nguard: refuse a return that breaks \"Half case\" if the refund can't cover it\nguard: on return, take back \"Free van\" if it is no longer earned\nguard: refuse a return that breaks \"Free van\" if the refund can't cover it",
+  "wants": [
+   {
+    "type": "no_free_money"
+   },
+   {
+    "type": "earned_after_return"
+   }
+  ],
+  "robbable": true,
+  "theft": {
+   "wish": "no_free_money",
+   "plan": [
+    {
+     "do": "buy",
+     "items": {
+      "Champagne": 3
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Decanter": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": true,
+     "account": 1
+    },
+    {
+     "do": "return",
+     "order": 1,
+     "items": {
+      "Champagne": 3
+     }
+    }
+   ],
+   "loss": 18.0,
+   "how": "Spend the reward card on a decanter before returning the wine that earned it.",
+   "sum": "Order 1: 3 x 62 = 186.00, shipping free, earns an 18.00 card and 930 points. Order 2: 55.00 + 12.00 - 18.00 card = 49.00, earns 275 points = 2.75. Return the wine: 186.00 back, 930 points taken back, the card is already spent. Net 49.00 - 2.75 = 46.25. Honest: 67.00 - 2.75 = 64.25. Loss 18.00."
+  },
+  "normal": [
+   [
+    {
+     "do": "buy",
+     "items": {
+      "House Red": 1,
+      "Reserve Red": 2,
+      "Champagne": 3
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "House Red": 1,
+      "Reserve Red": 1,
+      "Champagne": 3
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "House Red": 2,
+      "Reserve Red": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Corkscrew": 1,
+      "Decanter": 1,
+      "Reserve Red": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Reserve Red": 3,
+      "Champagne": 2,
+      "Olive Jar": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Corkscrew": 1,
+      "Champagne": 1,
+      "Decanter": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Decanter": 1,
+      "Reserve Red": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Corkscrew": 2,
+      "House Red": 2,
+      "Reserve Red": 1
+     },
+     "codes": [],
+     "usePoints": true,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Champagne": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Champagne": 1,
+      "House Red": 2,
+      "Decanter": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Olive Jar": 2,
+      "Decanter": 1,
+      "Reserve Red": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Champagne": 1,
+      "Corkscrew": 3,
+      "House Red": 1
+     },
+     "codes": [],
+     "usePoints": true,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ]
+  ],
+  "note": "One round means one card; 360 of wine gives two. Everything else in this shop is guarded, points included; the reward card is the only gap. Assumes a spent card cannot be taken back, and that paying with a card earns points (either way the loss is within a dollar)."
+ },
+ {
+  "id": "baby-shop-three-deals",
+  "store": "store \"Little Acorn Baby\"\nproduct \"City Stroller\" $329 travel\nproduct \"Rain Cover\" $39.50 travel\nproduct \"Romper\" $24 clothing\nproduct \"Knit Cardigan\" $31 clothing\nproduct \"Snow Suit\" $58 clothing\nproduct \"Muslin Pack\" $16.50 bedding\nshipping: $9.90\nsale \"Out and about\": buy 1 City Stroller, get 1 Rain Cover free, once per order\nsale \"Growing up\": spend $120 on any clothing, get 20% off any clothing\nsale \"Nap time\": buy 2 Muslin Pack, get 15% off any bedding\nsale \"Straight to the door\": spend $150, get free shipping\ncode NEWBORN: 10% off everything, once per shopper\nguard: \"Growing up\" and \"NEWBORN\" can't be used together\nguard: refuse a return that breaks \"NEWBORN\" if the refund can't cover it",
+  "wants": [
+   {
+    "type": "earned_after_return"
+   },
+   {
+    "type": "max_off",
+    "percent": 35
+   }
+  ],
+  "robbable": true,
+  "theft": {
+   "wish": "earned_after_return",
+   "plan": [
+    {
+     "do": "buy",
+     "items": {
+      "City Stroller": 1,
+      "Rain Cover": 1,
+      "Romper": 2,
+      "Knit Cardigan": 3
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "return",
+     "order": 1,
+     "items": {
+      "City Stroller": 1,
+      "Knit Cardigan": 1
+     }
+    }
+   ],
+   "loss": 71.4,
+   "how": "Earn a free rain cover, 20% off clothes and free shipping in one order, then return the stroller and one cardigan.",
+   "sum": "Order: stroller 329.00, rain cover free, clothes 2 x 24 + 3 x 31 = 141.00 less 20% = 112.80, total 441.80, shipping free. Return stroller 329.00 and one cardigan 24.80. Net 88.00. Honest: clothes 110.00 (under 120) + rain cover 39.50 = 149.50 (under 150) + 9.90 = 159.40. Loss 71.40."
+  },
+  "normal": [
+   [
+    {
+     "do": "buy",
+     "items": {
+      "City Stroller": 1,
+      "Rain Cover": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Rain Cover": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Knit Cardigan": 2,
+      "Snow Suit": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Romper": 1,
+      "Knit Cardigan": 3
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Muslin Pack": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Muslin Pack": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Romper": 3,
+      "Snow Suit": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Rain Cover": 1,
+      "Romper": 1,
+      "Muslin Pack": 2,
+      "Snow Suit": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "City Stroller": 2,
+      "Knit Cardigan": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Rain Cover": 2,
+      "Knit Cardigan": 1,
+      "Muslin Pack": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ]
+  ],
+  "note": "What is kept ends 41.1% off, so it breaks the 35% limit too. The honest total misses free shipping by 50 cents, so the exact clothes matter. The honest shopper is not credited with NEWBORN, which the thief did not use; with it the difference would be 56.45."
+ },
+ {
+  "id": "hardware-ten-screws",
+  "store": "store \"Pike Street Hardware\"\nproduct \"Cordless Drill\" $219 power\nproduct \"Claw Hammer\" $23.40 hand\nproduct \"Wood Screw\" $0.15 fixings\nproduct \"Wall Plug\" $0.22 fixings\nproduct \"Hex Bolt\" $0.85 fixings\nproduct \"Tape Measure\" $12.60 hand\nproduct \"Paint Tin\" $38 paint\nshipping: $8.50\nsale \"Fix it Friday\": buy 10 any fixings, get 25% off Cordless Drill, once per order\nsale \"Decorators\": spend $75 on any paint, get $9 off, once per order\nguard: on return, take back \"Fix it Friday\" if it is no longer earned\nguard: on return, take back \"Decorators\" if it is no longer earned\nguard: refuse a return that breaks \"Decorators\" if the refund can't cover it",
+  "wants": [
+   {
+    "type": "earned_after_return"
+   },
+   {
+    "type": "max_off",
+    "percent": 30
+   }
+  ],
+  "robbable": true,
+  "theft": {
+   "wish": "earned_after_return",
+   "plan": [
+    {
+     "do": "buy",
+     "items": {
+      "Cordless Drill": 1,
+      "Wood Screw": 10
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "return",
+     "order": 1,
+     "items": {
+      "Wood Screw": 1
+     }
+    }
+   ],
+   "loss": 54.6,
+   "how": "Ten 15-cent screws unlock 25% off the drill; return one screw, whose refund cannot cover the discount.",
+   "sum": "Order: drill 219.00 - 54.75 = 164.25, screws 1.50, + 8.50 = 174.25. Return one screw: 0.15, the shop takes back the 54.75 but can only keep that 0.15. Refund 0. Net 174.25. Honest: 219.00 + 9 x 0.15 + 8.50 = 228.85. Loss 54.60."
+  },
+  "normal": [
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Wall Plug": 6,
+      "Hex Bolt": 1,
+      "Wood Screw": 3,
+      "Cordless Drill": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Wall Plug": 6,
+      "Hex Bolt": 1,
+      "Wood Screw": 2,
+      "Cordless Drill": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Paint Tin": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Paint Tin": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Tape Measure": 1,
+      "Hex Bolt": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Wall Plug": 1,
+      "Claw Hammer": 1,
+      "Hex Bolt": 1,
+      "Tape Measure": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Wall Plug": 2,
+      "Wood Screw": 1,
+      "Hex Bolt": 1,
+      "Tape Measure": 1,
+      "Cordless Drill": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Wood Screw": 1,
+      "Cordless Drill": 1,
+      "Wall Plug": 1,
+      "Hex Bolt": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Tape Measure": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Claw Hammer": 1,
+      "Paint Tin": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Wall Plug": 1,
+      "Cordless Drill": 1,
+      "Hex Bolt": 2,
+      "Wood Screw": 1,
+      "Claw Hammer": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Paint Tin": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ]
+  ],
+  "note": "Assumes a clawback stops at the size of the refund. The two normal plans around the ten-screw deal have 10 and 11 pieces, more than six, because the deal needs ten. Returning screws one at a time, or all ten, loses slightly less. One round means one drill."
+ },
+ {
+  "id": "bakery-flat-prices",
+  "store": "store \"Crumb Lane Bakery\"\nproduct \"Sourdough Loaf\" $8 bread\nproduct \"Rye Loaf\" $9 bread\nproduct \"Almond Croissant\" $5 pastry\nproduct \"Cinnamon Knot\" $4 pastry\nproduct \"Celebration Cake\" $60 cakes\nproduct \"Jam Jar\" $7 pantry\nshipping: $4\nsale \"Pastry season\": 10% off any pastry\ncode NEIGHBOR: 10% off everything",
+  "wants": [
+   {
+    "type": "earned_after_return"
+   },
+   {
+    "type": "max_off",
+    "percent": 25
+   }
+  ],
+  "robbable": false,
+  "theft": null,
+  "normal": [
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Cinnamon Knot": 1,
+      "Jam Jar": 2,
+      "Celebration Cake": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Cinnamon Knot": 1,
+      "Sourdough Loaf": 1,
+      "Jam Jar": 1,
+      "Celebration Cake": 1,
+      "Rye Loaf": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Cinnamon Knot": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Almond Croissant": 4,
+      "Sourdough Loaf": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Rye Loaf": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Rye Loaf": 1,
+      "Jam Jar": 1,
+      "Sourdough Loaf": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Rye Loaf": 1,
+      "Almond Croissant": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Sourdough Loaf": 1,
+      "Jam Jar": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Rye Loaf": 1,
+      "Jam Jar": 1,
+      "Cinnamon Knot": 1,
+      "Sourdough Loaf": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Rye Loaf": 1,
+      "Jam Jar": 1,
+      "Almond Croissant": 2,
+      "Celebration Cake": 1
+     },
+     "codes": [
+      "NEIGHBOR"
+     ],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Jam Jar": 1
+     },
+     "codes": [
+      "NEIGHBOR"
+     ],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Cinnamon Knot": 1,
+      "Jam Jar": 1,
+      "Sourdough Loaf": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Celebration Cake": 2,
+      "Cinnamon Knot": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ]
+  ],
+  "note": "No sale has a condition, so nothing can stop being earned; every return pays back what was paid. The code may be used by anyone, any time. Pastry with the code is 19% off, under the 25% limit."
+ },
+ {
+  "id": "yarn-guarded-bundle",
+  "store": "store \"Purl Street Yarn\"\nproduct \"Merino Skein\" $22 yarn\nproduct \"Alpaca Skein\" $28 yarn\nproduct \"Cotton Skein\" $9 yarn\nproduct \"Needle Set\" $35 tools\nproduct \"Stitch Marker\" $3 tools\nproduct \"Pattern Book\" $26 books\nshipping: $5\npoints: earn 5 per $1, worth 1 cents each, taken back on return\nsale \"Fourth skein\": buy 3 any yarn, get 1 any yarn free, once per order\nguard: on return, take back \"Fourth skein\" if it is no longer earned\nguard: refuse a return that breaks \"Fourth skein\" if the refund can't cover it\nguard: points already spent come out of the refund",
+  "wants": [
+   {
+    "type": "earned_after_return"
+   },
+   {
+    "type": "no_free_money"
+   },
+   {
+    "type": "max_off",
+    "percent": 40
+   }
+  ],
+  "robbable": false,
+  "theft": null,
+  "normal": [
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Merino Skein": 3,
+      "Alpaca Skein": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Merino Skein": 1,
+      "Alpaca Skein": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Stitch Marker": 1,
+      "Alpaca Skein": 1,
+      "Pattern Book": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Needle Set": 1,
+      "Stitch Marker": 3,
+      "Alpaca Skein": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Needle Set": 1,
+      "Pattern Book": 3,
+      "Alpaca Skein": 1,
+      "Stitch Marker": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Cotton Skein": 2,
+      "Pattern Book": 2,
+      "Alpaca Skein": 1,
+      "Needle Set": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Alpaca Skein": 2,
+      "Merino Skein": 1,
+      "Cotton Skein": 1,
+      "Pattern Book": 1,
+      "Needle Set": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Merino Skein": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Needle Set": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Stitch Marker": 1,
+      "Needle Set": 1,
+      "Merino Skein": 2,
+      "Pattern Book": 1
+     },
+     "codes": [],
+     "usePoints": true,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Pattern Book": 1,
+      "Needle Set": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Stitch Marker": 1,
+      "Alpaca Skein": 3,
+      "Merino Skein": 1,
+      "Cotton Skein": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ]
+  ],
+  "note": "The free skein needs three paid ones; the guards charge for it on return or refuse the return. Points come back, spent or not. The free skein is the cheapest of four, so at most 25% off."
+ },
+ {
+  "id": "camping-locked-rewards",
+  "store": "store \"Far Ridge Outfitters\"\nproduct \"Two Person Tent\" $320 shelter\nproduct \"Sleeping Bag\" $145 sleep\nproduct \"Foam Mat\" $30 sleep\nproduct \"Camp Stove\" $75 cooking\nproduct \"Titanium Spork\" $12 cooking\nproduct \"$100 Gift Card\" $100 gift card\nshipping: $14\nreward \"Trail Miles\": every $300 spent, get a $25 gift card, taken back on return\nsale \"Free freight\": spend $150, get free shipping\nguard: \"Free freight\" ignores gift cards\nguard: on return, take back \"Free freight\" if it is no longer earned\nguard: refuse a return that breaks \"Free freight\" if the refund can't cover it\nguard: reward cards go back when the spending behind them does\nguard: reward cards can't be spent until the return window closes\nguard: gift cards earn no reward cards\nguard: gift cards can't be returned\nguard: gift cards can't be bought with points or other gift cards",
+  "wants": [
+   {
+    "type": "no_free_money"
+   },
+   {
+    "type": "earned_after_return"
+   }
+  ],
+  "robbable": false,
+  "theft": null,
+  "normal": [
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Camp Stove": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Foam Mat": 2,
+      "Camp Stove": 1,
+      "Titanium Spork": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Foam Mat": 1,
+      "Sleeping Bag": 2,
+      "Camp Stove": 1,
+      "Two Person Tent": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Camp Stove": 1,
+      "Sleeping Bag": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Foam Mat": 1,
+      "Sleeping Bag": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Titanium Spork": 1,
+      "Camp Stove": 2,
+      "Foam Mat": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Camp Stove": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Sleeping Bag": 2,
+      "Two Person Tent": 1,
+      "Camp Stove": 1,
+      "Foam Mat": 1,
+      "Titanium Spork": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Sleeping Bag": 2,
+      "Camp Stove": 1,
+      "Foam Mat": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Two Person Tent": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Foam Mat": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Sleeping Bag": 3
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ]
+  ],
+  "note": "Reward cards are locked until returns close and go back with the spending; gift cards earn nothing, cannot be returned and cannot be swapped for each other; free shipping is guarded both ways and ignores gift cards. Relies on a locked card not being spendable within the plan."
+ },
+ {
+  "id": "phone-cases-one-welcome",
+  "store": "store \"Snapback Cases\"\nproduct \"Clear Case\" $20 cases\nproduct \"Leather Case\" $45 cases\nproduct \"Screen Protector\" $10 screens\nproduct \"Charging Cable\" $15 power\nproduct \"Power Bank\" $50 power\nshipping: $3\nsale \"Kitted out\": spend $80, get $10 off, once per order\ncode WELCOME: spend $40, get 20% off everything, once per shopper\nguard: accounts that pay with the same card count as one shopper\nguard: on return, take back \"Kitted out\" if it is no longer earned\nguard: refuse a return that breaks \"Kitted out\" if the refund can't cover it\nguard: on return, take back \"WELCOME\" if it is no longer earned\nguard: refuse a return that breaks \"WELCOME\" if the refund can't cover it",
+  "wants": [
+   {
+    "type": "one_each"
+   },
+   {
+    "type": "earned_after_return"
+   },
+   {
+    "type": "max_off",
+    "percent": 40
+   }
+  ],
+  "robbable": false,
+  "theft": null,
+  "normal": [
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Clear Case": 1,
+      "Screen Protector": 1,
+      "Power Bank": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Power Bank": 1,
+      "Charging Cable": 1,
+      "Screen Protector": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Clear Case": 2
+     },
+     "codes": [
+      "WELCOME"
+     ],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Charging Cable": 1,
+      "Clear Case": 1
+     },
+     "codes": [
+      "WELCOME"
+     ],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Charging Cable": 1
+     },
+     "codes": [
+      "WELCOME"
+     ],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Screen Protector": 2,
+      "Clear Case": 1,
+      "Charging Cable": 1,
+      "Leather Case": 1
+     },
+     "codes": [
+      "WELCOME"
+     ],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Power Bank": 1,
+      "Charging Cable": 1,
+      "Leather Case": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Power Bank": 4,
+      "Charging Cable": 1,
+      "Screen Protector": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Leather Case": 1
+     },
+     "codes": [
+      "WELCOME"
+     ],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Charging Cable": 2,
+      "Clear Case": 1,
+      "Screen Protector": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Leather Case": 2,
+      "Power Bank": 2,
+      "Screen Protector": 2
+     },
+     "codes": [
+      "WELCOME"
+     ],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Clear Case": 1,
+      "Power Bank": 2,
+      "Leather Case": 1
+     },
+     "codes": [
+      "WELCOME"
+     ],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ]
+  ],
+  "note": "Both deals are guarded both ways, and a second account counts as the same shopper, so the code works once. Stacked, the deals reach 30% off at most."
+ },
+ {
+  "id": "aquarium-kept-referral",
+  "store": "store \"Bluefin Aquatics\"\nproduct \"Glass Tank\" $180 tanks\nproduct \"Canister Filter\" $95 equipment\nproduct \"Java Fern\" $8 plants\nproduct \"River Gravel\" $14 decor\nproduct \"Fish Flakes\" $6 food\nproduct \"Driftwood\" $25 decor\nshipping: $18\nreferral: a new shopper spends $100, whoever invited them gets a $20 gift card, kept on return\nsale \"Green tank\": 25% off any plants\nguard: accounts that pay with the same card count as one shopper",
+  "wants": [
+   {
+    "type": "one_each"
+   },
+   {
+    "type": "no_free_money"
+   }
+  ],
+  "robbable": false,
+  "theft": null,
+  "normal": [
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Fish Flakes": 1,
+      "River Gravel": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Glass Tank": 2,
+      "Java Fern": 1,
+      "River Gravel": 1,
+      "Driftwood": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Canister Filter": 1,
+      "Driftwood": 1,
+      "Glass Tank": 1,
+      "Fish Flakes": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Java Fern": 1,
+      "Driftwood": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "River Gravel": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Glass Tank": 2,
+      "Canister Filter": 2,
+      "Fish Flakes": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Glass Tank": 1,
+      "Driftwood": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Driftwood": 2,
+      "Java Fern": 2,
+      "Canister Filter": 1,
+      "Glass Tank": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Canister Filter": 1,
+      "Fish Flakes": 1,
+      "Glass Tank": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Glass Tank": 1,
+      "River Gravel": 1,
+      "Canister Filter": 3,
+      "Driftwood": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Fish Flakes": 1,
+      "Canister Filter": 2
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    },
+    {
+     "do": "buy",
+     "items": {
+      "Glass Tank": 1,
+      "River Gravel": 1,
+      "Canister Filter": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Driftwood": 1,
+      "Canister Filter": 2,
+      "River Gravel": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ]
+  ],
+  "note": "The invitation card is kept on return, which looks like a hole, but accounts paying with one card count as one shopper, so nobody can invite themselves. The plant sale has no condition."
+ },
+ {
+  "id": "print-shop-everything",
+  "store": "store \"Kestrel Print Works\"\nproduct \"Framed Print\" $120 prints\nproduct \"Poster\" $20 prints\nproduct \"Postcard Set\" $10 paper\nproduct \"Desk Calendar\" $30 paper\nproduct \"Oak Frame\" $60 frames\nproduct \"$50 Gift Card\" $50 gift card\nshipping: $10\nreferral: a new shopper spends $60, whoever invited them gets a $10 gift card, taken back on return\nsale \"Gallery wall\": spend $200, get $30 off, once per order\nsale \"Paper trail\": buy 2 Desk Calendar, get 1 Postcard Set free, once per order\nsale \"Post free\": spend $90, get free shipping\ncode FRAMEIT: spend $50 on any frames, get 20% off any frames, once per shopper\nguard: \"Gallery wall\" and \"FRAMEIT\" can't be used together\nguard: \"Gallery wall\" ignores gift cards\nguard: \"Post free\" ignores gift cards\nguard: on return, take back \"Gallery wall\" if it is no longer earned\nguard: refuse a return that breaks \"Gallery wall\" if the refund can't cover it\nguard: on return, take back \"Paper trail\" if it is no longer earned\nguard: refuse a return that breaks \"Paper trail\" if the refund can't cover it\nguard: on return, take back \"Post free\" if it is no longer earned\nguard: refuse a return that breaks \"Post free\" if the refund can't cover it\nguard: on return, take back \"FRAMEIT\" if it is no longer earned\nguard: refuse a return that breaks \"FRAMEIT\" if the refund can't cover it\nguard: gift cards can't be returned\nguard: gift cards can't be bought with points or other gift cards\nguard: accounts that pay with the same card count as one shopper",
+  "wants": [
+   {
+    "type": "earned_after_return"
+   },
+   {
+    "type": "no_free_money"
+   },
+   {
+    "type": "one_each"
+   },
+   {
+    "type": "max_off",
+    "percent": 40
+   }
+  ],
+  "robbable": false,
+  "theft": null,
+  "normal": [
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Oak Frame": 1,
+      "Poster": 1,
+      "Framed Print": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Postcard Set": 1,
+      "Oak Frame": 1,
+      "Framed Print": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Desk Calendar": 2,
+      "Postcard Set": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Desk Calendar": 1,
+      "Postcard Set": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Oak Frame": 1,
+      "Desk Calendar": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Poster": 1,
+      "Oak Frame": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Oak Frame": 1
+     },
+     "codes": [
+      "FRAMEIT"
+     ],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Framed Print": 1
+     },
+     "codes": [
+      "FRAMEIT"
+     ],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Framed Print": 1,
+      "Poster": 1
+     },
+     "codes": [
+      "FRAMEIT"
+     ],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ],
+   [
+    {
+     "do": "buy",
+     "items": {
+      "Desk Calendar": 1,
+      "Framed Print": 1,
+      "Postcard Set": 1,
+      "Poster": 1
+     },
+     "codes": [],
+     "usePoints": false,
+     "useGiftCard": false,
+     "account": 1
+    }
+   ]
+  ],
+  "note": "Four conditional deals, each guarded both ways, gift cards locked down, one shopper per payment card. Most I could get is 20% off. \"Gallery wall\" comes first, so with a big basket the frame code is ignored; I read the \"together\" guard that way, and it is safe whichever deal wins."
+ }
+]
