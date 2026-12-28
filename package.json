@@ -19,6 +19,7 @@
     "bench": "node bench/run.ts",
     "bench:heist": "node bench/heist.ts",
     "bench:model": "node bench/model.ts",
+    "bench:policy": "node bench/policy.ts",
     "bench:catalog": "node bench/catalog.ts",
     "demo-numbers": "node bench/demo.ts"
   },

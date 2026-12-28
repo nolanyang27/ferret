@@ -1,0 +1,27 @@
+{
+  "model": "gemini-3.5-flash-lite",
+  "date": "2026-12-28",
+  "patterns": {
+    "facts": 68,
+    "right": 36,
+    "wrongOrMadeUp": 17,
+    "policiesAllRight": 4,
+    "policies": 20
+  },
+  "modelFirstAnswer": {
+    "facts": 68,
+    "right": 59,
+    "wrongOrMadeUp": 2,
+    "policiesAllRight": 12,
+    "policies": 20
+  },
+  "modelChecked": {
+    "facts": 68,
+    "right": 65,
+    "wrongOrMadeUp": 2,
+    "policiesAllRight": 17,
+    "policies": 20
+  },
+  "calls": 25,
+  "problems": []
+}

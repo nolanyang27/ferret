@@ -51,6 +51,7 @@ describe('the model connection', () => {
     [{ status: 429 }, 'The model is busy.'],
     [{ status: 401, body: { error: `bad key ${KEY}` } }, 'The model key was refused.'],
     [{ status: 500 }, 'The model had a problem (500).'],
+    [{ status: 503 }, 'The model is overloaded.'],
     [{ body: { nothing: true } }, 'The model sent an answer Ferret could not read.'],
     [{ wait: 400 }, 'The model took too long.'],
   ])('says plainly what went wrong, and never repeats the key: %j', async (reply, message) => {
@@ -105,6 +106,27 @@ describe('the server', () => {
     replies = [calls('set_promises', { earned_after_return: false, no_free_money: false, one_each: true })];
     const r = await api.words(...post('/api/words', { words: 'One welcome gift per person.', store: job().store }));
     expect((await r.json()).promises).toEqual([{ type: 'one_each' }]);
+  });
+  test('reads a written policy into lines, each with the words it came from', async () => {
+    const api = makeApi(readSettings(env));
+    const policy = 'Every pair of Trail Boots comes with free Wool Socks, one pair. We also do repairs.';
+    replies = [calls('write_policy', { deals: [{ name: 'Socks', needs_product: 'Trail Boots', needs_qty: 1, gives: 'free_item', free_product: 'Wool Socks', free_qty: 1, limit: 'none', quotes: ['Every pair of Trail Boots comes with free Wool Socks'] }], left_out: [{ quote: 'We also do repairs.', why: 'Not a price rule.' }] })];
+    const r = await api.policy(...post('/api/policy', { policy, store: job().store }));
+    expect(await r.json()).toEqual({ lines: [{ line: 'sale "Socks": buy 1 Trail Boots, get 1 Wool Socks free', quotes: ['Every pair of Trail Boots comes with free Wool Socks'] }], leftOut: [{ quote: 'We also do repairs.', why: 'Not a price rule.' }], refused: [] });
+  });
+  test('a policy needs a key, some text and a model that answers', async () => {
+    const ask = async (e: object, policy: string) => { const r = await makeApi(readSettings(e as Record<string, string>)).policy(...post('/api/policy', { policy, store: job().store })); return [r.status, (await r.json()).error]; };
+    expect(await ask({}, 'x')).toEqual([503, expect.stringMatching(/type the rules/)]);
+    expect(await ask(env, '  ')).toEqual([400, expect.stringMatching(/Paste/)]);
+    expect((await ask(env, 'x'.repeat(6001)))[0]).toBe(400);
+    replies = [{ status: 429 }];
+    expect(await ask(env, 'Ten percent off.')).toEqual([502, 'The model is busy.']);
+    expect(sent).toHaveLength(1);
+  });
+  test('thinks first with the model it was built for, and leaves other models as they are', () => {
+    expect(readSettings({ FERRET_MODEL_KEY: KEY }).model?.effort).toBe('medium');
+    expect(readSettings(env).model?.effort).toBeUndefined();
+    expect(readSettings({ ...env, FERRET_MODEL_EFFORT: 'low' }).model?.effort).toBe('low');
   });
   test('says so when the words hold no rule it can check', async () => {
     const api = makeApi(readSettings(env));

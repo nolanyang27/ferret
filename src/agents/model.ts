@@ -13,6 +13,9 @@ export type Message =
   | { role: 'assistant'; content: string; calls: ToolCall[] }
   | { role: 'tool'; id: string; name: string; content: string };
 
+/** The provider's limit for this minute or day is used up. Asking again at once can't help. */
+export class ModelBusy extends Error {}
+
 export interface Model {
   name: string;
   ask(messages: Message[], tools: ToolSpec[], signal?: AbortSignal): Promise<{ text: string; calls: ToolCall[] }>;
@@ -26,11 +29,13 @@ export class Guarded {
   readonly model: Model;
   private readonly onProblem: (text: string) => void;
   private readonly maxCalls: number;
+  private readonly rest: number;
 
-  constructor(model: Model, onProblem: (text: string) => void, maxCalls = 40) {
+  constructor(model: Model, onProblem: (text: string) => void, maxCalls = 40, rest = 1200) {
     this.model = model;
     this.onProblem = onProblem;
     this.maxCalls = maxCalls;
+    this.rest = rest;
   }
 
   get left() { return this.down ? 0 : this.maxCalls - this.calls; }
@@ -46,10 +51,13 @@ export class Guarded {
     } catch (e) {
       if (signal?.aborted) return null;
       this.problems++;
-      this.down = this.problems >= 2;
+      this.down = this.problems >= 2 || e instanceof ModelBusy;
       const why = e instanceof Error ? e.message : 'unknown problem';
       this.onProblem(`${why} ${this.down ? 'The rest of this run uses plain search and the built-in fixer.' : 'Trying once more.'}`);
-      return this.down ? null : this.ask(messages, tools, signal);
+      if (this.down) return null;
+      // An overloaded model is often fine a moment later.
+      await new Promise((r) => setTimeout(r, this.rest));
+      return signal?.aborted ? null : this.ask(messages, tools, signal);
     }
   }
 }

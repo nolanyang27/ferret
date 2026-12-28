@@ -48,11 +48,34 @@ export const EXAM: [string, Promise_[]][] = [
   ['The most anyone can save is a third, so call it 33%.', [off(33)]],
   ['No profit from gift cards, and one welcome for each person.', [cash, each]],
 ];
+/** Twenty more, written before the Reader's instructions were changed and never used to change them. */
+export const EXAM_UNSEEN: [string, Promise_[]][] = [
+  ['I can live with 45% off, not a cent more.', [off(45)]],
+  ['Whoever returns the item that got them the deal has to give the deal back too.', [kept]],
+  ['Nobody should be able to turn a gift card into more than it cost.', [cash]],
+  ['The welcome code is for one use per human being, not per email address.', [each]],
+  ['Every order has to bring in at least 60% of the normal price.', [off(40)]],
+  ['You can’t keep a bundle price once you’ve sent half the bundle back.', [kept]],
+  ['Shoppers must never end up being paid by us.', [cash]],
+  ['Max a quarter off, please.', [off(25)]],
+  ['Returning things cancels their discount, except the Winter pair, that scarf is a gift.', [{ ...kept, except: ['winter-pair'] }]],
+  ['One HELLO per household member, no fake accounts. And at most 30% off.', [each, off(30)]],
+  ['If a return breaks the deal, the deal is gone. Points must never add up to profit.', [kept, cash]],
+  ['We lose money past 55 percent off, so stop there.', [off(55)]],
+  ['I don’t care how they combine codes as long as nobody makes money on us.', [cash]],
+  ['Refunds shouldn’t leave people with a discount they didn’t qualify for.', [kept]],
+  ['New customer offers are for new customers. Once.', [each]],
+  ['Two thirds of the list price is my floor, call it 33% off at most.', [off(33)]],
+  ['No one profits, no one signs up twice for the freebie, and no one gets more than 20% off.', [cash, each, off(20)]],
+  ['Send back the coat, pay for the scarf. That’s it.', [kept]],
+  ['Discounts can go as deep as 70%. After a return they have to be earned again.', [kept, off(70)]],
+  ['It must be impossible to walk away with more store credit than you paid for.', [cash]],
+];
 const same = (a: Promise_[], b: Promise_[]) => { const t = (ps: Promise_[]) => ps.map((p) => JSON.stringify(p)).sort().join(); return t(a) === t(b); };
 
 export type Part =
   | { part: string; kind: 'read'; right: boolean; got: Promise_[] | string }
-  | { part: string; kind: 'run'; plain: End; model: End & { calls: number; plans: number; playable: number; leaking: number; onlyModel: number; rules: number; passed: number; problems: number } };
+  | { part: string; kind: 'run'; plain: End; model: End & { calls: number; plans: number; playable: number; leaking: number; onlyModel: number; proposed: number; passed: number; problems: number } };
 interface End { status: Report['status']; leaks: number; worst: number; heist: number; left: number; rules: number }
 
 const end = (r: Report): End => ({ status: r.status, leaks: r.leaks.length, worst: r.worstBefore, heist: r.heist?.before.loss ?? 0, left: r.worstAfter, rules: r.patch?.guards.length ?? 0 });
@@ -74,7 +97,7 @@ export async function compare(seed: number, model: Model, modelCalls: number): P
     part: `run ${seed}`, kind: 'run', plain: end(plain.report),
     model: {
       ...end(report), calls: report.model.calls, plans: tried.length, playable: tried.filter((t) => !t.includes(': refused.')).length, leaking: tried.filter((t) => t.includes('the store loses')).length,
-      onlyModel: report.leaks.filter((l) => l.foundBy === 'model' && !ids.has(l.id)).length, rules: rules.length, passed: rules.filter((f) => f.status === 'passed').length,
+      onlyModel: report.leaks.filter((l) => l.foundBy === 'model' && !ids.has(l.id)).length, proposed: rules.length, passed: rules.filter((f) => f.status === 'passed').length,
       problems: events.filter((e) => e.type === 'model.problem').length,
     },
   };
@@ -104,14 +127,14 @@ export function paced(model: Model, perMinute: number, rest = (ms: number) => ne
   };
 }
 
-async function read(settings: Settings, i: number): Promise<Extract<Part, { kind: 'read' }>> {
-  const [words, right] = EXAM[i]!;
+async function read(settings: Settings, i: number, exam = EXAM, label = 'read'): Promise<Extract<Part, { kind: 'read' }>> {
+  const [words, right] = exam[i]!;
   const req = new Request('http://localhost/api/words', { method: 'POST', body: JSON.stringify({ words, store: formatStore(SHOP) }) });
   // Every sentence is a visitor of its own, so the page's limit for one visitor doesn't get in the way.
-  const res = await makeApi(settings).words(req, `exam ${i}`);
+  const res = await makeApi(settings).words(req, `${label} ${i}`);
   const body = await res.json() as Intent & { error?: string };
   if (body.error && /busy/.test(body.error)) throw new UsedUp(body.error);
-  return { part: `read ${i + 1}`, kind: 'read', right: res.ok && same(body.promises, right), got: body.error ?? body.promises };
+  return { part: `${label} ${i + 1}`, kind: 'read', right: res.ok && same(body.promises, right), got: body.error ?? body.promises };
 }
 
 export function summary(parts: Part[], name: string) {
@@ -120,11 +143,11 @@ export function summary(parts: Part[], name: string) {
   const sum = (f: (p: (typeof runs)[number]) => number) => runs.reduce((n, p) => n + f(p), 0);
   return {
     model: name,
-    reading: { sentences: reads.length, right: reads.filter((r) => r.right).length },
+    reading: { sentences: reads.length, right: reads.filter((r) => r.right).length, wrong: reads.filter((r) => !r.right).map((r) => r.part) },
     runs: {
       stores: runs.length, calls: sum((r) => r.model.calls), modelProblems: sum((r) => r.model.problems),
       plansFromTheModel: sum((r) => r.model.plans), playable: sum((r) => r.model.playable), thatLeak: sum((r) => r.model.leaking), tricksOnlyTheModelFound: sum((r) => r.model.onlyModel),
-      rulesFromTheModel: sum((r) => r.model.rules), thatPassedAllChecks: sum((r) => r.model.passed),
+      rulesFromTheModel: sum((r) => r.model.proposed), thatPassedAllChecks: sum((r) => r.model.passed),
       withoutModel: { fixed: runs.filter((r) => r.plain.status === 'fixed').length, leaks: sum((r) => r.plain.leaks), rules: sum((r) => r.plain.rules) },
       withModel: { fixed: runs.filter((r) => r.model.status === 'fixed').length, leaks: sum((r) => r.model.leaks), rules: sum((r) => r.model.rules) },
     },
@@ -147,7 +170,9 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').at(-1
   let usedUp = false;
   const model = paced(chatModel(settings.model), perMinute, undefined, () => { usedUp = true; });
   try {
-    for (let i = 0; i < EXAM.length; i++) if (!done.has(`read ${i + 1}`)) { keep(await read(settings, i)); await new Promise((r) => setTimeout(r, 60_000 / perMinute)); }
+    // The second twenty sentences are asked only when wanted: npm run bench:model -- 0 unseen
+    const [exam, label] = process.argv[3] === 'unseen' ? [EXAM_UNSEEN, 'read unseen'] as const : [EXAM, 'read'] as const;
+    for (let i = 0; i < exam.length; i++) if (!done.has(`${label} ${i + 1}`)) { keep(await read(settings, i, exam, label)); await new Promise((r) => setTimeout(r, 60_000 / perMinute)); }
     for (let s = FIRST; s < FIRST + stores; s++) if (!done.has(`run ${s}`)) {
       const p = await compare(s, model, settings.modelCalls);
       if (usedUp) throw new UsedUp('The model stays busy.');

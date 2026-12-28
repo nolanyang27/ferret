@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { compare, EXAM, paced, summary, UsedUp } from '../bench/model.ts';
+import { compare, EXAM, EXAM_UNSEEN, paced, summary, UsedUp } from '../bench/model.ts';
 import type { Model } from '../src/agents/model.ts';
 
 const scripted = (answers: (() => { name: string; args: unknown }[])[]): Model => {
@@ -15,8 +15,11 @@ test('counts what a model tried, what could be played and what came of it', asyn
   const p = await compare(6001, model, 12);
   expect(p.model.calls).toBeGreaterThanOrEqual(2);
   expect(p.model.onlyModel).toBe(0);
+  // The rules in the final fix, not the ones the model wrote along the way.
+  expect(p.model.rules).toBe(p.plain.rules);
+  expect(p.model.proposed).toBe(0);
   const s = summary([p, { part: 'read 1', kind: 'read', right: true, got: [] }], 'scripted');
-  expect(s.reading).toEqual({ sentences: 1, right: 1 });
+  expect(s.reading).toEqual({ sentences: 1, right: 1, wrong: [] });
   expect(s.runs.stores).toBe(1);
 }, 60_000);
 
@@ -35,5 +38,7 @@ test('spaces calls out, waits for a busy model, and stops when it stays busy', a
 
 test('every sentence in the reading test has an answer the page could give', () => {
   for (const [words, right] of EXAM) { expect(words.length).toBeLessThan(600); expect(right.length).toBeGreaterThan(0); }
-  expect(new Set(EXAM.map(([w]) => w)).size).toBe(EXAM.length);
+  const all = [...EXAM, ...EXAM_UNSEEN];
+  for (const [words, right] of EXAM_UNSEEN) { expect(words.length).toBeLessThan(600); expect(right.length).toBeGreaterThan(0); }
+  expect(new Set(all.map(([w]) => w)).size).toBe(all.length);
 });

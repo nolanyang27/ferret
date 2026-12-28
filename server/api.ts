@@ -1,5 +1,6 @@
-/** The three calls the page makes. Written once, with web Requests, and used by both the Vercel functions and server/node.ts. */
+/** The four calls the page makes. Written once, with web Requests, and used by both the Vercel functions and server/node.ts. */
 import { converse, Guarded, type ToolSpec } from '../src/agents/model.ts';
+import { readPolicy } from '../src/agents/policy.ts';
 import { readerSystem, readerTask, SET_PROMISES } from '../src/agents/prompts.ts';
 import { runFerret } from '../src/agents/run.ts';
 import { parseStore } from '../src/core/language.ts';
@@ -11,6 +12,7 @@ const MAX_BODY = 100_000;
 const MAX_PRODUCTS = 40;
 const MAX_RULES = 25;
 const MAX_MEMORY = 200;
+const MAX_POLICY = 6000;
 const RUN_LIMIT_MS = 100_000;
 
 export interface Settings { model: ModelSettings | null; modelCalls: number; runs: number; words: number }
@@ -20,7 +22,7 @@ export function readSettings(env: Record<string, string | undefined>): Settings 
   const number = (name: string, otherwise: number) => { const n = Number(env[name]); return Number.isInteger(n) && n > 0 ? n : otherwise; };
   const key = env.FERRET_MODEL_KEY?.trim();
   return {
-    model: key ? { key, name: env.FERRET_MODEL?.trim() || 'gemini-3.5-flash-lite', url: env.FERRET_MODEL_URL?.trim() || 'https://generativelanguage.googleapis.com/v1beta/openai' } : null,
+    model: key ? { key, name: env.FERRET_MODEL?.trim() || 'gemini-3.5-flash-lite', url: env.FERRET_MODEL_URL?.trim() || 'https://generativelanguage.googleapis.com/v1beta/openai', effort: env.FERRET_MODEL_EFFORT?.trim() || (env.FERRET_MODEL ? undefined : 'medium') } : null,
     modelCalls: number('FERRET_MODEL_CALLS', 12),
     runs: number('FERRET_RUNS_PER_10_MINUTES', 20),
     words: 10,
@@ -84,6 +86,20 @@ export function makeApi(settings: Settings) {
       }, 2, req.signal);
       if (promises.length) return json({ words, promises } satisfies Intent);
       throw problem ? new Refused(502, problem) : new Refused(422, 'Ferret couldn’t find a limit it can check in that.');
+    }),
+
+    /** A written policy in, rule lines out, each with the words it came from. Nothing is added to the store until a person says so. */
+    policy: (req: Request, visitor: string) => answer(async () => {
+      if (!settings.model) throw new Refused(503, 'No AI model is connected, so a written policy can’t be read. You can still type the rules.');
+      const job = await readBody(req);
+      const store = readStore(job);
+      const policy = typeof job.policy === 'string' ? job.policy.trim() : '';
+      if (!policy || policy.length > MAX_POLICY) throw new Refused(400, `Paste a policy of up to ${MAX_POLICY.toLocaleString('en-US')} characters.`);
+      mayRead(visitor);
+      let problem = '';
+      const reading = await readPolicy(new Guarded(chatModel(settings.model), (text) => { problem = text.split('. ')[0]!.replace(/\.?$/, '.'); }, 5), store, policy, req.signal);
+      if (reading.lines.length + reading.leftOut.length + reading.refused.length > 0) return json(reading);
+      throw problem ? new Refused(502, problem) : new Refused(422, 'Ferret couldn’t find any rules in that.');
     }),
   };
 }

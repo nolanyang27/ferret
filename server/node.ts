@@ -33,9 +33,10 @@ export function serve(env = process.env, root = dist) {
     const path = new URL(req.url ?? '/', 'http://localhost').pathname;
     try {
       if (path === '/api/health') return void await send(await api.health(), res);
-      if (path === '/api/run' || path === '/api/words') {
+      const call = ({ '/api/run': api.run, '/api/words': api.words, '/api/policy': api.policy } as Record<string, typeof api.run | undefined>)[path];
+      if (call) {
         if (req.method !== 'POST') return void res.writeHead(405, { allow: 'POST' }).end();
-        return void await send(await (path === '/api/run' ? api.run : api.words)(toRequest(req, res), visitor), res);
+        return void await send(await call(toRequest(req, res), visitor), res);
       }
       if (req.method !== 'GET' && req.method !== 'HEAD') return void res.writeHead(405).end();
       const wanted = join(root, normalize(decodeURIComponent(path)));
