@@ -81,6 +81,20 @@ export const VIEWS: Record<'wide' | 'tall', Record<Shot, View>> = {
 /** Where the readable receipt hangs on the screen: middle, lower edge, height (all as a share of the screen), distance and turn. */
 export type Place = [number, number, number, number, number];
 export const PLACES: Record<'wide' | 'tall', Record<Shot, Place>> = {
-  wide: { front: [0.84, 0.86, 0.98, 5.4, -0.42], hunt: [0.84, 0.8, 0.86, 5.4, -0.42], read: [0.73, 0.95, 1.14, 5, -0.13], work: [0.8, 0.6, 0.62, 5.4, -0.3], done: [0.8, 0.6, 0.62, 5, -0.3], turn: [0.8, 0.95, 0.95, 5.4, -0.3] },
+  wide: { front: [0.825, 0.86, 0.98, 5.4, -0.42], hunt: [0.84, 0.8, 0.86, 5.4, -0.42], read: [0.73, 0.95, 1.14, 5, -0.13], work: [0.8, 0.6, 0.62, 5.4, -0.3], done: [0.8, 0.6, 0.62, 5, -0.3], turn: [0.8, 0.95, 0.95, 5.4, -0.3] },
   tall: { front: [0.68, 0.475, 0.4, 4.6, -0.3], hunt: [0.7, 0.44, 0.62, 4.6, -0.3], read: [0.5, 0.88, 1.05, 4.6, -0.12], work: [0.5, 0.9, 1.05, 4.6, -0.14], done: [0.5, 0.9, 1.05, 4.6, -0.14], turn: [0.6, 0.95, 1, 4.6, -0.2] },
 };
+/** A tablet held upright shows its first screen the way a phone does, so the receipt fits. */
+export const shapeOf = (w: number, h: number) => (w > 700 && w >= h ? 'wide' : 'tall');
+
+/** Where the receipt hangs. On a short phone it shrinks, so its first line stays clear of the bar at the top. */
+export function placeFor(shape: 'wide' | 'tall', shot: Shot, h: number): Place {
+  const [x, low, tall, off, face] = PLACES[shape][shot];
+  return [x, low, shape === 'wide' ? tall : Math.min(tall, (low - 52 / h) * 1.25), off, face];
+}
+
+/** How wide the receipt is on the screen. `long` is its height for each bit of width. A phone's first screen fills the room above the headline. */
+export function paperWidth(shape: 'wide' | 'tall', shot: Shot, [, low, tall]: Place, long: number, w: number, h: number): number {
+  if (shape === 'wide') return (tall * 0.98 * h) / 2;
+  return shot === 'front' ? Math.min(w * 0.56, 420, (low * h - 68) / long) : Math.min(w * 0.78, tall * h * 0.6);
+}

@@ -14,7 +14,7 @@
 .is-night .land-tag { background: #fff; color: #14191e; }
 .land-top { position: absolute !important; top: clamp(24px, 5vw, 56px); right: var(--gutter); display: flex; flex-wrap: wrap; flex-direction: row-reverse; justify-content: flex-start; align-items: center; gap: 8px 10px; max-width: 64%; }
 .land-top .tabs { margin: 0; padding: 0; }
-.land-top .map-tells { margin: 0; font-size: 1.125rem; padding: 7px 12px; border-radius: var(--radius); background: color-mix(in srgb, var(--wall) 88%, transparent); }
+.land-top .map-tells { margin: 0; font-size: 1.125rem; padding: 7px 12px; border-radius: var(--radius); background: var(--wall); }
 .is-near .map-tells { display: none; }
 .land-top .quiet { background: color-mix(in srgb, var(--paper) 72%, transparent); border-color: transparent; }
 .is-night .land-top .quiet { background: rgb(255 255 255 / .11); }

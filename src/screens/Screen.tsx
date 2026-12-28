@@ -193,7 +193,7 @@ export function Screen(p: ScreenProps) {
   const setup = p.store && (
     <Setup store={p.store} intent={p.intent} approved={live.map(tidy)} onShowApproved={() => setDialog('approved')} onAdd={() => setDialog('rule')} onRemove={p.onRemoveRule} onEditIntent={() => setDialog('intent')}
       onEditStore={p.onStoreText && p.storeText !== undefined ? () => setDialog('store') : undefined} onReset={p.canReset && p.onReset ? () => setDialog('reset') : undefined}
-      workers={p.model.kind === 'ready' ? 'Four AI agents, with a language model beside Ferret’s own search and prover.' : p.network && hasLongGame(p.store) ? 'Four agents, on Ferret’s own trained network and plain code.' : 'Four agents, on plain code.'}
+      workers={p.model.kind === 'ready' ? 'Four AI agents, with a language model beside Ferret’s own search and prover.' : p.network && hasLongGame(p.store) ? 'Four agents, on Ferret’s own trained network, search and prover.' : 'Four agents, on Ferret’s own search and prover.'}
       model={p.model.kind === 'none' ? <p className="small">No language model connected.</p>
         : <label className="model"><input type="checkbox" role="switch" checked={p.model.kind !== 'off'} onChange={(e) => p.onUseModel(e.target.checked)} /> <span>Language model{p.model.kind === 'ready' && `: ${p.model.name}`}</span></label>} />
   );

@@ -7,7 +7,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import type { Wall } from '../wall-types';
 import { CONTEXT, DAY, filmPass, HASH, mustBeQuick, NIGHT, nightBloom, pace, SHADOW } from './film';
-import { hang, PLACES, TOP, VIEWS, type Hung, type Place, type Shot, type View } from './layout';
+import { hang, paperWidth, placeFor, shapeOf, TOP, VIEWS, type Hung, type Place, type Shot, type View } from './layout';
 import { print, type Slip } from './slip';
 
 /** A rule as it stands in the room: holding, on trial, or turned down and falling. */
@@ -195,7 +195,7 @@ export function draw3d(canvas: HTMLCanvasElement, { small, still, onSlow }: { sm
   const moveTapes = (dt: number) => {
     let moving = false;
     // The newest hangs in front. The older ones hang further back, each a clear line above it as the camera sees them.
-    const held = tapes.filter((t) => !t.going), wide = w > 700, eye = VIEWS[wide ? 'wide' : 'tall'][want?.shot ?? 'front'], low = wide && want?.shot === 'done' ? -0.42 : 0.95;
+    const held = tapes.filter((t) => !t.going), wide = shapeOf(w, h) === 'wide', eye = VIEWS[wide ? 'wide' : 'tall'][want?.shot ?? 'front'], low = wide && want?.shot === 'done' ? -0.42 : 0.95;
     held.forEach((t, i) => {
       const k = held.length - 1 - i, z = 6.2 - k * 0.7, far = (eye[2] - z) / (eye[2] - 6.2), to = [k % 2 ? 0.7 : -0.4, eye[1] + (low - eye[1] + k * (low < 0 ? 0.5 : 0.57)) * far, z] as const, a = t.own.at.value;
       if (!a.z) a.set(...to);
@@ -259,7 +259,7 @@ export function draw3d(canvas: HTMLCanvasElement, { small, still, onSlow }: { sm
 
   const step = (dt: number) => {
     if (!want) return false;
-    const shape = w > 700 ? 'wide' : 'tall', to = VIEWS[shape][want.shot], at = PLACES[shape][want.shot];
+    const shape = shapeOf(w, h), to = VIEWS[shape][want.shot], at = placeFor(shape, want.shot, h);
     let moving = moveTapes(dt);
     const slide = (a: number[], b: readonly number[], speed: number) => b.map((v, i) => { const x = near(a[i]!, v, dt, speed); if (Math.abs(x - v) > 0.002) moving = true; return x; });
     now.view = now.view && !fresh ? slide(now.view, to, 2) as View : [...to];
@@ -280,11 +280,10 @@ export function draw3d(canvas: HTMLCanvasElement, { small, still, onSlow }: { sm
     if (leaving && now.drop < 0.03) { leaving = false; reprint(); }
     slip.visible = now.drop > 0.01 && sheet.width > 0 && Boolean(slipKey);
     if (slip.visible) {
-      const [px, low, tall, off, face] = now.place;
+      const [px, low, , off, face] = now.place;
       const ray = (a: number, b: number) => { const d = new THREE.Vector3(a * 2 - 1, 1 - b * 2, 0.5).unproject(camera).sub(camera.position); return d.multiplyScalar(off / -d.z).add(camera.position); };
       // The paper always has the same width on screen. A long one runs off the top, and feeds up as it prints.
-      const wideAt = shape === 'wide' ? tall * 0.98 * h / 2 : Math.min(w * 0.78, tall * h * 0.6);
-      const ratioOf = sheet.height / sheet.width, highPx = Math.min(wideAt * ratioOf, h * 1.75), share = highPx / h;
+      const ratioOf = sheet.height / sheet.width, wideAt = paperWidth(shape, want.shot, now.place, ratioOf, w, h), highPx = Math.min(wideAt * ratioOf, h * 1.75), share = highPx / h;
       const over = Math.max(0, share - low + 0.04), feed = Math.min(over, Math.max(0, (1 - now.printed) * share - (low < 0.75 ? 0.12 : 0.2)));
       now.feed = near(now.feed, feed, dt, 4); if (Math.abs(now.feed - feed) > 0.002) moving = true;
       const lowNow = low + now.feed - (1 - ease(Math.min(1, now.drop))) * (share + 0.3);
@@ -338,6 +337,8 @@ export function draw3d(canvas: HTMLCanvasElement, { small, still, onSlow }: { sm
   function size(nw: number, nh: number) {
     w = Math.max(4, nw); h = Math.max(4, nh);
     renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); composer.setPixelRatio(ratio); composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); wake();
+    // A new size wipes the picture, so it is drawn again before anyone can see the gap.
+    if (want && !closed) { step(0); paint(true); }
   }
 
   return {

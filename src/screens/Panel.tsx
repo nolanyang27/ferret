@@ -1,7 +1,7 @@
 import { createContext, use, type ReactNode } from 'react';
 import type { CheckName, Intent, Product, Report } from './core-types';
 import type { FixView, RunView } from './view';
-import { VIA_TEXT, replayOf, theftLine, tidy } from './view';
+import { viaText, replayOf, theftLine, tidy } from './view';
 import { money } from './money';
 import { Told } from './Told';
 import { Ticket } from './Tickets';
@@ -170,13 +170,14 @@ function Now(p: PanelProps) {
   if (fix) {
     const rejected = view.phase === 'rejected';
     const forCustomers = fix.checks.at(-1)?.check === 'normal_same';
+    const leakNo = Math.max(1, view.jobs.indexOf(view.job?.id ?? '') + 1);
     const tries = view.fixes.filter((f) => f.fix.round === fix.fix.round).length;
     const title = rejected ? (forCustomers ? 'Turned down. Honest customers would pay more.' : 'Turned down. The trick still works.')
-      : tries > 1 ? 'The Fixer tries another rule.' : fix.fix.round > 1 ? 'The Fixer takes on the next leak.' : 'The Fixer writes a rule.';
+      : tries > 1 ? 'The Fixer tries another rule.' : leakNo > 1 ? 'The Fixer takes on the next leak.' : 'The Fixer writes a rule.';
     return (
       <Sheet title={title} tone={rejected ? 'bad' : undefined} actions={<>{skip}{pause}</>}>
-        {view.job && <p className="job">Leak {fix.fix.round}: {tidy(view.job.headline)}</p>}
-        <Ticket lines={fix.fix.text.map(tidy)} state={rejected ? 'rejected' : 'new'} note={`Try ${tries}, written by ${VIA_TEXT[fix.fix.via]}`} />
+        {view.job && <p className="job">Leak {leakNo}: {tidy(view.job.headline)}</p>}
+        <Ticket lines={fix.fix.text.map(tidy)} state={rejected ? 'rejected' : 'new'} note={`Try ${tries}, written by ${viaText(fix.fix.via, 'fixer')}`} />
         {!rejected && <p className="lede">{fix.fix.why}</p>}
         <CheckList fix={fix} brief={rejected ? 'failures' : false} />
       </Sheet>
@@ -247,7 +248,7 @@ function Ending(p: PanelProps & { report: Report }) {
         : <><button type="button" className="press" onClick={() => report.patch && p.onApprove(report.patch.hash)}>{many ? `Approve these ${lines.length} rules` : 'Approve this rule'}</button><button type="button" className="quiet" onClick={p.onDecline}>{many ? 'Turn them down' : 'Turn it down'}</button></>}>
       {p.stale && <Notice tone="bad" title="The store changed after this rule was tested.">Run it again so the rules are checked against the store as it is now.</Notice>}
       {many || lines.length ? <Ticket lines={lines} state={p.declined ? 'rejected' : 'new'} note={p.declined ? 'Not in use' : 'Waiting for you. No agent can turn a rule on.'} /> : null}
-      {passed && !p.declined && <><p className="lede">{returnsLine(report) ?? tidy(passed.checks.find((c) => c.check === 'normal_same')?.detail ?? '')}</p>{p.besideWall ? <p className="all-passed"><span className="check-mark" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9" /></svg></span>All three checks passed.{report.returns && (report.returns.less || report.returns.refused) ? ' They cover prices, not refunds, so weigh the line above before you approve.' : ''}</p> : <CheckList fix={passed} brief />}</>}
+      {passed && !p.declined && <><p className="lede weigh">{returnsLine(report) ?? tidy(passed.checks.find((c) => c.check === 'normal_same')?.detail ?? '')}</p>{p.besideWall ? <p className="all-passed"><span className="check-mark" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9" /></svg></span>All three checks passed.{report.returns && (report.returns.less || report.returns.refused) ? ' They cover prices, not refunds, so weigh the line above before you approve.' : ''}</p> : <CheckList fix={passed} brief />}</>}
       {p.declined && <p className="lede">Your rules are exactly as they were, so the leak is still open.</p>}
     </Sheet>
   );

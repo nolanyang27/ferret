@@ -1,6 +1,6 @@
 /** The same room without 3D graphics: same places, same camera, drawn once per change with a plain canvas. */
 import type { Picture, Showing } from './scene';
-import { extraLength, fairLength, hang, PLACES, TOP, VIEWS, type Hung, type View } from './layout';
+import { extraLength, fairLength, hang, paperWidth, placeFor, shapeOf, TOP, VIEWS, type Hung, type View } from './layout';
 import { print } from './slip';
 import type { Wall } from '../wall-types';
 
@@ -22,7 +22,7 @@ function lens([x, y, z, tx, ty, tz, fov]: View, w: number, h: number) {
 export function drawFlat(canvas: HTMLCanvasElement): Picture {
   const g = canvas.getContext('2d')!, sheet = document.createElement('canvas');
   let want: Showing | null = null, wall: Wall | null = null, hung: Hung | null = null, deep: number[] = [], w = 4, h = 4, due = 0;
-  const view = () => VIEWS[w > 700 ? 'wide' : 'tall'][want!.shot];
+  const view = () => VIEWS[shapeOf(w, h)][want!.shot];
   const draw = () => {
     due = 0;
     if (!want) return;
@@ -44,14 +44,14 @@ export function drawFlat(canvas: HTMLCanvasElement): Picture {
     if (hung && want.lost) for (const i of deep) { const o = hung.order[i]!; if (o < want.tried) strip(hung.spots[i]!.x, hung.spots[i]!.z, hung.spots[i]!.seed, want.lost[o]! / hung.top); }
     if (hung && want.stray) strip(-1.7, 5.6, 71.3, Math.min(1.12, want.stray / hung.top));
     (want.tapes ?? []).filter((t) => t.state === 'up').reverse().forEach((t, i, all) => {
-      // The oldest first, so the newest is in front.
-      const back = all.length - 1 - i, [x0, y0, d0] = at(-15, 0.95 + back * 0.46, 6.2 - back * 1.1), [x1, y1] = at(15, 0.95 + back * 0.46, 6.2 - back * 1.1), high = (0.46 * k) / d0;
-      g.save(); g.translate(x0, y0); g.rotate(Math.atan2(y1 - y0, x1 - x0) + (back % 2 ? 0.012 : -0.01)); g.fillStyle = want!.night ? '#d9ac1e' : '#ffd02b'; g.fillRect(-60, -high / 2, x1 - x0 + 120, high);
+      // The oldest first, so the newest is in front. Each keeps a row of its own, so all of them can be read.
+      const back = all.length - 1 - i, [x0, base0, d0] = at(-15, 0.95, 6.2), [x1, base1] = at(15, 0.95, 6.2), high = Math.min((0.46 * k) / d0, h * 0.075), mid = h * (shapeOf(w, h) === 'wide' ? 0.36 : 0.4) - back * high * 1.14, tilt = (base1 - base0) / 2, y0 = mid - tilt, y1 = mid + tilt;
+      g.save(); g.translate(x0, y0); g.rotate(Math.atan2(y1 - y0, x1 - x0)); g.fillStyle = want!.night ? '#d9ac1e' : '#ffd02b'; g.fillRect(-60, -high / 2, x1 - x0 + 120, high);
       g.fillStyle = '#1b1600'; g.font = `720 ${high * 0.62}px Archivo, Arial, sans-serif`; g.textBaseline = 'middle'; for (let x = high; x < x1 - x0; x += g.measureText(t.text).width + high * 1.5) g.fillText(t.text, x, high * 0.04); g.restore();
     });
     if (want.slip) {
       print(want.slip, sheet);
-      const [px, low, tall] = PLACES[w > 700 ? 'wide' : 'tall'][want.shot], across = w > 700 ? tall * 0.98 * h / 2 : Math.min(w * 0.78, tall * h * 0.6), high = across * sheet.height / sheet.width;
+      const shape = shapeOf(w, h), at = placeFor(shape, want.shot, h), [px, low] = at, long = sheet.height / sheet.width, across = paperWidth(shape, want.shot, at, long, w, h), high = across * long;
       g.save(); g.shadowColor = 'rgb(10 20 30 / .35)'; g.shadowBlur = 40; g.shadowOffsetY = 18; g.transform(1, -0.035, 0, 1, px * w - across / 2, low * h - high + 8); g.drawImage(sheet, 0, 0, across, high); g.restore();
     }
   };

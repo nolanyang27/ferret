@@ -19,6 +19,8 @@ export interface RunView {
   fixes: FixView[];
   /** The leak the Fixer is working on. */
   job?: Leak;
+  /** The leaks the Fixer has been handed so far, each once. A leak's number is its place here. */
+  jobs: string[];
   /** What a shopper could still take, once a fix has passed. */
   worstLeft?: number;
   /** The Auditor's own hunt through the repaired store. */
@@ -35,7 +37,7 @@ export interface RunView {
 export function viewOf(events: RunEvent[]): RunView {
   const v: RunView = {
     phase: 'idle', round: 0, tried: 0, leaking: 0, worst: 0,
-    leaks: [], fixes: [], audit: { tried: 0, leaking: 0 }, proofs: [], problems: [], model: null, note: '',
+    leaks: [], jobs: [], fixes: [], audit: { tried: 0, leaking: 0 }, proofs: [], problems: [], model: null, note: '',
   };
   for (const e of events) {
     v.round = e.round;
@@ -48,7 +50,7 @@ export function viewOf(events: RunEvent[]): RunView {
         if (e.agent === 'auditor' && v.phase !== 'theft') { v.phase = 'auditing'; v.audit = { tried: e.tried, leaking: e.leaking }; }
         break;
       case 'agent.started': if (e.agent === 'auditor') { v.phase = 'auditing'; v.audit = { tried: 0, leaking: 0 }; } break;
-      case 'agent.handoff': if (e.to === 'fixer') v.job = e.leak; break;
+      case 'agent.handoff': if (e.to === 'fixer') { v.job = e.leak; if (e.leak && !v.jobs.includes(e.leak.id)) v.jobs = [...v.jobs, e.leak.id]; } break;
       case 'leak.found':
         v.leaks = [...v.leaks, e.leak];
         // From here on the number on screen is the biggest leak we can show, not a passing search reading.
@@ -115,8 +117,11 @@ export const AGENT_NAME: Record<Actor, string> = {
 };
 
 export const VIA_TEXT: Record<Via, string> = {
-  search: 'plain code', network: 'Ferret’s network', model: 'language model', memory: 'memory', proof: 'the prover', person: 'a person', system: 'the system',
+  search: 'Ferret’s own code', network: 'Ferret’s network', model: 'language model', memory: 'memory', proof: 'the prover', person: 'a person', system: 'the system',
 };
+
+/** Who did it, by name. Ferret's own code is a different part for each agent. */
+export const viaText = (via: Via, agent: Actor) => (via !== 'search' ? VIA_TEXT[via] : agent === 'fixer' ? 'the built-in Fixer' : agent === 'cashier' ? 'Ferret’s own till' : agent === 'shopper' || agent === 'auditor' ? 'Ferret’s own search' : VIA_TEXT.search);
 
 /** One stretch of work by one agent, and what it handed on. */
 export interface Turn { key: string; agent: Actor; via: Via; did: string; mood: 'plain' | 'bad' | 'good'; /** One tool's result: later work starts a new card. */ own?: boolean; /** New leaks counted on this card. */ fresh?: number }

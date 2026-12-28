@@ -3,7 +3,7 @@ import type { Guard, Leak } from './core-types';
 import { slipOfOrder, type Slip } from './hall/slip';
 import type { Wall, WallSource } from './wall-types';
 
-/** The receipt a person asked to read, or on the first screen the order that takes the most. */
+/** The receipt a person asked to read, or on the first screen the clearest theft. */
 export function useSlip(source: WallSource | undefined, wall: Wall | null | undefined, store: string, guards: Guard[], example: boolean, scene: string) {
   const [got, set] = useState<{ from: WallSource; scene: string; i: number; slip: Slip }>();
   const show = async (i: number, own = guards) => {
@@ -12,8 +12,7 @@ export function useSlip(source: WallSource | undefined, wall: Wall | null | unde
   };
   useEffect(() => {
     if (!example || !wall) return;
-    const worst = wall.lost.reduce((a, l, i) => (l > wall.lost[a]! ? i : a), 0);
-    if (wall.lost[worst]) void show(worst, []);
+    if (wall.clearest !== null) void show(wall.clearest, []);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `show` only reads what is listed here
   }, [source, wall, example]);
   const mine = got && got.from === source && got.scene === scene ? got : undefined;

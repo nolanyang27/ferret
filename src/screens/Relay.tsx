@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Actor, RunEvent } from './core-types';
 import { Permissions } from './Permissions';
 import type { AskGate, LogLine, Tools } from './trust-types';
-import { AGENT_NAME, VIA_TEXT, logText, turnsOf } from './view';
+import { AGENT_NAME, viaText, logText, turnsOf } from './view';
 
 const LANES: { id: Actor; job: string }[] = [
   { id: 'shopper', job: 'Hunts for a leak' },
@@ -63,7 +63,7 @@ export function Relay({ events, waitingForPerson, approved, tools, ask, log }: P
                 {prev && a !== b && <i aria-hidden="true" className={a < b ? 'from-above' : 'from-below'} style={{ ['--span' as string]: Math.abs(a - b) }} />}
                 <span className="turn-who">{AGENT_NAME[t.agent]}</span>
                 <p>{t.did}</p>
-                <small>{VIA_TEXT[t.via]}</small>
+                <small>{viaText(t.via, t.agent)}</small>
               </li>
             );
           })}
@@ -84,7 +84,7 @@ export function Relay({ events, waitingForPerson, approved, tools, ask, log }: P
           <ol>
             {events.map((e) => (
               <li key={e.seq} className={e.type === 'tool.denied' || e.type === 'model.problem' ? 'is-bad' : ''}>
-                <time>{(e.t / 1000).toFixed(2)} s</time><b>{AGENT_NAME[e.agent]}</b><span>{logText(e)}</span><em>{VIA_TEXT[e.via]}</em>
+                <time>{(e.t / 1000).toFixed(2)} s</time><b>{AGENT_NAME[e.agent]}</b><span>{logText(e)}</span><em>{viaText(e.via, e.agent)}</em>
               </li>
             ))}
           </ol>

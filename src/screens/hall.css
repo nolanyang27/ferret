@@ -116,17 +116,22 @@
   .bench:not(.is-front) .hall { bottom: auto; height: 62svh; }
   .bench:not(.is-front) .hall::after { opacity: 1; background: linear-gradient(0deg, var(--wall) 2%, transparent 22%); }
   .is-full .panel { padding-top: calc(50svh - 60px); }
-  .at-theft .hall { height: 74svh !important; }
-  .at-theft .panel { padding-top: calc(74svh - 60px); }
+  /* On a short phone the receipt gives way, so the whole headline stands clear of the buttons and the line under them. */
+  .bench { --read: max(240px, min(74svh, 100svh - 258px)); }
+  .at-theft .hall { height: var(--read) !important; }
+  .at-theft .panel { padding-top: calc(var(--read) - 60px); }
   .bench.is-work .hall { height: 44svh; }
   .is-work .panel { padding-top: calc(35svh - 60px); }
-  .bench.is-work.has-slip .hall { height: 74svh; }
-  .is-work.has-slip .panel { padding-top: calc(70svh - 60px); }
+  .bench.is-work.has-slip .hall { height: var(--read); }
+  .is-work.has-slip .panel { padding-top: calc(var(--read) - 4svh - 60px); }
   .is-listing .hall { display: none; }
   .is-listing .panel { padding-top: 20px; }
   .is-work .stage { padding: 8px var(--gutter) 24px; }
   .panel .actions { position: sticky; bottom: 0; background: var(--wall); padding-block: 10px max(12px, env(safe-area-inset-bottom)); margin: 0 calc(var(--gutter) * -1) -34px; padding-inline: var(--gutter); z-index: 5; }
   .is-work .panel { padding-bottom: 20px; }
+  /* What the rules cost ordinary shoppers comes before the rules, so nobody reaches Approve without passing it. */
+  .panel-body:has(.weigh) { display: flex; flex-direction: column; }
+  .panel-body .weigh { order: -1; }
   .is-work .panel .actions { margin-bottom: 0; }
   .is-front .panel .actions { position: static; margin: 0; padding: 0; background: none; }
   .stage .tabs { justify-content: flex-start; flex-wrap: wrap; }
@@ -176,6 +181,13 @@
   .price-row > button { grid-column: 3; grid-row: 1; }
   .price-row > .dollar { grid-column: 1; }
   .price-row > .dollar + input { grid-column: 2 / 4; }
+}
+
+/* A short phone, such as one with its address bar showing: the words start higher and run on below, instead of climbing over the receipt. */
+@media (max-width: 700px) and (max-height: 760px) {
+  .is-front .panel { justify-content: flex-start; padding-top: calc(46svh - 60px); }
+  .is-front .hall { bottom: auto; height: 95svh; }
+  .is-front .hall::after { background: linear-gradient(0deg, var(--wall) 44%, transparent 58%); }
 }
 
 /* your turn: the same room again, this time in your hands */

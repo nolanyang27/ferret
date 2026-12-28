@@ -178,4 +178,4 @@ A set of test stores is fair once. Whenever something was corrected, new stores 
 
 ## Tests
 
-`npm test`: 235 of 235 pass.
+`npm test`: 244 of 244 pass.

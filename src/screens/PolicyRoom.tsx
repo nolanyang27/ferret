@@ -53,11 +53,17 @@ const shelf = (store: string) => store.split('\n').filter((l) => /^\s*(store|pro
 interface Answer { reading: PolicyReading; recorded: boolean; why?: string }
 interface Props extends PolicySource { /** The store on screen, as text. */ storeText?: string; onEditStore?: () => void; onClose: () => void }
 
+/** What was pasted last, so it is still here after a look at the store. */
+let kept = '';
+
+/** On a short phone an answer can land below the screen. */
+const bringUp = (e: HTMLElement | null) => e?.scrollIntoView({ block: 'center' });
+
 /** Paste a policy written for people. The AI turns it into rules, code checks each one, and a person says which count. */
 export function PolicyRoom({ read, model, onUse, replaces, storeText, onEditStore, onClose }: Props) {
   const sample = POLICY_SAMPLE;
   const [mine, setMine] = useState(false);
-  const [drafts, setDrafts] = useState({ sample: sample.policy, mine: '' });
+  const [drafts, setDrafts] = useState({ sample: sample.policy, mine: kept });
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [off, setOff] = useState<number[]>([]);
   const [busy, setBusy] = useState(false);
@@ -105,7 +111,7 @@ export function PolicyRoom({ read, model, onUse, replaces, storeText, onEditStor
           {answer
             ? <PolicyPaper pieces={cut(policy.trim(), answer.reading)} near={near} off={off} onNear={setNear} />
             : <textarea className="paper" aria-label="The policy, in the owner’s words" value={policy} maxLength={LONGEST} readOnly={busy || (!read && !mine)} placeholder="Paste a sales page, an email, or the sign by the till."
-                onChange={(e) => setDrafts((d) => ({ ...d, [mine ? 'mine' : 'sample']: e.target.value }))} />}
+                onChange={(e) => { if (mine) kept = e.target.value; setDrafts((d) => ({ ...d, [mine ? 'mine' : 'sample']: e.target.value })); }} />}
           <p className="small">{nameIn(store)} is {mine ? 'the store on screen' : 'made up'}. It sells {productsIn(store).map((x) => `${x.name} ${x.price}`).join(', ')}.{mine && onEditStore && <> <button type="button" className="link" onClick={onEditStore}>Change what it sells</button></>}</p>
         </section>
 
@@ -144,14 +150,15 @@ export function PolicyRoom({ read, model, onUse, replaces, storeText, onEditStor
               <p>{busy ? 'It picks out each deal and copies the words it came from. This takes a few seconds.' : 'Old offers, jokes and second thoughts can stay in. The AI picks out what counts today and shows the words behind each rule.'}</p>
               {!busy && <p>Then you decide which rules are right, and Ferret tries to rob the store that has them.</p>}
               {!read && mine && <p className="policy-source"><b>No AI is connected here,</b> so only the example can be read. You can still type your rules from the first screen.</p>}
-              {error && <p className="policy-source is-bad" role="alert">{error}</p>}
+              {error && <div className="policy-source is-bad" role="alert" ref={bringUp}><p>{mine ? error.replace(/\s*Try the example, or type the rules yourself.*$/, '') : error}</p>
+                {mine && <div className="policy-next"><button type="button" className="quiet" onClick={() => turn(false)}>Try the example</button>{onEditStore && <button type="button" className="quiet" onClick={onEditStore}>Type the rules yourself</button>}</div>}</div>}
             </div>
           )}
           <div className="actions">
             {answer
               ? <button type="button" className="press" disabled={chosen.length === 0} onClick={() => setError(onUse(`${store}\n${chosen.map((l) => l.line).join('\n')}\n`, mine ? undefined : sample.promises))}>{chosen.length === 1 ? 'Use this rule and rob the store' : `Use ${chosen.length === lines.length ? 'these' : 'the'} ${n(chosen.length)} rules and rob the store`}</button>
               : <button type="button" className="press" disabled={busy || !canRead} onClick={go}>{busy ? 'Reading' : 'Read this policy'}</button>}
-            {answer && error && <p className="policy-source is-bad" role="alert">{error}</p>}
+            {answer && error && <p className="policy-source is-bad" role="alert" ref={bringUp}>{error}</p>}
             {answer && replaces && <p className="small">This takes the place of {replaces}, your own store.</p>}
           </div>
         </section>

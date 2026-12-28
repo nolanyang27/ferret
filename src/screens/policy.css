@@ -19,6 +19,8 @@
 .policy-how p { max-width: 54ch; font-size: 1.1875rem; line-height: 1.5; }
 .policy-rules .policy-source { border: 1.5px solid #7b8791; border-radius: 4px; padding: 8px 14px; font-size: var(--t-small); line-height: 1.4; }
 .policy-rules .policy-source.is-bad { border-color: #ff6a55; }
+.policy-source > p { margin: 0; }
+.policy-next { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
 .found { display: grid; gap: 10px; }
 .found li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: center; animation: drop 380ms var(--ease) calc(var(--i) * 380ms + 320ms) backwards; }
 .found .ticket { grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; cursor: pointer; min-height: 60px; }
