@@ -91,5 +91,6 @@ for (const l of leaks) console.log(`${l.headline}\n   real store: ${l.steps}. Lo
 console.log(JSON.stringify({ ...result, leaks: undefined }, null, 2));
 const far = rows.filter((r) => Math.abs(r.was.cash - r.modelWas.cash) > 3 || Math.abs(r.now.cash - r.modelNow.cash) > 3).slice(0, 5);
 for (const f of far) console.log('DIFFERS', JSON.stringify(f.plan), f.was, f.modelWas.cash, f.now, f.modelNow.cash, f.modelNow.refused);
-writeFileSync(new URL('./result.json', import.meta.url), JSON.stringify(result, null, 2));
+// The app shows this run, so it gets a copy of its own.
+for (const file of ['./result.json', '../src/app/vendure-run.json']) writeFileSync(new URL(file, import.meta.url), `${JSON.stringify(result, null, 2)}\n`);
 process.exit(0);

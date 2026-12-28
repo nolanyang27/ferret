@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Product } from './core-types';
-import { Price, money } from './money';
+import { cashText, Price, money } from './money';
 import type { Heist as Game } from './trust-types';
 import { bagsOf, tidy } from './view';
 
@@ -48,7 +48,7 @@ export function Heist({ before, after, products, onHow }: { before: Game; after?
               <li key={i} style={{ ['--i' as string]: i }}>
                 <div className="roll-text">
                   <strong>{line ? tidy(line.text) : 'Walks in'}</strong>
-                  {line && <b>{line.cash === 0 ? 'no charge' : line.cash > 0 ? `${money(line.cash)} paid` : `${money(-line.cash)} back`}</b>}
+                  {line && <b>{line.cash > 0 ? `${money(line.cash)} paid` : cashText(line.cash, line.text)}</b>}
                   {line?.discounts.map((d) => <small key={d.rule}>{d.name}, {money(d.amount)} off</small>)}
                 </div>
                 <div className="roll-money">

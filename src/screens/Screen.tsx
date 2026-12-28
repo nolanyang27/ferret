@@ -14,6 +14,8 @@ import { Notice, Panel } from './Panel';
 import { PolicyRoom } from './PolicyRoom';
 import type { PolicySource } from './policy-types';
 import { Proof } from './Proof';
+import { RealStore } from './RealStore';
+import type { RealRun } from './real-types';
 import { Relay } from './Relay';
 import { Score } from './Score';
 import { PlayedStage, ShopStage } from './ShopStage';
@@ -90,6 +92,8 @@ export interface ScreenProps {
   guarantee?: { result: Proven; open: () => GuaranteeSource; onDownload?: () => void };
   /** Reads a policy written for people and turns it into rules a person can switch on. */
   policy?: PolicySource;
+  /** The saved run on a real shop server. Shown once a run is over. */
+  real?: RealRun;
   onRetryLoad: () => void;
   onPickStore: (id: string) => void;
   /** Return false to keep the dialog open, for example when the text can't be read. */
@@ -228,6 +232,7 @@ export function Screen(p: ScreenProps) {
         {view.phase === 'done' && report && report.status !== 'stopped' && wall && p.wall && <YourTurn key={p.runKey} source={p.wall} wall={wall} ferret={report.patch?.guards ?? []} />}
         {p.heist && view.phase === 'done' && report && report.status !== 'stopped' && <Heist key={`heist-${p.runKey}`} products={p.store?.products ?? []} before={p.heist.before} after={p.heist.after} onHow={onHow} />}
         {p.proof && report?.patch && finished && <Proof rules={report.patch.text} proof={p.proof} />}
+        {p.real && view.phase === 'done' && report && report.status !== 'stopped' && <RealStore run={p.real} />}
         <Relay tools={p.tools} ask={p.onAskGate} log={p.log} events={play.visible} waitingForPerson={finished && !p.approved && !p.declined} approved={p.approved} />
         {p.approvals && p.onCheckApprovals && <Approvals records={p.approvals} check={p.onCheckApprovals} onDownload={p.onDownloadApprovals} />}
         <Memory entries={p.memory} replaying={p.replaying} result={p.replayResult} onReplay={p.onReplayMemory} />

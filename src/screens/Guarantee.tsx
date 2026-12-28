@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Leak, Product } from './core-types';
 import type { Guarantee as Result, GuaranteeSource, ProofCheck, Slice } from './guarantee-types';
-import { money } from './money';
+import { cashText, money } from './money';
 import { useReducedMotion } from './usePlayback';
 import { tidy } from './view';
 import { useSize } from './Wall';
@@ -62,7 +62,7 @@ function Dots({ slice, top, spare, at, big }: { slice: Slice; top: number; spare
 
 const Bill = ({ story }: { story: OrderStory }) => (
   <div className="nose-bill">
-    <ol>{story.steps.map((s, i) => <li key={i}><span>{tidy(s.text)}</span><b>{s.cash < 0 ? `${money(-s.cash)} back` : money(s.cash)}</b></li>)}</ol>
+    <ol>{story.steps.map((s, i) => <li key={i}><span>{tidy(s.text)}</span><b>{cashText(s.cash, s.text)}</b></li>)}</ol>
     <p className={story.lost ? 'is-lost' : undefined}>{story.refused ? <><b>The store said no.</b> {tidy(story.refused)}</> : <b>{story.lost ? `The store loses ${cents(story.lost)}.` : 'The store loses nothing.'}</b>}</p>
   </div>
 );
@@ -188,7 +188,7 @@ export function Guarantee({ result, open, products, changed, limited, caught, on
             <h3>{caught.length === 1 ? 'Only the proof caught this one.' : `Only the proof caught ${caught.length} orders. This is the worst.`}</h3>
             <p>Ferret’s own attack missed it. The Fixer wrote its last rules because of it.</p>
             <div className="nose-bill">
-              <ol>{caught[0].receipt.map((l, i) => <li key={i}><span>{tidy(l.text)}</span><b>{l.cash < 0 ? `${money(-l.cash)} back` : money(l.cash)}</b></li>)}</ol>
+              <ol>{caught[0].receipt.map((l, i) => <li key={i}><span>{tidy(l.text)}</span><b>{cashText(l.cash, l.text)}</b></li>)}</ol>
               <p className="is-lost"><b>The store lost {money(caught[0].amount)}, before those rules.</b></p>
             </div>
           </div>

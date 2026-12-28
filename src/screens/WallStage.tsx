@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { Guard, Product, RunEvent } from './core-types';
-import { money } from './money';
+import { cashText, money } from './money';
 import { redIn, movesOf, useMoveRings, useRing, type Move } from './useWall';
 import { tidy, type RunView } from './view';
 import { TagStrip, WallBoard } from './Wall';
@@ -114,7 +114,7 @@ export function Story({ story, at, onClose }: { story: OrderStory; at: number; o
     <div className="order-story" role="status">
       <button type="button" className="ticket-x" onClick={onClose}>Close</button>
       <h3>Order {n(at + 1)}</h3>
-      <ol>{story.steps.map((s, i) => <li key={i}><span>{tidy(s.text)}</span><b>{s.cash < 0 ? `${money(-s.cash)} back` : money(s.cash)}</b></li>)}</ol>
+      <ol>{story.steps.map((s, i) => <li key={i}><span>{tidy(s.text)}</span><b>{cashText(s.cash, s.text)}</b></li>)}</ol>
       {story.refused ? <p><b>The store said no.</b> {tidy(story.refused)}</p>
         : story.lost ? <p className="red"><b>The store loses {money(story.lost)}.</b></p> : <p><b>The store loses nothing.</b></p>}
     </div>

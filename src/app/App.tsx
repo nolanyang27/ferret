@@ -13,6 +13,7 @@ import { openProof } from '../proof/proof.ts';
 import { NotFound, Screen, type ModelStatus, type PolicyReading } from '../screens/index.ts';
 import { openWall } from '../wall/wall.ts';
 import { problemIn, startRun } from './runner.ts';
+import real from './vendure-run.json' with { type: 'json' };
 import type { Saved } from './saved.ts';
 import { signer } from './signer.ts';
 import { stopped } from './stopped.ts';
@@ -233,6 +234,7 @@ function Ferret() {
       storeText={formatStore(store)} storeError={storeError} onStoreText={onStoreText}
       canReset={changed(saved)} onReset={() => { clear(); setSaved(startOver); }}
       onChoose={onChoose}
+      real={real}
       policy={{ onUse: onUsePolicy, ...(saved.stores[OWN] ? { replaces: saved.stores[OWN].name } : {}), ...(modelName !== null && useModel ? { read: readPolicy, model: modelName } : {}) }}
     />
   );

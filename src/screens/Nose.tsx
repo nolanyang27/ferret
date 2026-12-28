@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { money } from './money';
+import { cashText, money } from './money';
 import type { Ending, InsideSource, Layer, PlanStory } from './inside-types';
 import { Room } from './Room';
 import { tidy } from './view';
@@ -212,7 +212,7 @@ function Plan({ story, step, steps, width }: { story: PlanStory; step: number; s
         <li><b>{nth(story.place.plain)}</b> for the plain rule.{!last && (story.place.plain > width ? ' It would have been dropped.' : ' It would have gone on.')}</li>
       </ul>
       <div className="nose-bill">
-        <ol>{story.steps.map((s, i) => <li key={i}><span>{tidy(s.text)}</span><b>{s.cash < 0 ? `${money(-s.cash)} back` : money(s.cash)}</b></li>)}</ol>
+        <ol>{story.steps.map((s, i) => <li key={i}><span>{tidy(s.text)}</span><b>{cashText(s.cash, s.text)}</b></li>)}</ol>
       </div>
       <h4>What the network looks at</h4>
       <p className="small">Cover up one part of the plan and the guess moves. A longer bar moves it more.</p>

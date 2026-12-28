@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Guard, Product, RunEvent } from './core-types';
 import { artFor, Goods } from './art';
 import { beatsOf, type Beat } from './contest';
-import { money } from './money';
+import { cashText, money } from './money';
 import { Room } from './Room';
 import { useReducedMotion } from './usePlayback';
 import { redIn } from './useWall';
@@ -322,7 +322,7 @@ export function WallRoom({ source, wall, events, products, onClose }: Props) {
             <div className="wroom-order">
               <h4>Order {n(story.i + 1)}{story.rules === rules && beat.guards.length > 0 && ', with these rules up'}</h4>
               <div className="nose-bill">
-                <ol>{story.order.steps.map((s, i) => <li key={i}><span>{tidy(s.text)}</span><b>{s.cash < 0 ? `${money(-s.cash)} back` : money(s.cash)}</b></li>)}</ol>
+                <ol>{story.order.steps.map((s, i) => <li key={i}><span>{tidy(s.text)}</span><b>{cashText(s.cash, s.text)}</b></li>)}</ol>
                 <p className={story.order.lost ? 'is-lost' : undefined}>{story.order.refused ? <><b>The store said no.</b> {tidy(story.order.refused)}</> : story.order.lost ? <b>The store loses {money(story.order.lost)}.</b> : <b>The store loses nothing.</b>}</p>
               </div>
               <h4>This order through the contest</h4>

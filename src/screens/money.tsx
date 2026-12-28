@@ -8,6 +8,12 @@ export function money(c: Cents): string {
   return `${c < 0 ? '-' : ''}$${whole}${rest ? '.' + String(rest).padStart(2, '0') : ''}`;
 }
 
+/** What one step did to the shopper's purse. Something sent back for nothing says so, because that is where the trick or the rule shows. */
+export function cashText(cash: Cents, step: string): string {
+  if (cash === 0) return /^return/i.test(step) ? '$0 back' : 'no charge';
+  return cash > 0 ? money(cash) : `${money(-cash)} back`;
+}
+
 /** A price set like a shelf ticket: small raised dollar sign and cents. */
 export function Price({ cents, className = '' }: { cents: Cents; className?: string }) {
   const abs = Math.abs(cents);

@@ -4,12 +4,13 @@ import { Price } from './money';
 import { useReducedMotion } from './usePlayback';
 
 /** Counts to its value, so the leak is seen falling to zero. */
+/** Counts down as rules close leaks. A new loss is never shown smaller than it is, so it goes up at once. */
 function useCount(value: number, ms = 1100): number {
   const still = useReducedMotion();
   const [shown, set] = useState(value);
   const from = useRef(value);
   useEffect(() => {
-    if (still || from.current === value) { from.current = value; set(value); return; }
+    if (still || value >= from.current) { from.current = value; set(value); return; }
     const a = from.current;
     const t0 = performance.now();
     let id = 0;

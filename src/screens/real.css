@@ -1,0 +1,27 @@
+/* The run on a real shop server. White slips on the store wall, like the receipts. */
+.real { padding: clamp(48px, 8vw, 96px) var(--gutter); display: grid; gap: 30px; background: var(--wall); }
+.real h2 { max-width: 14ch; }
+.real .red { color: var(--loss); }
+.real-facts { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+.real-facts div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.real-facts dd { margin: 0; font-size: clamp(2.2rem, 1.2rem + 2.8vw, 4rem); font-weight: 750; font-stretch: 72%; line-height: 1; font-variant-numeric: tabular-nums; }
+.real-facts dt { font-size: var(--t-body); margin-top: 6px; }
+.real-try { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 32px; align-items: start; }
+.real ol { margin: 0; padding: 0; list-style: none; }
+.real-list { display: grid; gap: 4px; margin-bottom: 14px !important; }
+.real-list button { position: relative; width: 100%; min-height: 54px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 8px 14px 13px; text-align: left; border: 0; border-radius: 4px; background: rgb(255 255 255 / .45) !important; color: var(--ink) !important; line-height: 1.25; }
+.real-list button:hover { background: rgb(255 255 255 / .75) !important; }
+.real-list button[aria-pressed='true'] { background: #fff !important; box-shadow: 0 0 0 3px var(--ink); }
+.real-list b { font-variant-numeric: tabular-nums; }
+.real-list i { position: absolute; left: 0; bottom: 0; height: 5px; background: var(--loss); border-radius: 0 0 0 4px; }
+.real-slips { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; position: sticky; top: 16px; scroll-margin-top: 12px; }
+.real-slips > .small { grid-column: 1 / -1; color: var(--ink); }
+.slip { background: #fff; padding: 18px 20px 20px; border-radius: 4px; display: grid; gap: 10px; }
+.slip h3 { font-size: 1.375rem; font-stretch: 80%; line-height: 1.12; }
+.slip li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 9px 0; border-bottom: 1.5px dashed var(--line); line-height: 1.3; }
+.slip li > b { font-variant-numeric: tabular-nums; }
+.slip li.is-no { grid-template-columns: 1fr; }
+.slip p { margin: 4px 0 0; font-size: 1.1875rem; font-stretch: 84%; }
+.slip p b { font-weight: 700; }
+@media (max-width: 900px) { .real-try { grid-template-columns: 1fr; } .real-slips { position: static; } }
+@media (max-width: 560px) { .real-slips { grid-template-columns: 1fr; } .real-facts { grid-template-columns: 1fr; gap: 14px; } }

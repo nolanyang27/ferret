@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { Leak } from './core-types';
-import { Price, money } from './money';
+import { cashText, Price, money } from './money';
 import { tidy } from './view';
 
 /** The theft as the store's own receipt, printed one step at a time. */
@@ -23,7 +23,7 @@ export function Receipt({ leak, step, refused, closed = false }: { leak: Leak; s
         {leak.receipt.map((l, i) => (
           <li key={i} className={i < step ? 'is-printed' : ''} aria-hidden={i >= step}>
             <span className="r-text">{tidy(l.text)}</span>
-            <span className="r-cash">{l.cash === 0 ? 'no charge' : l.cash > 0 ? money(l.cash) : `${money(-l.cash)} back`}</span>
+            <span className="r-cash">{cashText(l.cash, l.text)}</span>
             {l.discounts.map((d) => (
               <span key={d.rule} className="r-note">{d.name} takes off {money(d.amount)}</span>
             ))}
