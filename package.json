@@ -17,6 +17,7 @@
     "typecheck": "tsc --noEmit",
     "ferret": "node cli/ferret.ts",
     "bench": "node bench/run.ts",
+    "bench:blind": "node bench/blind/run.ts",
     "bench:heist": "node bench/heist.ts",
     "bench:model": "node bench/model.ts",
     "bench:policy": "node bench/policy.ts",
