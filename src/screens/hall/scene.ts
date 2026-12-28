@@ -195,9 +195,9 @@ export function draw3d(canvas: HTMLCanvasElement, { small, still, onSlow }: { sm
   const moveTapes = (dt: number) => {
     let moving = false;
     // The newest hangs in front. The older ones hang further back, each a clear line above it as the camera sees them.
-    const held = tapes.filter((t) => !t.going), wide = w > 700, eye = VIEWS[wide ? 'wide' : 'tall'][want?.shot ?? 'front'], low = wide && want?.shot === 'done' ? -0.3 : 0.95;
+    const held = tapes.filter((t) => !t.going), wide = w > 700, eye = VIEWS[wide ? 'wide' : 'tall'][want?.shot ?? 'front'], low = wide && want?.shot === 'done' ? -0.42 : 0.95;
     held.forEach((t, i) => {
-      const k = held.length - 1 - i, z = 6.2 - k * 0.7, far = (eye[2] - z) / (eye[2] - 6.2), to = [k % 2 ? 0.7 : -0.4, eye[1] + (low - eye[1] + k * 0.57) * far, z] as const, a = t.own.at.value;
+      const k = held.length - 1 - i, z = 6.2 - k * 0.7, far = (eye[2] - z) / (eye[2] - 6.2), to = [k % 2 ? 0.7 : -0.4, eye[1] + (low - eye[1] + k * (low < 0 ? 0.5 : 0.57)) * far, z] as const, a = t.own.at.value;
       if (!a.z) a.set(...to);
       const nx = [near(a.x, to[0], dt, 3), near(a.y, to[1], dt, 3), near(a.z, to[2], dt, 3)] as const; if (Math.abs(nx[2] - to[2]) > 0.004) moving = true; a.set(...nx);
       t.own.pull.value = near(t.own.pull.value, 1, dt, 3.2); if (t.own.pull.value < 0.997) moving = true; else t.own.pull.value = 1;

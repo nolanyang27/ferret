@@ -96,6 +96,7 @@
   .moves ol { height: 74px; }
   .panel-body { gap: 8px; }
   .is-work .panel h1 { font-size: 2.1rem; }
+  .is-work .hall::after { background: linear-gradient(90deg, var(--wall) 9%, transparent 28%), linear-gradient(0deg, var(--wall) 24%, transparent 46%); }
   .is-work .checks li { padding-block: 6px; }
   .is-work .ticket { padding-block: 9px; }
 }

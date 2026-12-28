@@ -135,6 +135,7 @@ Gemini 3.5 Flash-Lite, on Google's free tier. A model can answer differently eac
 | Plainfield Goods | no leak | none | 349,552 | nothing changed | nothing changed |
 | Last Call Outlet | asks the owner | $16.00, $16.00 | 191,550, apart from the owner's limit | 496 of 496 | 0.5%, typically $6.67 less |
 
+- **$36 on the first screen, $18.00 in this table.** The first screen shows the worst of the 20,000 orders the Shopper tried at Trailhead. It keeps free socks twice, so it loses $36. The report cuts every trick down to its smallest form, and one pair of free socks loses $18.
 - **Moss Gate Garden was built to show one moment.** Ferret's own attack finds at most $10.68 there. The proof then finds a $29.70 theft: buy 10 clay pots and 66 seed packets, and send 1 pot back.
 - **The long game,** one shopper with $500 and eight steps: $207.89 from Night Owl, $256.00 from Juniper Street and $129.45 from Harbor Club. After the fixes, nothing.
 - Trailhead turned down 3 rules because normal orders would cost more: 42 of 719, then 5, then 82.
