@@ -74,9 +74,9 @@ async function main(): Promise<number> {
 }
 
 /** One sentence that never claims more than the proof does. */
-function promise({ guarantee: g, choice }: Report): string {
+function promise({ guarantee: g, choice, storeAfter }: Report): string {
   if (!g) return '';
-  const size = `every basket of up to ${g.bound.items} items, and any two products up to ${money(g.bound.pair)} of each`;
+  const size = `every basket of up to ${g.bound.items} items, and any two products up to ${money(g.bound.pair)} of each${g.bound.among ? `, among ${g.bound.among.length} of its ${storeAfter.products.length.toLocaleString('en-US')} products: every one that a deal names, then the cheapest and the dearest of each kind` : ''}`;
   if (g.proven) return `Proven in Ferret's model of this store, for ${size}: ${g.rounding ? `no order can take more than ${money(g.rounding)}, which is rounding` : 'no number of orders can take money'}${choice?.leak.contradiction ? ', apart from the limit you have to settle' : ''}.`;
   return `Not proven${g.missing.length ? `. ${g.missing.join(' ')}` : `: one order still loses ${money(g.holes[0]!.lost)}.`}`;
 }

@@ -172,3 +172,24 @@ test('in a store it calls safe, no string of orders by several accounts takes an
   }
   expect(played).toBeGreaterThan(10_000);
 });
+
+test('a store with thousands of products is proven for the ones that matter, and says which', () => {
+  const { store: small, intent } = samples.find((s) => s.id === 'plainfield')!;
+  const extra = Array.from({ length: 3000 }, (_, i) => ({ id: `x${i}`, name: `Item ${i}`, price: 500 + ((i * 37) % 20_000), category: `kind ${i % 40}` }));
+  const s: Store = { ...small, products: [...extra, ...small.products], guards: everySafeguard(small, intent) };
+  const size = boundFor(s);
+  expect(size.items).toBeGreaterThanOrEqual(3);
+  expect(size.among!.length).toBeLessThan(20);
+  for (const r of s.rules) for (const c of r.when) if (c.type === 'buy' && c.item.type === 'product') expect(size.among).toContain(c.item.id);
+  const p = proved(s, intent);
+  expect(p.proven).toBe(true);
+  expect(p.bound).toEqual(size);
+  // The second program gets only those products, and agrees.
+  const file = JSON.parse(JSON.stringify(proofFile(s, intent, p)!));
+  expect(file.store.products.map((x: { id: string }) => x.id).sort()).toEqual([...size.among!].sort());
+  expect(check(file).reasons).toEqual([]);
+  expect(within(s, size, [buy({ [size.among![0]!]: 1 })])).toBe(true);
+  expect(within(s, size, [buy({ [extra.find((x) => !size.among!.includes(x.id))!.id]: 1 })])).toBe(false);
+  // A store of ordinary size needs none of this.
+  expect(boundFor(small).among).toBeUndefined();
+});

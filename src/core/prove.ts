@@ -9,7 +9,7 @@
  * When an order does lose money, it comes back as the plan that shows it.
  */
 import { priceBasket, type Priced } from './engine.ts';
-import type { Basket, Bound, Cents, Guard, Hole, Intent, Plan, Proven, Step, Store } from './types.ts';
+import type { Basket, Bound, Cents, Guard, Hole, Intent, Plan, Product, Proven, Step, Store } from './types.ts';
 
 /** Losses this small come from rounding to whole cents. */
 export const ROUNDING: Cents = 2;
@@ -20,8 +20,10 @@ const BOUNDS: Bound[] = [BOUND, ...[40_000, 30_000, 20_000].map((pair) => ({ ite
 const MOST_ORDERS = 10_000_000;
 /** Every basket is kept with its price at every set of codes, so this is about memory. */
 const MOST_PRICES = 250_000;
+/** Products a proof looks at when there are too many for all of them. */
+const ENOUGH = 12;
 
-export function boundFor(store: Store, most = MOST_ORDERS): Bound {
+const biggest = (store: Store, most: number): Bound => {
   const n = store.products.length;
   const codes = 2 ** new Set(store.rules.flatMap((r) => (r.code ? [r.code] : []))).size;
   return BOUNDS.find(({ items, pair }) => {
@@ -32,12 +34,38 @@ export function boundFor(store: Store, most = MOST_ORDERS): Bound {
     const ofUpToTwo = (each: number[]) => { const sum = each.reduce((a, b) => a + b, 0); return sum + (sum * sum - each.reduce((a, b) => a + b * b, 0)) / 2; };
     return codes * (small + ofUpToTwo(top)) <= MOST_PRICES && codes * (small * 2 ** items + ofUpToTwo(top.map((q) => (q * (q + 3)) / 2))) <= most;
   }) ?? BOUNDS.at(-1)!;
+};
+
+/** The products that matter most to the deals: every one that a deal names, then the cheapest and the dearest of each kind, first the gift cards and the kinds that a deal names. */
+function mattering(store: Store): Product[] {
+  const items = store.rules.flatMap((r) => [...r.when.map((c) => (c.type === 'buy' ? c.item : c.on)), ...('item' in r.then ? [r.then.item] : 'on' in r.then ? [r.then.on] : [])]);
+  const named = new Set(items.flatMap((x) => (x.type === 'product' ? [x.id] : [])));
+  const kinds = new Set(items.flatMap((x) => (x.type === 'category' ? [x.id] : [])));
+  const chosen = new Set(store.products.filter((p) => named.has(p.id)));
+  const groups = new Map<string, Product[]>();
+  for (const p of store.products) { const k = p.giftCard ? '' : p.category; const group = groups.get(k); if (group) group.push(p); else groups.set(k, [p]); }
+  const order = [...groups].sort(([a], [b]) => Number(b === '' || kinds.has(b)) - Number(a === '' || kinds.has(a)));
+  for (const [, group] of order) for (const p of [group.reduce((a, b) => (b.price < a.price ? b : a)), group.reduce((a, b) => (b.price > a.price ? b : a))]) if (chosen.size < ENOUGH) chosen.add(p);
+  return store.products.filter((p) => chosen.has(p));
 }
 
+/** The size of proof this store gets. With so many products that not even three things of any kind fit, the ones that matter are proven to a bigger size. */
+export function boundFor(store: Store, most = MOST_ORDERS): Bound {
+  const all = biggest(store, most);
+  if (all.items >= 3) return all;
+  const some = mattering(store);
+  const size = biggest({ ...store, products: some }, most);
+  return size.items > all.items ? { ...size, among: some.map((p) => p.id) } : all;
+}
+
+/** The store with only the products a proof of this size is about. */
+const cut = (store: Store, { among }: Bound): Store => { if (!among) return store; const ids = new Set(among); return { ...store, products: store.products.filter((p) => ids.has(p.id)) }; };
+
 /** Whether a proof of this size is about this plan, which takes that every order in it is. */
-export const within = (store: Store, { items, pair }: Bound, plan: Plan): boolean => plan.every((step) => {
+export const within = (store: Store, { items, pair, among }: Bound, plan: Plan): boolean => plan.every((step) => {
   if (step.do !== 'buy') return true;
   const held = Object.entries(step.items).filter(([, n]) => n > 0);
+  if (among && held.some(([id]) => !among.includes(id))) return false;
   if (held.reduce((n, [, qty]) => n + qty, 0) <= items) return true;
   return held.length <= 2 && held.every(([id, qty]) => qty * store.products.find((p) => p.id === id)!.price <= pair);
 });
@@ -104,7 +132,8 @@ export type Watch = (basket: Counts, lost: Cents, plan: () => Plan) => void;
 /** At most this many holes come back, the worst first. */
 const MOST_HOLES = 12;
 
-export function* prove(store: Store, intent: Intent, bound: Bound = boundFor(store), watch?: Watch): Generator<number, Proven> {
+export function* prove(whole: Store, intent: Intent, bound: Bound = boundFor(whole), watch?: Watch): Generator<number, Proven> {
+  const store = cut(whole, bound);
   const out: Proven = { proven: false, missing: wholeStore(store, intent), holes: [], bound, baskets: 0, orders: 0, rounding: 0, digest: 0, promises: intent.promises.map((p) => p.type) };
   const { products, rules, points, reward, referral } = store;
   const returns = intent.promises.find((p) => p.type === 'earned_after_return');
@@ -351,7 +380,7 @@ export interface ProofFile { format: 'ferret-proof'; version: 1; store: Store; p
 
 export function proofFile(store: Store, intent: Intent, p: Proven): ProofFile | null {
   if (!p.proven) return null;
-  return { format: 'ferret-proof', version: 1, store, promises: intent.promises.filter((x) => p.promises.includes(x.type)), bound: p.bound, claim: { baskets: p.baskets, orders: p.orders, rounding: p.rounding, digest: p.digest } };
+  return { format: 'ferret-proof', version: 1, store: cut(store, p.bound), promises: intent.promises.filter((x) => p.promises.includes(x.type)), bound: { items: p.bound.items, pair: p.bound.pair }, claim: { baskets: p.baskets, orders: p.orders, rounding: p.rounding, digest: p.digest } };
 }
 
 /** Two products, every amount of each up to `pair`: the most that one order of exactly that can take, however it is sent back. */

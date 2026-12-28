@@ -285,8 +285,11 @@ export interface Proof {
   needs: { rule: string; trick: string; loses: Cents }[];
 }
 
-/** Which baskets a proof covers: every one of up to `items` things, and any amount of any two products, up to `pair` cents of each. */
-export interface Bound { items: number; pair: Cents }
+/**
+ * Which baskets a proof covers: every one of up to `items` things, and any amount of any two products, up to `pair` cents of each.
+ * In a store with too many products for that, only baskets made of the products in `among`.
+ */
+export interface Bound { items: number; pair: Cents; among?: string[] }
 /** One order that loses money, and what for: a return, free money, a gift card in the basket, or the owner's limit. */
 export interface Hole { kind: 'return' | 'free' | 'cards' | 'limit'; plan: Plan; lost: Cents }
 export interface Proven {

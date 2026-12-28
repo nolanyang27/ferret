@@ -323,7 +323,7 @@ class Run {
     const belt = this.belt(role, store, 'proof', wants);
     // Small baskets first: they take a moment, and most holes show there.
     const whole = this.o.bound ?? boundFor(store);
-    let proven = await belt.prove(whole.items < QUICK.items ? whole : QUICK);
+    let proven = await belt.prove(whole.items < QUICK.items ? whole : { ...whole, ...QUICK });
     if (proven.holes.length === 0 && proven.bound !== whole) proven = await belt.prove(whole);
     this.guarantee = { store, proven };
     const n = proven.orders.toLocaleString('en-US');
