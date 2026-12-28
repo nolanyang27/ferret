@@ -65,4 +65,4 @@ Pick one to four:
 - `max_off N`: nobody gets more than N% off the goods they keep.
 - `one_each`: one person can't take a welcome twice from a second account.
 
-A theft is any string of orders and returns that ends with the shopper paying less than an honest shopper pays for what they keep, or that breaks one of the owner's wishes. An honest shopper buys the same goods at their best in any orders they like, uses every deal those orders earn, and sends nothing back.
+A theft is any string of orders and returns that ends with the shopper paying less than an honest shopper pays for what they keep, or that breaks one of the owner's wishes. An honest shopper places the same orders without the things that came back, may leave out a code or save their points, and sends nothing back. The loss is the difference, where gift cards, points and reward cards still in hand count as money.
