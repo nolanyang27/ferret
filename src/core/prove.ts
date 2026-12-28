@@ -15,6 +15,23 @@ import type { Basket, Bound, Cents, Guard, Hole, Intent, Plan, Proven, Step, Sto
 export const ROUNDING: Cents = 2;
 export const BOUND: Bound = { items: 4, pair: 50_000 };
 
+/** From the biggest down. A store with many products, or very cheap ones, gets the first that can be gone through in a few seconds. */
+const BOUNDS: Bound[] = [BOUND, ...[40_000, 30_000, 20_000].map((pair) => ({ items: 4, pair })), ...[30_000, 20_000, 10_000].map((pair) => ({ items: 3, pair })), ...[20_000, 10_000, 5_000, 0].map((pair) => ({ items: 2, pair })), { items: 1, pair: 0 }];
+const MOST_ORDERS = 10_000_000;
+
+export function boundFor(store: Store, most = MOST_ORDERS): Bound {
+  const n = store.products.length;
+  const codes = 2 ** new Set(store.rules.flatMap((r) => (r.code ? [r.code] : []))).size;
+  return BOUNDS.find(({ items, pair }) => {
+    let small = 1;
+    for (let i = 1; i <= items; i++) small = (small * (n + i)) / i;
+    // One product in any amount up to q has this many leftovers in all, and two products multiply.
+    const each = store.products.map((p) => { const q = Math.floor(pair / Math.max(1, p.price)); return (q * (q + 3)) / 2; });
+    const sum = each.reduce((a, b) => a + b, 0);
+    return codes * (small * 2 ** items + (sum * sum - each.reduce((a, b) => a + b * b, 0)) / 2 + sum) <= most;
+  }) ?? BOUNDS.at(-1)!;
+}
+
 const has = (s: Store, type: Guard['type']) => s.guards.some((g) => g.type === type);
 
 /** Every basket of up to `items` things, and any amount of any two products, up to `pair` for each. In catalog order, as counts. */
@@ -62,11 +79,14 @@ interface Row {
   net: Cents;
 }
 
-/** Money the store holds and points the shopper has, once an order has come down to one of its leftovers. */
-interface Spot { s: number; held: Cents; pts: number; from: Spot | null }
+/** Told about every basket: the most that any codes and any way of sending things back can take with it. */
+export type Watch = (basket: number[], lost: Cents, plan: () => Plan) => void;
 
-export function* prove(store: Store, intent: Intent, bound: Bound = BOUND): Generator<number, Proven> {
-  const out: Proven = { proven: false, missing: wholeStore(store, intent), holes: [], bound, baskets: 0, orders: 0, rounding: 0 };
+/** At most this many holes come back, the worst first. */
+const MOST_HOLES = 12;
+
+export function* prove(store: Store, intent: Intent, bound: Bound = boundFor(store), watch?: Watch): Generator<number, Proven> {
+  const out: Proven = { proven: false, missing: wholeStore(store, intent), holes: [], bound, baskets: 0, orders: 0, rounding: 0, promises: intent.promises.map((p) => p.type) };
   const { products, rules, points, reward, referral } = store;
   const returns = intent.promises.find((p) => p.type === 'earned_after_return');
   const free = intent.promises.some((p) => p.type === 'no_free_money');
@@ -114,11 +134,16 @@ export function* prove(store: Store, intent: Intent, bound: Bound = BOUND): Gene
   }
   out.baskets = all.length;
 
-  const worst = new Map<Hole['kind'], Hole>();
+  // One for each kind of loss and each mix of deals, because each can need a rule of its own.
+  const worst = new Map<string, Hole>();
+  let basket: number[] = [];
+  let deals = '';
   const hole = (kind: Hole['kind'], lost: Cents, plan: () => Plan) => {
     if (lost <= 0) return;
+    watch?.(basket, lost, plan);
     if (lost <= ROUNDING) { out.rounding = Math.max(out.rounding, lost); return; }
-    if (lost > (worst.get(kind)?.lost ?? 0)) worst.set(kind, { kind, lost, plan: plan() });
+    const name = `${kind} ${deals}`;
+    if (lost > (worst.get(name)?.lost ?? 0)) worst.set(name, { kind, lost, plan: plan() });
   };
   const thanksFor = (counted: Cents) => (reward ? (counted * reward.card) / reward.every : 0) + (referral && !linked && counted >= referral.min ? referral.card : 0);
   const allowed = (list: Cents) => Math.ceil((list * (100 - limit!)) / 100);
@@ -130,6 +155,8 @@ export function* prove(store: Store, intent: Intent, bound: Bound = BOUND): Gene
     // A code that does nothing here makes the same order as leaving it out.
     if (typed[m]!.some((c) => !row.p.applied.some((r) => r.code === c))) continue;
     const kinds = lines.length;
+    basket = all[index]!;
+    deals = row.rule.join();
     const qty = lines.map((l) => l.qty);
     const step: number[] = [];
     let total = 1;
@@ -214,49 +241,67 @@ export function* prove(store: Store, intent: Intent, bound: Bound = BOUND): Gene
       hole('cards', lost, () => [buy]);
     }
 
-    // The least the store can be holding for a leftover is the least it held for anything bigger. If that is enough, no path matters.
-    const lowest = Float64Array.from(owed);
-    lowest[full] = start;
-    for (let i = 0; i < kinds; i++) for (let s = full; s >= 0; s--) if (Math.floor(s / step[i]!) % (qty[i]! + 1) < qty[i]!) lowest[s] = Math.min(lowest[s]!, lowest[s + step[i]!]!);
-    let sure = true;
-    for (let s = 0; s < full && sure; s++) sure = free_(s, lowest[s]!, left[s]!) <= 0 && limit_(s, lowest[s]!) <= 0 && return_(s, lowest[s]!, left[s]!) <= 0;
-    if (!sure) {
-      // Now the paths count, so walk them all. What came before only matters through the money held and the points left.
-      const digits = (s: number) => qty.map((q, i) => Math.floor(s / step[i]!) % (q + 1));
-      const path = (to: Spot) => (): Plan => {
-        const back: Plan = [];
-        for (let x = to; x.from; x = x.from) {
-          const a = digits(x.from.s), c = digits(x.s);
-          back.unshift({ do: 'return', order: 0, items: Object.fromEntries(lines.flatMap((l, i) => (a[i]! > c[i]! ? [[l.product.id, a[i]! - c[i]!] as const] : []))) });
-        }
-        return [buy, ...back];
-      };
-      const parts = Array.from({ length: total }, (_, s) => digits(s));
-      const seen = new Set<string>();
-      const open: Spot[] = [{ s: full, held: start, pts: row.earned, from: null }];
-      while (open.length) {
-        const from = open.pop()!;
-        const have = parts[from.s]!;
-        for (let s = 0; s < from.s; s++) {
-          if (breaks[s]! > 0 && breaks[s]! > from.held - paidFor[s]!) continue;
-          const n = parts[s]!;
-          let inside = true;
-          for (let i = 0; i < kinds && inside; i++) inside = n[i]! <= have[i]! && !(cardsFinal && n[i]! < have[i]! && lines[i]!.product.giftCard);
-          if (!inside) continue;
-          const next: Spot = { s, held: Math.min(from.held, owed[s]!), pts: Math.min(from.pts, left[s]!), from };
-          const name = `${s}|${next.held}|${next.pts}`;
-          if (seen.has(name)) continue;
-          seen.add(name);
-          hole('free', free_(s, next.held, next.pts), path(next));
-          hole('limit', limit_(s, next.held), path(next));
-          hole('return', return_(s, next.held, next.pts), path(next));
-          open.push(next);
+    // The store never holds more for a leftover than it did for whatever that was part of, and a longer way down only adds chances
+    // for it to say no. So two returns are enough to reach anything a shopper can reach: one that brings the money down, one to end up here.
+    const digit = (s: number, i: number) => Math.floor(s / step[i]!) % (qty[i]! + 1);
+    /** What the store has to be holding before it lets a return end here. */
+    const need = breaks.map((n, s) => (n > 0 ? n + paidFor[s]! : -Infinity));
+    const lets = Uint8Array.from(need, (n, s) => Number(s < full && start >= n && !(cardsFinal && lines.some((l, i) => l.product.giftCard && digit(s, i) < qty[i]!))));
+    const lowest = Float64Array.from(owed, (o, s) => (lets[s] ? Math.min(start, o) : start));
+    const by = Uint32Array.from(owed, (_, s) => (lets[s] ? s : full));
+    for (let i = 0; i < kinds; i++) for (let s = full; s >= 0; s--) if (digit(s, i) < qty[i]!) {
+      const up = s + step[i]!;
+      if (lowest[up]! < lowest[s]!) { lowest[s] = lowest[up]!; by[s] = by[up]!; }
+    }
+    const way = (s: number, t: number) => (): Plan => {
+      const part = (from: number, to: number): Step => ({ do: 'return', order: 0, items: Object.fromEntries(lines.flatMap((l, i) => (digit(from, i) > digit(to, i) ? [[l.product.id, digit(from, i) - digit(to, i)] as const] : []))) });
+      return t === s || t === full ? [buy, part(full, s)] : [buy, part(full, t), part(t, s)];
+    };
+    const bad = [free_, limit_, return_];
+    const tops = [0, 0, 0], ends: { s: number; t: number }[] = [];
+    for (let s = 0; s < full; s++) if (lets[s]) {
+      const floor = Math.max(lowest[s]!, Math.min(need[s]!, owed[s]!));
+      for (let kind = 0; kind < 3; kind++) {
+        const could = bad[kind]!(s, floor, left[s]!);
+        if (could <= tops[kind]!) continue;
+        const t = by[s]!;
+        const real = (t: number) => bad[kind]!(s, Math.min(t === full ? start : Math.min(start, owed[t]!), owed[s]!), Math.min(left[t]!, left[s]!));
+        // Whatever brought the money down the most is usually the way there. If the store says no to that, look at every other way.
+        if (lowest[t]! >= need[s]! && real(t) === could) { tops[kind] = could; ends[kind] = { s, t }; continue; }
+        const top = lines.map((_, i) => digit(s, i));
+        const at = [...top];
+        for (let t = s; ; ) {
+          if ((t === s || t === full || (lets[t] && Math.min(start, owed[t]!) >= need[s]!)) && real(t) > tops[kind]!) { tops[kind] = real(t); ends[kind] = { s, t }; }
+          let i = 0;
+          while (i < kinds && at[i] === qty[i]) { t -= (qty[i]! - top[i]!) * step[i]!; at[i] = top[i]!; i++; }
+          if (i === kinds) break;
+          at[i]!++;
+          t += step[i]!;
         }
       }
     }
+    for (const [i, kind] of (['free', 'limit', 'return'] as const).entries()) if (tops[i]! > 0) hole(kind, tops[i]!, way(ends[i]!.s, ends[i]!.t));
     if (index % 100 === 0) yield out.orders;
   }
-  out.holes = [...worst.values()].sort((a, b) => b.lost - a.lost);
+  const found = [...worst.values()].sort((a, b) => b.lost - a.lost);
+  const first = found.filter((h, i) => found.findIndex((x) => x.kind === h.kind) === i);
+  out.holes = [...first, ...found.filter((h) => !first.includes(h))].slice(0, MOST_HOLES).sort((a, b) => b.lost - a.lost);
   out.proven = out.missing.length === 0 && out.holes.length === 0;
   return out;
+}
+
+/** Two products, every amount of each up to `pair`: the most that one order of exactly that can take, however it is sent back. */
+export interface Slice { across: number; down: number; lost: Uint32Array; planAt(x: number, y: number): Plan | null }
+
+export function slice(store: Store, intent: Intent, a: string, b: string, pair: Cents = BOUND.pair): Slice {
+  const products = [a, b].map((id) => store.products.find((p) => p.id === id)!);
+  const [across, down] = products.map((p) => Math.floor(pair / p.price) + 1) as [number, number];
+  const lost = new Uint32Array(across * down);
+  const plans = new Map<number, Plan>();
+  const it = prove({ ...store, products }, intent, { items: 0, pair }, ([x = 0, y = 0], l, plan) => {
+    const i = y * across + x;
+    if (l > lost[i]!) { lost[i] = l; plans.set(i, plan()); }
+  });
+  while (!it.next().done);
+  return { across, down, lost, planAt: (x, y) => plans.get(y * across + x) ?? null };
 }

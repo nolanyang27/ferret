@@ -4,7 +4,7 @@
  * things back or come again. Anyone whose order breaks a promise is not a normal customer.
  */
 import { play } from '../core/engine.ts';
-import { codeChoices, judge, withoutCards } from '../core/promises.ts';
+import { cheaperWithCards, codeChoices, judge, withoutCards } from '../core/promises.ts';
 import { baskets, buyStep, random } from '../core/search.ts';
 import type { Basket, Intent, NormalOrder, Plan, Returns, Store } from '../core/types.ts';
 
@@ -68,9 +68,12 @@ export function normalPlans(store: Store, intent: Intent, seed: number, size = {
     // A return the store already turns down is not an order a fix could make dearer.
     if (play(store, plan).refused) return;
     // Part of a discount can land on a gift card, which hides that the goods alone are already past the limit.
-    const goods = cards.size && plan.some((s) => Object.keys(s.items).some((id) => cards.has(id))) ? withoutCards(store, plan.filter((s) => s.do === 'buy')) : [];
+    const card = cards.size > 0 && plan.some((s) => Object.keys(s.items).some((id) => cards.has(id)));
+    const goods = card ? withoutCards(store, plan.filter((s) => s.do === 'buy')) : [];
     const past = goods.length > 0 && judge(store, { words: '', promises: intent.promises.filter((p) => p.type === 'max_off') }, goods, 1) !== null;
-    if (!past && !judge(store, intent, plan, 1)) plans.push(plan);
+    // Someone who spends points badly can lose more than the gift card gave them. That still isn't a plain order.
+    const helped = card && intent.promises.some((p) => p.type === 'no_free_money') && cheaperWithCards(store, plan);
+    if (!past && !helped && !judge(store, intent, plan, 1)) plans.push(plan);
     else if (plan.length === 1) overLimit.push(plan);
   };
 

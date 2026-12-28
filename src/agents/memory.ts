@@ -1,4 +1,5 @@
 /** Every trick that ever worked stays here and is tried again after each change. Plain data, so a page or a file can hold it. */
+import { terms } from '../core/leak.ts';
 import { judge } from '../core/promises.ts';
 import type { Cents, Intent, Leak, MemoryEntry, Report, Store } from '../core/types.ts';
 
@@ -8,7 +9,7 @@ export function learn(memory: MemoryEntry[], report: Report, approved: boolean, 
   for (const l of report.leaks) {
     const id = `${report.storeBefore.id}/${l.id}`;
     const old = next.get(id);
-    const closed = approved && report.patch !== null && judge(report.storeAfter, report.intent, l.plan) === null;
+    const closed = approved && report.patch !== null && judge(report.storeAfter, terms(report.intent, l), l.plan) === null;
     next.set(id, {
       id,
       storeId: report.storeBefore.id,
@@ -27,7 +28,7 @@ export function learn(memory: MemoryEntry[], report: Report, approved: boolean, 
 function closers(report: Report, leak: Leak): string[] {
   const { storeAfter, intent } = report;
   const { guards, text } = report.patch!;
-  const needed = text.filter((_, i) => judge({ ...storeAfter, guards: storeAfter.guards.filter((g) => g !== guards[i]) }, intent, leak.plan) !== null);
+  const needed = text.filter((_, i) => judge({ ...storeAfter, guards: storeAfter.guards.filter((g) => g !== guards[i]) }, terms(intent, leak), leak.plan) !== null);
   return needed.length ? needed : text;
 }
 

@@ -113,6 +113,8 @@ export interface Intent {
   /** The owner's own words, kept exactly as typed. */
   words: string;
   promises: Promise_[];
+  /** The least worth calling a leak. A dollar, unless a proof turned up something smaller. */
+  smallest?: Cents;
 }
 
 // ---------------------------------------------------------------- what a shopper does
@@ -162,9 +164,11 @@ export interface Leak {
   rules: string[];
   /** One plain sentence. */
   headline: string;
-  foundBy: 'search' | 'network' | 'model' | 'memory';
+  foundBy: 'search' | 'network' | 'model' | 'memory' | 'proof';
   /** True when one honest order with one rule already breaks the promise: the owner's rules disagree with each other. */
   contradiction: boolean;
+  /** Set when one order takes less than a dollar, so it only pays when it is done over and over. */
+  smallest?: Cents;
 }
 
 // ---------------------------------------------------------------- agents
@@ -172,7 +176,7 @@ export interface Leak {
 export type AgentName = 'shopper' | 'fixer' | 'auditor' | 'cashier';
 export type Actor = AgentName | 'person' | 'system';
 /** Who or what did it. `network` is Ferret's own trained network, `model` is a language model. */
-export type Via = 'search' | 'network' | 'model' | 'memory' | 'person' | 'system';
+export type Via = 'search' | 'network' | 'model' | 'memory' | 'proof' | 'person' | 'system';
 
 export type CheckName = 'leak_gone' | 'no_new_leak' | 'normal_same';
 
@@ -249,6 +253,10 @@ export interface Heist {
   receipt: ReceiptLine[];
   /** Who chose where to look: Ferret's trained network, or the plain rule of thumb. */
   by: 'network' | 'plain';
+  /** With these the same search can be played again, step for step. */
+  seed: number;
+  tries: number;
+  width: number;
 }
 
 /** One request by an agent for a tool. Each line carries the hash of the line before it. */
@@ -293,6 +301,8 @@ export interface Proven {
   orders: number;
   /** The most cents that rounding gives away on one order. */
   rounding: Cents;
+  /** The promises it is about. The owner's limit is left out while they still have to settle a rule that goes past it. */
+  promises: Promise_['type'][];
 }
 
 export interface Report {
@@ -317,6 +327,8 @@ export interface Report {
   heist?: { before: Heist; after: Heist | null };
   /** Set with a patch. */
   proof?: Proof;
+  /** Whether the store as it now stands was proved safe, and for which baskets. Left out when a run was stopped. */
+  guarantee?: Proven;
   /** What every agent asked to do, in order. */
   log: LogLine[];
   /** Set with needs_choice: what the owner has to decide. */

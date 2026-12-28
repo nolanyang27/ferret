@@ -1,7 +1,7 @@
 /** Turns a raw finding into something a person can read: the shortest plan, the rules to blame, one sentence. */
 import { play } from './engine.ts';
 import { money } from './language.ts';
-import { judge, withoutReturned, type Finding } from './promises.ts';
+import { judge, SMALLEST_LEAK, withoutReturned, type Finding } from './promises.ts';
 import { giftCards, inBasket } from './shelf.ts';
 import type { Basket, Intent, Leak, Plan, Store } from './types.ts';
 
@@ -85,6 +85,9 @@ function sentence(store: Store, f: Finding, plan: Plan): string {
   return `Keep ${goods} for ${money(f.netPaid)}${f.netPaid === 0 ? '' : ` instead of ${money(f.shouldPay)}`}`;
 }
 
+/** What to hold a store to when the question is whether this leak still works. */
+export const terms = (intent: Intent, l: Leak): Intent => (l.smallest ? { ...intent, smallest: l.smallest } : intent);
+
 export function describeLeak(store: Store, intent: Intent, rawPlan: Plan, raw: Finding, foundBy: Leak['foundBy']): Leak {
   const { plan, found } = shrink(store, intent, rawPlan, raw);
   const rules = blame(store, intent, plan, found);
@@ -105,5 +108,6 @@ export function describeLeak(store: Store, intent: Intent, rawPlan: Plan, raw: F
     headline: sentence(store, found, plan),
     foundBy,
     contradiction,
+    ...(intent.smallest && found.amount < SMALLEST_LEAK ? { smallest: intent.smallest } : {}),
   };
 }

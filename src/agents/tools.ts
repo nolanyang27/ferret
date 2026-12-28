@@ -8,14 +8,15 @@ import { formatGuard, money } from '../core/language.ts';
 import { judge, type Finding } from '../core/promises.ts';
 import { heist, type HeistOptions, type HeistResult } from '../core/heist.ts';
 import { firstHunt, hunt, random, type HuntOptions, type HuntProgress, type HuntResult, secondGuess } from '../core/search.ts';
-import type { AgentName, EventBody, Guard, Intent, LogLine, MemoryEntry, Plan, ReceiptLine, Store } from '../core/types.ts';
+import { prove } from '../core/prove.ts';
+import type { AgentName, Bound, EventBody, Guard, Intent, LogLine, MemoryEntry, Plan, Proven, ReceiptLine, Store } from '../core/types.ts';
 import { sha } from './approvals.ts';
 import { smallestSet, type Answer, type Question } from './smallest.ts';
 
 export const AGENT_TOOLS: Record<AgentName, readonly string[]> = Object.freeze({
-  shopper: ['read_memory', 'search', 'long_game', 'try_plan'],
+  shopper: ['read_memory', 'search', 'long_game', 'try_plan', 'prove'],
   fixer: ['propose_rule', 'smallest_set'],
-  auditor: ['search', 'long_game', 'try_plan', 'second_guess'],
+  auditor: ['search', 'long_game', 'try_plan', 'second_guess', 'prove'],
   cashier: ['ring_up'],
 });
 
@@ -138,6 +139,18 @@ export class Toolbelt {
   async secondGuess(everything: Guard[], opts: { budget: number; seed: number; seeds?: Plan[] }): Promise<HuntResult> {
     this.need('second_guess', `up to ${opts.budget.toLocaleString('en-US')} plans, ${count(this.store)} against all ${everything.length}`);
     return this.follow(secondGuess(this.store, { ...this.store, guards: everything }, this.intent, opts));
+  }
+
+  /** Every order there is, instead of a sample. */
+  async prove(bound?: Bound): Promise<Proven> {
+    this.need('prove', count(this.store));
+    const it = prove(this.store, this.intent, bound);
+    for (;;) {
+      const next = it.next();
+      if (next.done) return next.value;
+      await breathe();
+      if (this.signal?.aborted) throw new Stopped();
+    }
   }
 
   /** The long game: many steps, one wallet. */

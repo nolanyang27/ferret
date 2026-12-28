@@ -85,6 +85,14 @@ export function withoutCards(store: Store, plan: Plan): Plan {
     .filter((s) => Object.keys(s.items).length > 0);
 }
 
+/** True when the very same shopping, step for step, costs less because gift cards were in the basket. */
+export function cheaperWithCards(store: Store, plan: Plan): boolean {
+  const kept = withoutReturned(plan);
+  const o = play(store, kept);
+  const bare = play(store, withoutCards(store, kept));
+  return !o.refused && !bare.refused && bare.net > o.net;
+}
+
 /** The orders that still hold something once the gift cards are out. */
 const withoutEmpty = (o: Outcome, store: Store): Outcome => {
   const card = new Set(giftCards(store));
@@ -102,7 +110,7 @@ function withOneAccount(plan: Plan): Plan {
 const twoAccounts = (plan: Plan) => plan.some((s) => s.do === 'buy' && !s.friend && (s.as ?? 0) > 0);
 
 /** `smallest` is the least worth calling a leak. The Cashier passes 1 cent, to be strict about who counts as normal. */
-export function judge(store: Store, intent: Intent, plan: Plan, smallest = SMALLEST_LEAK): Finding | null {
+export function judge(store: Store, intent: Intent, plan: Plan, smallest = intent.smallest ?? SMALLEST_LEAK): Finding | null {
   const outcome = play(store, plan);
   if (outcome.refused) return null;
   let worst: Finding | null = null;
