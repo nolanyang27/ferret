@@ -41,7 +41,7 @@ If an order fails, the prover hands back that exact order. The Fixer gets it as 
 
 ## What it doesn't cover
 
-- **Baskets past the size.** A store with many products or very cheap ones gets a smaller size, so that the proof still takes seconds. The report shows the one that was used. In a store with too many products even for 3 things of any kind, the proof is about 12 of them or so: every product that a deal names, then the cheapest and the dearest of each kind. The report says that too, and the attack still covers the whole catalog. A theft can still sit just past it, and that's why the attack also runs after a proof, with no limit on baskets. While testing, we took one safeguard out of a repaired practice store and the proof still passed, but the attack found a way with 9 kettlebells, 2 vests and a pack of bands. Inside a run, that order goes back to the Fixer like any other.
+- **Baskets past the size.** A store with many products or very cheap ones gets a smaller size, so that the proof still takes seconds. The report shows the one that was used. In a store with too many products even for 3 things of any kind, the proof is about 12 of them or so: every product that a deal names, then the cheapest and the dearest of each kind. The report says that too, and the random part of the attack still draws from the whole catalog. A theft can still sit just past it, and that's why the attack also runs after a proof, with no limit on baskets. In one test, a safeguard was taken out of a repaired practice store and the proof still passed, but the attack found a way with 9 kettlebells, 2 vests and a pack of bands. Inside a run, that order goes back to the Fixer like any other.
 - **Rounding.** Prices are whole cents. An order may lose up to 2 cents to rounding, and the report shows the most it found. When that isn't 0, the app says "no order can take more than 1¢, which is rounding" and not "no order can take money".
 - **The owner's own open question.** If a rule goes past the owner's limit with no trick, only the owner can settle that. Until then the proof covers the other promises, and says so.
 - **Two real people working together.** One can invite the other, spend the card, and let the friend send everything back. To the store that looks like any two shoppers.
@@ -60,7 +60,7 @@ node check/run.js proof.json
 
 It was written by the same author from the same rules, so it catches mistakes in the prover's code, not a mistake in the argument above. That is what this page is for.
 
-That happened once. The first version of the argument missed the codes that do nothing at checkout. In one small store, typing such a code made a later refund $11.43 too high, and both programs called that store safe. Playing random strings of orders in proven stores found it. The store is now a test (`test/engine.test.ts`), and so is that kind of attack.
+That happened once. The first version of the argument missed the codes that do nothing at checkout. In one small store, typing such a code made a later refund $11.43 too high, and both programs called that store safe. A plan written by hand to attack a proven store found it, and random strings of orders showed it in other stores. That store is now a test (`test/engine.test.ts`), and so are the random strings.
 
 ## How the prover itself is tested
 
