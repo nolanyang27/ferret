@@ -45,7 +45,7 @@ const preview = (): Plugin => ({
       tag('property', 'og:type', 'website'),
       tag('property', 'og:title', "Ferret: find your store's free money before shoppers do"),
       tag('property', 'og:description', 'Give it a store’s rules. It hunts for the order that walks out with the money, writes the rule that stops it, and checks that normal customers pay the same.'),
-      ...(site ? [tag('property', 'og:url', site), tag('property', 'og:image', new URL('/share.png', site).href), tag('name', 'twitter:card', 'summary_large_image')] : [tag('name', 'twitter:card', 'summary')]),
+      ...(site ? [tag('property', 'og:url', site), tag('property', 'og:image', new URL('/share.jpg', site).href), tag('name', 'twitter:card', 'summary_large_image')] : [tag('name', 'twitter:card', 'summary')]),
     ];
   },
 });

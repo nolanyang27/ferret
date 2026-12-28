@@ -39,7 +39,7 @@ So the prover starts with a list of conditions on the whole store. If one is mis
 
 If an order fails, the prover hands back that exact order. The Fixer gets it as the next trick, and the proof starts over on the new rules.
 
-## What it doesn't cover
+## The exact scope
 
 - **Baskets past the size.** A store with many products or very cheap ones gets a smaller size, so that the proof still takes seconds. The report shows the one that was used. In a store with too many products even for 3 things of any kind, the proof is about 12 of them or so: every product that a deal names, then the cheapest and the dearest of each kind. The report says that too, and the random part of the attack still draws from the whole catalog. A theft can still sit just past it, and that's why the attack also runs after a proof, with no limit on baskets. In one test, a safeguard was taken out of a repaired practice store and the proof still passed, but the attack found a way with 9 kettlebells, 2 vests and a pack of bands. Inside a run, that order goes back to the Fixer like any other.
 - **Rounding.** Prices are whole cents. An order may lose up to 2 cents to rounding, and the report shows the most it found. When that isn't 0, the app says "no order can take more than 1¢, which is rounding" and not "no order can take money".
