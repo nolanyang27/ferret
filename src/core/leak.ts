@@ -2,7 +2,7 @@
 import { play } from './engine.ts';
 import { money } from './language.ts';
 import { judge, SMALLEST_LEAK, withoutReturned, type Finding } from './promises.ts';
-import { giftCards, inBasket } from './shelf.ts';
+import { counted, giftCards, inBasket } from './shelf.ts';
 import type { Basket, Intent, Leak, Plan, Store } from './types.ts';
 
 const units = (plan: Plan) => plan.reduce((n, s) => n + (s.do === 'buy' ? Object.values(s.items).reduce((a, b) => a + b, 0) : 0), 0);
@@ -71,7 +71,7 @@ export function blame(store: Store, intent: Intent, plan: Plan, found: Finding):
 }
 
 const names = (b: Basket, store: Store, cards: boolean) =>
-  inBasket(store, b).filter((p) => !!p.giftCard === cards).map((p) => `${b[p.id]} ${p.name}`).join(' and ');
+  inBasket(store, b).filter((p) => !!p.giftCard === cards).map((p) => counted(b[p.id]!, p.name)).join(' and ');
 
 function sentence(store: Store, f: Finding, plan: Plan): string {
   const goods = names(f.outcome.kept, store, false);

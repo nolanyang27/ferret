@@ -2,8 +2,11 @@ import { describe, expect, test } from 'vitest';
 import { play } from '../src/core/engine.ts';
 import type { Guard, Rule } from '../src/core/types.ts';
 import { back, big, bootsSocks, buy, store, ten } from './fixtures.ts';
+import { counted } from '../src/core/shelf.ts';
 
 const cash = (s: ReturnType<typeof store>, plan: Parameters<typeof play>[1]) => play(s, plan).cash;
+
+test.each([[1, 'Burr Grinder', '1 Burr Grinder'], [2, 'Burr Grinder', '2 Burr Grinders'], [3, 'Trail Boots', '3 Trail Boots'], [2, 'Sampler Box', '2 Sampler Boxes'], [2, 'Toy', '2 Toys'], [2, 'Berry', '2 Berries'], [2, 'Mat 50', '2 Mat 50']])('%i of "%s" reads "%s"', (n, name, text) => expect(counted(n, name)).toBe(text));
 
 describe('checkout', () => {
   test('charges list price when no rule applies', () => {

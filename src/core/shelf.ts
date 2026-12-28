@@ -23,3 +23,10 @@ export function inBasket(store: Store, items: Basket): Product[] {
 }
 
 export const giftCards = (store: Store): Product[] => shelf(store).cards;
+
+/** "1 Burr Grinder", "2 Burr Grinders", "3 Trail Boots". */
+export function counted(n: number, name: string): string {
+  if (n === 1 || !/[a-z]$/i.test(name) || /s$/i.test(name)) return `${n} ${name}`;
+  if (/(x|z|ch|sh)$/i.test(name)) return `${n} ${name}es`;
+  return `${n} ${/[^aeiou]y$/i.test(name) ? `${name.slice(0, -1)}ies` : `${name}s`}`;
+}

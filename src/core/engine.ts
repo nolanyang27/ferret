@@ -2,7 +2,7 @@
  * The store itself: prices a basket, takes a return, and plays a whole shopper plan.
  * Pure functions, whole cents, no clock and no randomness, so every result can be replayed.
  */
-import { inBasket } from './shelf.ts';
+import { counted, inBasket } from './shelf.ts';
 import type { Basket, Cents, Guard, Plan, ReceiptLine, Rule, Selector, Store, Product } from './types.ts';
 
 /** A store doesn't hold up a return over less than this. */
@@ -256,7 +256,7 @@ function lostDeals(store: Store, order: Order, kept: number[]): { goods: Cents; 
 }
 
 const list = (items: Basket, store: Store) =>
-  inBasket(store, items).map((p) => `${items[p.id]} ${p.name}${p.giftCard && items[p.id]! > 1 && !p.name.endsWith('s') ? 's' : ''}`).join(', ');
+  inBasket(store, items).map((p) => counted(items[p.id]!, p.name)).join(', ');
 
 /** Play a plan from the first purchase to the last return. */
 export function play(store: Store, plan: Plan, withReceipt = false): Outcome {
