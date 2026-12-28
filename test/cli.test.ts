@@ -28,13 +28,18 @@ describe('command line', () => {
   test('writes the approved guards into a new file, never over the old one', async () => {
     const path = file(leaky);
     const out = path.replace('shop', 'fixed');
-    const r = await run('fix', path, '--out', out);
+    const proof = `${path}.proof.json`;
+    const r = await run('fix', path, '--out', out, '--proof', proof);
     // The new file is safe, so npm and scripts should see a success.
     expect(r.code).toBe(0);
     expect(r.out).toMatch(/Nothing in .* changed/);
     expect(readFileSync(path, 'utf8')).toBe(leaky);
     expect(readFileSync(out, 'utf8')).toMatch(/guard: on return, take back "Pair"/);
     expect((await run('check', out)).code).toBe(0);
+    // The proof stands on its own: the second program reads the file and needs nothing else.
+    expect(r.out).toMatch(/Proven in Ferret's model of this store, for every basket of up to 4 items/);
+    const second = await new Promise<string>((done) => { execFile(process.execPath, ['check/run.js', proof], (_, out) => done(out)); });
+    expect(second).toMatch(/the proof holds/);
   }, 20000);
   test('explains a line it cannot read and exits 2', async () => {
     const r = await run('check', file('store "Shop"\nproduct "Boots" $120 shoes\nsale "x": buy 1 Rocket, get $5 off'));
