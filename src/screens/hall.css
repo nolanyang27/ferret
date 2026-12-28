@@ -57,7 +57,8 @@
 .stage .tabs { padding: 0; justify-content: flex-end; }
 .stage .tabs button { background: var(--wall); border-color: transparent; border-radius: var(--radius); }
 .stage .orders { padding: 0; }
-.stage .notice { margin: 0; border-radius: var(--radius); }
+.actions .aside { flex: 1 0 100%; max-width: 44em; margin: 0; font-size: var(--t-small); line-height: 1.35; color: var(--muted); }
+.actions .aside:empty { display: none; }
 
 /* the two numbers */
 .score { display: grid; grid-template-columns: 34fr 66fr; background: #14191e; color: #fff; }

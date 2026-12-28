@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { createContext, use, type ReactNode } from 'react';
 import type { CheckName, Intent, Product, Report } from './core-types';
 import type { FixView, RunView } from './view';
 import { VIA_TEXT, replayOf, theftLine, tidy } from './view';
@@ -76,10 +76,16 @@ export interface PanelProps {
   onChoose?: (index: number) => void;
   /** The wall beside this shows what the checks found, so the ending only has to say that they passed. */
   besideWall?: boolean;
+  /** Something small to know that stops nothing, such as a busy model. It stands under the buttons, clear of the picture. */
+  aside?: string;
 }
 
+const Aside = createContext<string | undefined>(undefined);
+
 /** The left side: what is happening, in one headline, and the one thing to do next. */
-export function Panel(p: PanelProps) {
+export const Panel = (p: PanelProps) => <Aside value={p.aside}><Now {...p} /></Aside>;
+
+function Now(p: PanelProps) {
   const { view } = p;
   const leak = view.leaks[0];
   const fix = view.fixes.at(-1);
@@ -252,7 +258,7 @@ function Sheet({ title, big, tone, theft, after, children, actions }: { title: s
     <section className={`panel ${big ? 'is-first' : ''} ${theft ? 'is-theft' : ''}`} aria-live="polite">
       <h1 className={tone ? `is-${tone}` : ''}>{title}</h1>
       <div className="panel-body">{children}</div>
-      <div className="actions">{actions}</div>
+      <div className="actions">{actions}<p className="aside" role="status">{use(Aside)}</p></div>
       {after}
     </section>
   );

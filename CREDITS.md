@@ -1,6 +1,6 @@
 # Credits
 
-Checked against `package.json`, the installed packages' own license fields and `design/DESIGN.md` on December 27, 2026. Check again after the freeze.
+Checked against `package.json`, `package-lock.json` and the installed packages' own license fields on December 27, 2026.
 
 ## In the app people use
 
@@ -8,8 +8,9 @@ Checked against `package.json`, the installed packages' own license fields and `
 |---|---|---|---|
 | [React](https://react.dev) and React DOM | 19.3.1 | MIT | The screens |
 | Scheduler (comes with React DOM) | 0.28.0 | MIT | React's timing |
+| [three.js](https://threejs.org) | 0.188.0 | MIT | The 3D pictures: the room of orders and the proof |
 | [Archivo](https://github.com/Omnibus-Type/Archivo) typeface | variable, Latin | SIL Open Font License 1.1, copyright 2020 The Archivo Project Authors | All text. The license is in `src/screens/fonts/OFL.txt` |
-| [Gemini 3.5 Flash-Lite](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite), Google, only when a key is set | `gemini-3.5-flash-lite` | Google's Gemini API terms. Not part of this repository | The model connection's default setting, for reading the owner's words, suggesting plans and writing rules. Not used for any result here |
+| [Gemini 3.5 Flash-Lite](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite), Google, only when a key is set | `gemini-3.5-flash-lite` | Google's Gemini API terms. Not part of this repository | The model connection's default setting, for turning a written policy into rules, reading the owner's words, and suggesting plans and rules. Used only for the results that name it |
 
 The server uses Node's own modules and no libraries.
 
@@ -22,7 +23,9 @@ The server uses Node's own modules and no libraries.
 | @vitejs/plugin-react | 6.4.0 | MIT |
 | [Vitest](https://vitest.dev) | 5.1.2 | MIT |
 | [Playwright](https://playwright.dev) (playwright-core) | 1.66.1 | Apache-2.0 |
-| DefinitelyTyped types for Node, React and React DOM | see `package-lock.json` | MIT |
+| [NumPy](https://numpy.org), only to train the network again | not pinned | BSD-3-Clause, with parts under 0BSD, MIT, Zlib and CC0-1.0 |
+| [JAX](https://github.com/jax-ml/jax), only to train the network again | not pinned | Apache-2.0 |
+| DefinitelyTyped types for Node, React, React DOM and three.js | see `package-lock.json` | MIT |
 | [axe-core](https://github.com/dequelabs/axe-core), accessibility checks during design | 4.14.1 | MPL-2.0 |
 
 ## In the `vendure/` folder only
@@ -41,9 +44,10 @@ The files in that folder are offered under GPL-3.0-or-later too (`vendure/LICENS
 
 ## Made for this project
 
-- The ferret mark, product drawings and bag are original SVG, drawn for this project in December 2026.
+- The 3D shapes, light, paper and textures are drawn by this project's own code (`src/screens/hall`), and so is the icon, all in December 2026. No models or pictures were downloaded.
 - The sample stores, their products and their prices are made up. Any likeness to a real shop is accidental.
 - No starter template was used.
+- Ferret's neural network was trained from scratch for this project, on stores made up by its own code. It isn't based on another model.
 - No outside dataset is used. Customers and orders are simulated.
 
 ## Ideas and facts this draws on

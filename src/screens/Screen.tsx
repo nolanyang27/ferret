@@ -13,7 +13,7 @@ import { Dialog, IntentDialog, RuleDialog, StoreDialog } from './Dialogs';
 import { Memory } from './Memory';
 import { Nose } from './Nose';
 import { OrdersWall } from './OrdersWall';
-import { Notice, Panel } from './Panel';
+import { Panel } from './Panel';
 import { PolicyRoom } from './PolicyRoom';
 import type { PolicySource } from './policy-types';
 import { Proof } from './Proof';
@@ -123,6 +123,7 @@ export function Screen(p: ScreenProps) {
   // The hunt waits a moment for its orders, so the wall never has to catch up.
   const play = usePlayback(p.events, p.runKey, { hold: wall === undefined, longHunt: Boolean(wall) });
   const { view } = play;
+  const trouble = p.model.kind === 'problem' ? p.model.text : view.problems.at(-1);
   const [dialog, setDialog] = useState<'rule' | 'intent' | 'store' | 'approved' | 'reset' | null>(null);
   const [tab, setTab] = useState<'wall' | 'orders' | 'shop'>('wall');
 
@@ -224,7 +225,7 @@ export function Screen(p: ScreenProps) {
               <div className="actions"><button type="button" className="press" onClick={p.onRetryLoad}>Try again</button></div>
             </section>
           ) : (
-            <Panel besideWall={onWall} view={view} products={p.store?.products ?? []} busy={!p.store}
+            <Panel besideWall={onWall} aside={trouble && (/[.!?]\s/.test(trouble) ? trouble : `${trouble} Ferret carries on without it.`)} view={view} products={p.store?.products ?? []} busy={!p.store}
               caption={<p className="caption">{wall ? <>Each strip is one of {reds(wall.lost.length)} orders Ferret tried here. {orders.red ? <>The red end is money the store lost. {reds(orders.red)} orders took some.</> : 'None of them takes any money.'}{asked.at !== null && orders.red > 1 && <> <button type="button" className="link" onClick={() => { const i = nextRed(wall.lost, asked.at ?? -1); if (i !== undefined) void asked.show(i); }}>Read another one</button></>}</> : 'Ringing up this store’s orders.'}</p>}
               theftOver={play.theftOver} waiting={play.waiting} paused={play.paused} approved={p.approved} declined={p.declined} stale={p.stale}
               onRun={() => { setTab('wall'); toTop(); p.onRun(); }} stopped={play.stopped} onStop={() => { play.stop(); p.onStop(); }} onFix={() => { toTop(); play.openGate(); }} onReplayTheft={play.replayTheft} onSkipTheft={play.skipTheft} onSkipToEnd={play.skipToEnd}
@@ -234,8 +235,6 @@ export function Screen(p: ScreenProps) {
           )}
 
           <div className="stage">
-            {p.model.kind === 'problem' && <Notice title={p.model.text}>The run carries on without it.</Notice>}
-            {p.model.kind !== 'problem' && view.problems.length > 0 && <Notice title={view.problems.at(-1) ?? ''}>The run carries on without it.</Notice>}
             {((finished && report?.replay) || (wall && choosing && canShowOrders)) && (
               <div className="tabs" role="group" aria-label="What to look at">
                 {wall && <button type="button" aria-pressed={tab === 'wall'} onClick={() => setTab('wall')}>Every order</button>}
