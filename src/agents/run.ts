@@ -148,7 +148,7 @@ class Run {
       if (open.length === 0) return { status: 'no_leak' };
       this.remember(open);
       this.first = open[0];
-      for (const leak of open) this.as('shopper', 'proof')({ type: 'leak.found', leak });
+      for (const leak of open) this.putDown('shopper', leak);
     }
 
     // A rule that breaks a promise all by itself is a decision, not a loophole.
@@ -271,13 +271,13 @@ class Run {
       if (own) {
         this.forTheOwner(own);
         this.remember([own]);
-        this.as('auditor', 'proof')({ type: 'leak.found', leak: own });
+        this.putDown('auditor', own);
         continue;
       }
       const holes = broken.filter((l) => !this.ownersOwn(l) && !this.known.some((k) => JSON.stringify(k.plan) === JSON.stringify(l.plan)));
       if (holes.length > 0) {
         this.remember(holes);
-        for (const l of holes.filter((l, i) => holes.findIndex((x) => x.id === l.id) === i)) this.as('auditor', 'proof')({ type: 'leak.found', leak: l });
+        for (const l of holes.filter((l, i) => holes.findIndex((x) => x.id === l.id) === i)) this.putDown('auditor', l);
         if (this.round >= rounds) return holes[0]!;
         continue;
       }
@@ -304,6 +304,12 @@ class Run {
     this.tried += tried;
     if (tried) this.as('auditor', 'search')({ type: 'tool.called', tool: 'second_guess', text: `${leaks.length ? `${leaks.length} ${leaks.length === 1 ? 'trick gets' : 'tricks get'} through that a left-out rule would stop.` : 'None of the rules left out would have stopped more.'} ${tried.toLocaleString('en-US')} plans tried.` });
     return leaks;
+  }
+
+  private caught: Leak[] = [];
+  private putDown(role: 'shopper' | 'auditor', leak: Leak) {
+    this.caught.push(leak);
+    this.as(role, 'proof')({ type: 'leak.found', leak });
   }
 
   private guarantee: { store: Store; proven: Proven } | null = null;
@@ -683,6 +689,7 @@ class Run {
       ...(again ? { replay: { receipt: again.receipt, kept: again.kept, netPaid: again.net, refused: again.refused } } : {}),
       ...(guards.length ? { returns: ordinaryReturns(store, after, this.seed + 3) } : {}),
       ...(this.guarantee && !stopped && this.guarantee.store === after ? { guarantee: this.guarantee.proven } : {}),
+      ...(this.caught.length && !stopped ? { caught: [...this.caught].sort((a, b) => b.amount - a.amount) } : {}),
       ...(this.before && !stopped ? { heist: { before: this.before, after: this.afterwards } } : {}),
       ...(stopped || !this.proof() ? {} : { proof: this.proof()! }),
       ...(choice ? { choice: { ...choice, options: await this.optionsFor(choice) } } : {}),

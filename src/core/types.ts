@@ -331,6 +331,8 @@ export interface Report {
   proof?: Proof;
   /** Whether the store as it now stands was proved safe, and for which baskets. Left out when a run was stopped. */
   guarantee?: Proven;
+  /** Orders that broke a proof on the way and that no attack had found, worst first. Each one led to the rules that stop it. */
+  caught?: Leak[];
   /** What every agent asked to do, in order. */
   log: LogLine[];
   /** Set with needs_choice: what the owner has to decide. */

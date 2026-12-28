@@ -35,7 +35,7 @@ code WELCOME15: 15% off everything, once per shopper
   {
     id: 'mossgate',
     title: 'Moss Gate Garden',
-    blurb: 'Sells seeds by the handful. One theft here is so rare that only the proof runs into it.',
+    blurb: 'Sells seeds by the handful. Ferret\'s attack misses one theft here. The proof catches it.',
     intent: promise(50, 'A discount must still be earned after a return, and nobody gets more than half off.'),
     store: read(`store "Moss Gate Garden"
 product "Raised Bed" $140 planters

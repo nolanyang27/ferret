@@ -74,13 +74,19 @@ interface Row {
   /** Which rule of the store each discount belongs to. */
   rule: number[];
   /** Discount per rule of the store, over the whole basket. */
-  off: Map<number, Cents>;
+  off: Cents[];
   /** Goods and cards that earn points. */
   base: Cents;
   earned: number;
   /** What it costs in the end: money paid, less gift cards and points in hand. */
   net: Cents;
 }
+
+/** Room to work out one order on, kept from one to the next. */
+const makeDesk = (n: number) => {
+  const column = () => new Float64Array(n);
+  return { owed: column(), paidFor: column(), breaks: column(), left: column(), face: column(), counted: column(), fair: column(), list: column(), aside: column(), need: column(), lowest: column(), lets: new Uint8Array(n), by: new Uint32Array(n) };
+};
 
 /** Told about every basket: the most that any codes and any way of sending things back can take with it. */
 export type Watch = (basket: number[], lost: Cents, plan: () => Plan) => void;
@@ -124,7 +130,7 @@ export function* prove(store: Store, intent: Intent, bound: Bound = boundFor(sto
     const mine = typed.map((c): Row => {
       const p = priceBasket(priced, items, c, new Set());
       const rule = p.applied.map((r) => at.get(r.id)!);
-      const off = new Map(rule.map((r, i) => [r, p.lines.reduce((n, l) => n + l.off[i]!, 0)]));
+      const off = rules.map((_, r) => { const i = rule.indexOf(r); return i < 0 ? 0 : p.lines.reduce((n, l) => n + l.off[i]!, 0); });
       const base = p.lines.reduce((n, l) => n + (noCardPoints && l.product.giftCard ? 0 : l.off.reduce((x, o) => x - o, l.list)), 0);
       const earned = points && p.goods > 0 ? Math.floor((base * points.perDollar) / 100) : 0;
       return { p, rule, off, base, earned, net: p.goods + p.shipping - face - earned * cpp };
@@ -149,16 +155,23 @@ export function* prove(store: Store, intent: Intent, bound: Bound = boundFor(sto
     if (lost > (worst.get(name)?.lost ?? 0)) worst.set(name, { kind, lost, plan: plan() });
   };
   const thanksFor = (counted: Cents) => (reward ? (counted * reward.card) / reward.every : 0) + (referral && !linked && counted >= referral.min ? referral.card : 0);
+  const thanks = !!reward || !!referral;
   const allowed = (list: Cents) => Math.ceil((list * (100 - limit!)) / 100);
 
+  let room = 4096;
+  let desk = makeDesk(room);
+
   // 2. Every order, and everything that can be left of it after any returns.
-  for (const [index, mine] of rows.entries()) for (let m = 0; m < masks; m++) {
+  for (const [index, mine] of rows.entries()) {
+    basket = all[index]!;
+    /** For each leftover of this basket: the row that prices it by itself. */
+    let which: Int32Array | null = null;
+    for (let m = 0; m < masks; m++) {
     const row = mine[m]!;
     const { lines } = row.p;
     // A code that does nothing here makes the same order as leaving it out.
     if (typed[m]!.some((c) => !row.p.applied.some((r) => r.code === c))) continue;
     const kinds = lines.length;
-    basket = all[index]!;
     deals = row.rule.join();
     const qty = lines.map((l) => l.qty);
     const step: number[] = [];
@@ -168,64 +181,77 @@ export function* prove(store: Store, intent: Intent, bound: Bound = boundFor(sto
     out.orders += total;
     const w = lines.map((l) => spot.get(l.product.id)!);
     const buy: Step = { do: 'buy', items: Object.fromEntries(lines.map((l) => [l.product.id, l.qty])), codes: typed[m]!, usePoints: false, useGiftCard: false };
+    const k = qty.map(() => 0);
+    if (!which) {
+      which = new Int32Array(total).fill(-1);
+      for (let s = 1; s < total; s++) {
+        for (let i = 0; i < kinds; i++) { if (++k[i]! <= qty[i]!) break; k[i] = 0; }
+        let id = 0;
+        for (let i = 0; i < kinds; i++) id += k[i]! * w[i]!;
+        which[s] = place.get(id)!;
+      }
+      k.fill(0);
+    }
 
     // For each leftover: what the shopper still owes for it. That depends on the leftover alone, not on how it came about.
-    const owed = new Float64Array(total), paidFor = new Float64Array(total), breaks = new Float64Array(total), left = new Float64Array(total), face = new Float64Array(total);
-    const counted = new Float64Array(total), fair = new Float64Array(total), list = new Float64Array(total), aside = new Float64Array(total);
-    const k = qty.map(() => 0);
+    if (total > room) { room = Math.max(total, room * 2); desk = makeDesk(room); }
+    const { owed, paidFor, breaks, left, face, counted, fair, list, aside } = desk;
+    /** What is left of a line's price, and of one deal on it, when n of it are kept. */
+    const each = (q: number, f: (n: number) => number) => Float64Array.from({ length: q + 1 }, (_, n) => f(n));
+    const nets = lines.map((l) => each(l.qty, (n) => l.off.reduce((x, off) => x - Math.round((off * n) / l.qty), l.product.price * n)));
+    const broken = checks.flatMap((c) => {
+      const was = row.rule.indexOf(c.rule);
+      return was < 0 ? [] : [{ ...c, ships: row.p.freeShippingBy === rules[c.rule]!.id, was: lines.map((l) => each(l.qty, (n) => Math.round((l.off[was]! * n) / l.qty))) }];
+    });
+    const isCard = lines.map((l) => !!l.product.giftCard);
+    const prices = lines.map((l) => l.product.price);
+    let owedAll = 0, fairAll = 0, leftAll = 0;
     for (let s = 0; s < total; s++) {
-      let kept = 0, goods = 0, cardPaid = 0, id = 0;
+      let goods = 0, cardPaid = 0, faces = 0, lists = 0;
       for (let i = 0; i < kinds; i++) {
         const n = k[i]!;
-        if (n === 0) continue;
-        const l = lines[i]!;
-        const price = l.product.price * n;
-        let net = price;
-        for (let r = 0; r < l.off.length; r++) net -= Math.round((l.off[r]! * n) / l.qty);
-        kept += net;
-        id += n * w[i]!;
-        if (l.product.giftCard) { face[s]! += price; cardPaid += net; } else { goods += net; list[s]! += price; }
+        if (isCard[i]) { faces += prices[i]! * n; cardPaid += nets[i]![n]!; } else { goods += nets[i]![n]!; lists += prices[i]! * n; }
       }
-      const which = s === 0 ? -1 : place.get(id)!;
-      const again = s === 0 ? null : rows[which]![m]!;
-      const anyGoods = list[s]! > 0;
+      const kept = goods + cardPaid;
+      const again = s === 0 ? null : rows[which[s]!]![m]!;
       let short = 0, shipping = 0, most = 0;
-      if (again) for (const c of checks) {
-        const was = row.rule.indexOf(c.rule);
-        if (was < 0) continue;
+      if (again) for (const c of broken) {
         let before = 0;
-        for (let i = 0; i < kinds; i++) before += Math.round((lines[i]!.off[was]! * k[i]!) / qty[i]!);
-        const lost = Math.max(0, before - (again.off.get(c.rule) ?? 0));
-        const ship = row.p.freeShippingBy === rules[c.rule]!.id ? again.p.shipping : 0;
+        for (let i = 0; i < kinds; i++) before += c.was[i]![k[i]!]!;
+        const lost = Math.max(0, before - again.off[c.rule]!);
+        const ship = c.ships ? again.p.shipping : 0;
         if (c.must) most = Math.max(most, lost + ship); else { short += lost; shipping += ship; }
       }
       const lostGoods = again ? Math.min(short, Math.max(0, again.p.goods - kept)) : 0;
-      const under = cap === null ? 0 : Math.max(0, list[s]! - Math.floor((list[s]! * cap) / 100) - goods);
-      const ship = anyGoods ? row.p.shipping + shipping : 0;
-      owed[s] = kept + Math.max(lostGoods, under) + ship;
-      paidFor[s] = kept + (anyGoods ? row.p.shipping : 0);
+      const under = cap === null ? 0 : Math.max(0, lists - Math.floor((lists * cap) / 100) - goods);
+      const ship = lists > 0 ? row.p.shipping + shipping : 0;
+      const owes = kept + Math.max(lostGoods, under) + ship;
+      owed[s] = owes;
+      paidFor[s] = kept + (lists > 0 ? row.p.shipping : 0);
       // The refund has to cover the worst broken deal, and all of them together.
       breaks[s] = most > 0 ? Math.max(most, lostGoods + shipping) : 0;
+      face[s] = faces;
+      list[s] = lists;
       aside[s] = cardPaid + ship;
       counted[s] = goods + (noCardThanks ? 0 : cardPaid);
-      fair[s] = again ? honest[which]![m]! : 0;
+      fair[s] = again ? honest[which[s]!]![m]! : 0;
       let pts = row.earned;
       if (points && (points.takenBackOnReturn || settles)) {
         pts = row.base > 0 ? Math.floor((row.earned * (goods + (noCardPoints ? 0 : cardPaid))) / row.base) : 0;
         if (!points.takenBackOnReturn && cpp > 0) {
-          const over = Math.max(0, owed[s]! - ship - (again?.p.goods ?? 0));
+          const over = Math.max(0, owes - ship - (again?.p.goods ?? 0));
           if (over > 0 && row.base > 0) pts = Math.min(pts, Math.floor((row.earned * (again?.base ?? 0)) / row.base));
           pts += Math.floor(over / cpp);
         }
       }
       left[s] = Math.min(row.earned, pts);
+      owedAll += owes; fairAll += fair[s]!; leftAll += left[s]!;
       for (let i = 0; i < kinds; i++) { if (++k[i]! <= qty[i]!) break; k[i] = 0; }
     }
     const start = row.p.goods + row.p.shipping;
-    const sum = (xs: Float64Array) => { let n = 0; for (const x of xs) n += x; return n; };
     // Each order gets a number of its own, and the sum doesn't depend on which order comes first.
     let mark = 2166136261;
-    for (const x of [row.p.goods, row.p.shipping, row.earned, sum(owed), sum(fair), sum(left)]) mark = Math.imul(mark ^ (x % 4294967296), 16777619);
+    for (const x of [row.p.goods, row.p.shipping, row.earned, owedAll, fairAll, leftAll]) mark = Math.imul(mark ^ (x % 4294967296), 16777619);
     out.digest = (out.digest + (mark >>> 0)) % 4294967296;
 
     /** What is lost with this much money held and this many points left. */
@@ -253,13 +279,21 @@ export function* prove(store: Store, intent: Intent, bound: Bound = boundFor(sto
     // for it to say no. So two returns are enough to reach anything a shopper can reach: one that brings the money down, one to end up here.
     const digit = (s: number, i: number) => Math.floor(s / step[i]!) % (qty[i]! + 1);
     /** What the store has to be holding before it lets a return end here. */
-    const need = breaks.map((n, s) => (n > 0 ? n + paidFor[s]! : -Infinity));
-    const lets = Uint8Array.from(need, (n, s) => Number(s < full && start >= n && !(cardsFinal && lines.some((l, i) => l.product.giftCard && digit(s, i) < qty[i]!))));
-    const lowest = Float64Array.from(owed, (o, s) => (lets[s] ? Math.min(start, o) : start));
-    const by = Uint32Array.from(owed, (_, s) => (lets[s] ? s : full));
-    for (let i = 0; i < kinds; i++) for (let s = full; s >= 0; s--) if (digit(s, i) < qty[i]!) {
-      const up = s + step[i]!;
-      if (lowest[up]! < lowest[s]!) { lowest[s] = lowest[up]!; by[s] = by[up]!; }
+    const { need, lets, lowest, by } = desk;
+    for (let s = 0; s < total; s++) {
+      need[s] = breaks[s]! > 0 ? breaks[s]! + paidFor[s]! : -Infinity;
+      const ok = s < full && start >= need[s]! && !(cardsFinal && face[s]! < face[full]!);
+      lets[s] = ok ? 1 : 0;
+      lowest[s] = ok ? Math.min(start, owed[s]!) : start;
+      by[s] = ok ? s : full;
+    }
+    for (let i = 0; i < kinds; i++) {
+      const wide = step[i]! * (qty[i]! + 1);
+      // Going down, each leftover hears from the one with one more of this product.
+      for (let base = 0; base < total; base += wide) for (let s = base + wide - step[i]! - 1; s >= base; s--) {
+        const up = s + step[i]!;
+        if (lowest[up]! < lowest[s]!) { lowest[s] = lowest[up]!; by[s] = by[up]!; }
+      }
     }
     const way = (s: number, t: number) => (): Plan => {
       const part = (from: number, to: number): Step => ({ do: 'return', order: 0, items: Object.fromEntries(lines.flatMap((l, i) => (digit(from, i) > digit(to, i) ? [[l.product.id, digit(from, i) - digit(to, i)] as const] : []))) });
@@ -269,6 +303,9 @@ export function* prove(store: Store, intent: Intent, bound: Bound = boundFor(sto
     const tops = [0, 0, 0], ends: { s: number; t: number }[] = [];
     for (let s = 0; s < full; s++) if (lets[s]) {
       const floor = Math.max(lowest[s]!, Math.min(need[s]!, owed[s]!));
+      // Nearly every leftover is fine, and this says so in one go.
+      const net = floor - face[s]! - left[s]! * cpp;
+      if ((!returns || fair[s]! - net <= 0) && (!free || (thanks ? thanksFor(counted[s]!) : 0) - net < 1) && (limit === null || allowed(list[s]!) - (floor - aside[s]!) <= 0)) continue;
       for (let kind = 0; kind < 3; kind++) {
         const could = bad[kind]!(s, floor, left[s]!);
         if (could <= tops[kind]!) continue;
@@ -289,6 +326,7 @@ export function* prove(store: Store, intent: Intent, bound: Bound = boundFor(sto
       }
     }
     for (const [i, kind] of (['free', 'limit', 'return'] as const).entries()) if (tops[i]! > 0) hole(kind, tops[i]!, way(ends[i]!.s, ends[i]!.t));
+    }
     if (index % 100 === 0) yield out.orders;
   }
   const found = [...worst.values()].sort((a, b) => b.lost - a.lost);

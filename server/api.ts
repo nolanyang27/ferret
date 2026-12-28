@@ -23,7 +23,7 @@ export function readSettings(env: Record<string, string | undefined>): Settings 
   const key = env.FERRET_MODEL_KEY?.trim();
   return {
     model: key ? { key, name: env.FERRET_MODEL?.trim() || 'gemini-3.5-flash-lite', url: env.FERRET_MODEL_URL?.trim() || 'https://generativelanguage.googleapis.com/v1beta/openai', effort: env.FERRET_MODEL_EFFORT?.trim() || (env.FERRET_MODEL ? undefined : 'medium') } : null,
-    modelCalls: number('FERRET_MODEL_CALLS', 12),
+    modelCalls: number('FERRET_MODEL_CALLS', 6),
     runs: number('FERRET_RUNS_PER_10_MINUTES', 20),
     words: 10,
   };

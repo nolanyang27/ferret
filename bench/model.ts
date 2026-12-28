@@ -1,5 +1,5 @@
 /**
- * npm run bench:model                12 stores, about 170 calls to the model
+ * npm run bench:model                20 sentences and 12 stores, about 95 calls to the model
  * npm run bench:model -- 4           fewer stores
  * What a language model adds, measured with one command once FERRET_MODEL_KEY is set.
  *   1. Reading: 20 sentences an owner might write, each with a known right answer.

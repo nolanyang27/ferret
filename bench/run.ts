@@ -107,7 +107,7 @@ async function measure(seed: number): Promise<Row> {
     secondProgram: file && check(JSON.parse(JSON.stringify(file))).ok,
     // A second long attack, from another starting point, only on what the proof promises.
     beaten: g.proven ? longLook(report.storeAfter, promised, seed + 50_000).found : {},
-    tricksItFound: report.leaks.filter((l) => l.foundBy === 'proof').length, blanketProven: everything.proven, blanketLoses: everything.holes[0]?.lost ?? 0,
+    tricksItFound: report.caught?.length ?? 0, blanketProven: everything.proven, blanketLoses: everything.holes[0]?.lost ?? 0,
   };
   let model: Row['model'] = null;
   if (readSettings(process.env).model) {
