@@ -86,7 +86,7 @@ export type Watch = (basket: number[], lost: Cents, plan: () => Plan) => void;
 const MOST_HOLES = 12;
 
 export function* prove(store: Store, intent: Intent, bound: Bound = boundFor(store), watch?: Watch): Generator<number, Proven> {
-  const out: Proven = { proven: false, missing: wholeStore(store, intent), holes: [], bound, baskets: 0, orders: 0, rounding: 0, promises: intent.promises.map((p) => p.type) };
+  const out: Proven = { proven: false, missing: wholeStore(store, intent), holes: [], bound, baskets: 0, orders: 0, rounding: 0, digest: 0, promises: intent.promises.map((p) => p.type) };
   const { products, rules, points, reward, referral } = store;
   const returns = intent.promises.find((p) => p.type === 'earned_after_return');
   const free = intent.promises.some((p) => p.type === 'no_free_money');
@@ -219,6 +219,11 @@ export function* prove(store: Store, intent: Intent, bound: Bound = boundFor(sto
       for (let i = 0; i < kinds; i++) { if (++k[i]! <= qty[i]!) break; k[i] = 0; }
     }
     const start = row.p.goods + row.p.shipping;
+    const sum = (xs: Float64Array) => { let n = 0; for (const x of xs) n += x; return n; };
+    // Each order gets a number of its own, and the sum doesn't depend on which order comes first.
+    let mark = 2166136261;
+    for (const x of [row.p.goods, row.p.shipping, row.earned, sum(owed), sum(fair), sum(left)]) mark = Math.imul(mark ^ (x % 4294967296), 16777619);
+    out.digest = (out.digest + (mark >>> 0)) % 4294967296;
 
     /** What is lost with this much money held and this many points left. */
     const free_ = (s: number, held: Cents, pts: number) => (free ? Math.floor(thanksFor(counted[s]!) - (held - face[s]! - pts * cpp)) : 0);
@@ -288,6 +293,14 @@ export function* prove(store: Store, intent: Intent, bound: Bound = boundFor(sto
   out.holes = [...first, ...found.filter((h) => !first.includes(h))].slice(0, MOST_HOLES).sort((a, b) => b.lost - a.lost);
   out.proven = out.missing.length === 0 && out.holes.length === 0;
   return out;
+}
+
+/** What a person can download: enough for a program that knows nothing of this one to do the whole proof again. check/check.js does. */
+export interface ProofFile { format: 'ferret-proof'; version: 1; store: Store; promises: Intent['promises']; bound: Bound; claim: { baskets: number; orders: number; rounding: Cents; digest: number } }
+
+export function proofFile(store: Store, intent: Intent, p: Proven): ProofFile | null {
+  if (!p.proven) return null;
+  return { format: 'ferret-proof', version: 1, store, promises: intent.promises.filter((x) => p.promises.includes(x.type)), bound: p.bound, claim: { baskets: p.baskets, orders: p.orders, rounding: p.rounding, digest: p.digest } };
 }
 
 /** Two products, every amount of each up to `pair`: the most that one order of exactly that can take, however it is sent back. */

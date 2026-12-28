@@ -301,6 +301,8 @@ export interface Proven {
   orders: number;
   /** The most cents that rounding gives away on one order. */
   rounding: Cents;
+  /** One number made from every price and every refund, so another program can tell whether it got them all the same. */
+  digest: number;
   /** The promises it is about. The owner's limit is left out while they still have to settle a rule that goes past it. */
   promises: Promise_['type'][];
 }
