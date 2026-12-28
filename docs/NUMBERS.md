@@ -125,7 +125,7 @@ Gemini 3.5 Flash-Lite, on Google's free tier. A model can answer differently eac
 
 `npm run demo-numbers` (about 50 seconds). The same runs the app makes, plus 20,000 simulated shoppers for each store who send one item back with no trick in mind.
 
-| Store | Ends | Worst loss, before and after | Orders the proof went through | Normal orders the same | Returns that get less back |
+| Store | Ends | Worst theft Ferret reported, before and after | Orders the proof went through | Normal orders the same | Returns that get less back |
 |---|---|---|---|---|---|
 | Trailhead Outfitters | fixed, 4 rules | $18.00, $0 | 822,558 | 719 of 719 | 13.6%, typically $6.33 less, and 1.9% refused |
 | Moss Gate Garden | fixed, 5 rules | $29.70, $0 | 7,290,130 | 764 of 764 | 10.8%, typically $2.15 less, and 0.4% refused |
@@ -135,7 +135,7 @@ Gemini 3.5 Flash-Lite, on Google's free tier. A model can answer differently eac
 | Plainfield Goods | no leak | none | 349,552 | nothing changed | nothing changed |
 | Last Call Outlet | asks the owner | $16.00, $16.00 | 191,550, apart from the owner's limit | 496 of 496 | 0.5%, typically $6.67 less |
 
-- **$36 on the first screen, $18.00 in this table.** The first screen shows the worst of the 20,000 orders the Shopper tried at Trailhead. It keeps free socks twice, so it loses $36. The report cuts every trick down to its smallest form, and one pair of free socks loses $18.
+- **The app shows larger losses than this table.** Ferret reports each kind of trick in its smallest form, and the table has the largest of those. Before the fix, repeating a trick or using a bigger basket can take more. The first screen shows a Trailhead order that keeps free socks twice, for $36, where the table has $18.00. The proof's "Before the fix" picture goes higher still, up to $72.72 at Trailhead and $77.67 at Moss Gate, in baskets of two products with up to $500 of each. In the same picture after the fix, no basket takes anything.
 - **Moss Gate Garden was built to show one moment.** Ferret's own attack finds at most $10.68 there. The proof then finds a $29.70 theft: buy 10 clay pots and 66 seed packets, and send 1 pot back.
 - **The long game,** one shopper with $500 and eight steps: $207.89 from Night Owl, $256.00 from Juniper Street and $129.45 from Harbor Club. After the fixes, nothing.
 - Trailhead turned down 3 rules because normal orders would cost more: 42 of 719, then 5, then 82.
