@@ -1,14 +1,36 @@
-/* What was proven, and a dot for every basket of two products. */
-.promise { background: var(--sheet); padding: clamp(48px, 8vw, 96px) var(--gutter); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 36px 48px; align-items: start; }
+/* What was proven, over a landscape of every basket of two products. */
+.promise { background: var(--wall); display: grid; }
+.proof-stage { position: relative; isolation: isolate; padding: clamp(56px, 8vw, 104px) var(--gutter); color: var(--ink); background: var(--wall); transition: color .5s .25s; overflow: clip; }
+.proof-stage.has-room { min-height: clamp(620px, 100svh, 900px); display: grid; grid-template-columns: minmax(0, 34fr) minmax(0, 66fr); align-content: end; gap: 24px; }
+.proof-stage.has-room .promise-says { align-self: end; }
+.land, .land canvas, .land-field { position: absolute; inset: 0; width: 100%; height: 100%; }
+.land { z-index: -1; } .land canvas { display: block; }
+.has-room > :not(.land) { position: relative; pointer-events: none; } .has-room > :not(.land) :is(button, a, .nose-bill) { pointer-events: auto; }
+.land-field { border: 0; padding: 0; background: none; cursor: pointer; border-radius: 0; }
+.land-field:hover:not(:disabled) { background: none; }
+.land-field:focus-visible { outline: 3px solid var(--ink); outline-offset: -6px; }
+.land-tag { position: absolute; left: 0; top: 0; pointer-events: none; background: #14191e; color: #fff; font-weight: 700; font-variant-numeric: tabular-nums; padding: 5px 10px; border-radius: 4px; white-space: nowrap; opacity: 0; }
+.land-tag::after { content: ''; position: absolute; left: 50%; bottom: -5px; width: 10px; height: 10px; margin-left: -5px; background: inherit; transform: rotate(45deg); }
+.is-night .land-tag { background: #fff; color: #14191e; }
+.land-top { position: absolute !important; top: clamp(24px, 5vw, 56px); right: var(--gutter); display: flex; flex-wrap: wrap; flex-direction: row-reverse; justify-content: flex-start; align-items: center; gap: 8px 10px; max-width: 58%; }
+.land-top .tabs { margin: 0; padding: 0; }
+.land-top .map-tells { margin: 0; font-size: 1.125rem; padding: 7px 12px; border-radius: var(--radius); background: color-mix(in srgb, var(--wall) 88%, transparent); }
+.is-near .map-tells { display: none; }
+.land-top .quiet { background: color-mix(in srgb, var(--paper) 72%, transparent); border-color: transparent; }
+.is-night .land-top .quiet { background: rgb(255 255 255 / .11); }
+.land-story { position: absolute !important; right: var(--gutter); bottom: clamp(24px, 5vw, 56px); width: 320px; display: grid; gap: 10px; line-height: 1.35; padding: 18px; border-radius: var(--radius); background: var(--wall); }
 .promise-says { display: grid; gap: 20px; }
-.promise h2 { max-width: 12ch; }
+.promise h2 { max-width: 9ch; }
 .promise :is(ul, ol, dl, h3, .nose-bill p, .map-story p) { margin: 0; }
 .promise ul:not(.plain), .promise ol { padding: 0; list-style: none; }
 .promise dl { display: grid; gap: 12px; }
 .promise dt { font-size: var(--t-small); color: var(--muted); }
 .promise dd { margin: 0; font-size: var(--t-title); font-stretch: var(--narrow); font-weight: 780; line-height: 1.05; font-variant-numeric: tabular-nums; }
-.promise-check { display: grid; gap: 12px; padding-top: 18px; border-top: 1.5px solid var(--line); }
-.promise-map { display: grid; gap: 18px; min-width: 0; }
+.promise-more { padding: 0 var(--gutter) clamp(56px, 8vw, 104px); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 36px 48px; }
+.promise-more > * { max-width: 560px; }
+.promise-check { display: grid; gap: 12px; align-content: start; justify-items: start; }
+.promise-map { display: grid; gap: 24px; min-width: 0; padding: clamp(28px, 4vw, 48px) var(--gutter) clamp(48px, 6vw, 80px); }
+.map-how { margin: 0; max-width: 44em; }
 .map-top { display: flex; align-items: center; gap: 12px 20px; flex-wrap: wrap; }
 .map-top .tabs { margin: 0; padding: 0; flex: none; }
 .map-top p { flex: 1 1 240px; line-height: 1.3; }
@@ -26,7 +48,14 @@
 .map-all button { width: 100%; padding: 0; border: 0; background: none; color: var(--ink); display: grid; gap: 5px; text-align: left; font-size: .8125rem; font-weight: 600; font-stretch: 84%; line-height: 1.2; align-content: start; }
 .map-small { display: block; height: 72px; background: var(--wall); padding: 5px; border-radius: 3px; }
 .map-all [aria-pressed='true'] .map-small { box-shadow: 0 0 0 3px var(--ink); }
-@media (max-width: 1000px) { .promise { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1000px) {
+  .proof-stage.has-room { display: flex; flex-direction: column; justify-content: flex-start; padding-bottom: 0; min-height: 0; }
+  .proof-stage.has-room .land { position: relative; inset: auto; order: 3; height: clamp(360px, 92vw, 620px); margin-inline: calc(var(--gutter) * -1); width: auto; }
+  .has-room .land canvas { mask-image: linear-gradient(transparent, #000 88px); }
+  .proof-stage.has-room .promise-says { align-self: auto; }
+  .land-top { position: relative !important; top: auto; right: auto; max-width: none; flex-direction: row; order: 2; } .land-top .map-tells { padding: 0; }
+  .land-story { position: relative !important; right: auto; bottom: auto; order: 4; width: auto; padding: 18px 0 28px; }
+}
 @media (max-width: 640px) {
   .map-big { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .map-story { padding-top: 0; }

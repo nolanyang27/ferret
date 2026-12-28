@@ -1,5 +1,5 @@
 /** Serves the built page and the API from one plain Node process: `npm run build && npm start`. Needs no packages at run time. */
-import { createReadStream } from 'node:fs';
+import { createReadStream, readFileSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { extname, join, normalize } from 'node:path';
@@ -8,6 +8,10 @@ import { fileURLToPath } from 'node:url';
 import { makeApi, readSettings } from './api.ts';
 
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.png': 'image/png', '.txt': 'text/plain; charset=utf-8', '.json': 'application/json' };
+/** The same safety headers the hosted site sends, read from the same place, so what works here works there. */
+const everywhere = (JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')) as { headers: { source: string; headers: { key: string; value: string }[] }[] })
+  .headers.find((h) => h.source === '/(.*)')!.headers;
+const SAFE = Object.fromEntries(everywhere.map((h) => [h.key.toLowerCase(), h.value]));
 const dist = fileURLToPath(new URL('../dist/', import.meta.url));
 
 export function serve(env = process.env, root = dist) {
@@ -44,7 +48,7 @@ export function serve(env = process.env, root = dist) {
       // Every other address gets the page, which shows its own "not found".
       const file = isFile ? wanted : join(root, 'index.html');
       res.writeHead(isFile || path === '/' ? 200 : 404, {
-        'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'x-content-type-options': 'nosniff',
+        ...SAFE, 'content-type': TYPES[extname(file)] ?? 'application/octet-stream',
         'cache-control': path.startsWith('/assets/') && isFile ? 'public, max-age=31536000, immutable' : 'no-cache',
       });
       if (req.method === 'HEAD') return void res.end();

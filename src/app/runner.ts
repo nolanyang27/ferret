@@ -1,8 +1,7 @@
 /** Starts a run in the right place and hands its events back: the server when a model is on, otherwise a worker in this page. */
-import { runFerret } from '../agents/run.ts';
 import { formatStore } from '../core/language.ts';
 import type { Intent, MemoryEntry, RunEvent, Store } from '../core/types.ts';
-import RunWorker from './run.worker.ts?worker&inline';
+import RunWorker from './run.worker.ts?worker';
 
 export interface Job { store: Store; intent: Intent; memory: MemoryEntry[]; seed: number }
 export type FromWorker = { event: RunEvent } | { done: true } | { failed: string };
@@ -46,6 +45,7 @@ function runInPage(job: Job, onEvent: (e: RunEvent) => void, onProblem: (text: s
   const stop = new AbortController();
   void (async () => {
     try {
+      const { runFerret } = await import('../agents/run.ts');
       for await (const e of runFerret({ ...job, signal: stop.signal })) onEvent(e);
     } catch (e) {
       onProblem(e instanceof Error ? e.message : 'The run failed.');

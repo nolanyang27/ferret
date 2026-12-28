@@ -12,7 +12,7 @@ It is easy to build a store where no single order loses a cent and two do. Four 
 |---|---|---|
 | A welcome code, once per shopper | Use it again from a second account | Accounts that pay with the same card count as one shopper |
 | A gift card for inviting someone | Invite yourself | The same |
-| A gift card for every $150 spent | Reach it with two orders, spend the card, send one back | Reward cards go back when the spending behind them does |
+| A gift card for every $150 spent | Reach it with two orders, spend the card, send one back | Reward cards go back when the spending behind them does, spent or not |
 | Points | Spend them on the next order, then return the first | Points already spent come out of the refund |
 
 So the prover starts with a list of conditions on the whole store. If one is missing, the answer is "not proven" with that condition named, however good the single orders look.

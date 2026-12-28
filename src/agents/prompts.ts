@@ -43,7 +43,7 @@ export const GUARD_FORMS = [
   'gift cards earn no points',
   'points already spent come out of the refund',
   "gift cards can't be bought with points or other gift cards",
-  'reward cards go back when the spending behind them does',
+  'reward cards go back when the spending behind them does, spent or not',
   "reward cards can't be spent until the return window closes",
   'gift cards earn no reward cards',
   'accounts that pay with the same card count as one shopper',

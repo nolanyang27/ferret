@@ -161,7 +161,7 @@ function NoseBoard({ layers, by, steps, width, path, picked, onPick, label }: Bo
             // Under the dot when the last label is in the way.
             if (x - half < right + 3 && Math.abs(ty - level) < 22) ty = y + 24;
             [right, level] = [x + half, ty];
-            g.fillStyle = '#c1200f'; g.beginPath(); g.roundRect(x - half, ty - 10, half * 2, 20, 3); g.fill();
+            g.fillStyle = '#c8140a'; g.beginPath(); g.roundRect(x - half, ty - 10, half * 2, 20, 3); g.fill();
             g.fillStyle = '#fff'; g.fillText(text, x, ty + 0.5);
           }
         });

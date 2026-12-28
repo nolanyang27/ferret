@@ -48,7 +48,8 @@ function Ferret() {
   const [storeError, setStoreError] = useState<{ line: number; message: string } | null>(null);
   const [reading, setReading] = useState({ busy: false, error: null as string | null });
   const [replayResult, setReplayResult] = useState<{ total: number; stillWork: number }>();
-  const [wall, setWall] = useState<ReturnType<typeof openWall>>();
+  /** The orders in the picture. They are tried as soon as a store opens, and a run on the same store keeps them. */
+  const [wall, setWall] = useState<{ on: Store; wants: Intent; source: ReturnType<typeof openWall> }>();
   const stop = useRef<() => void>(() => {});
   const runs = useRef(0);
 
@@ -63,7 +64,11 @@ function Ferret() {
     fetch('/api/health').then((r) => (r.ok ? r.json() : null)).then((h: { model?: string | null } | null) => setModelName(h?.model ?? null)).catch(() => setModelName(null));
   }, []);
   useEffect(() => () => stop.current(), []);
-  useEffect(() => () => wall?.close(), [wall]);
+  useEffect(() => () => wall?.source.close(), [wall]);
+  const hang = (on: Store, wants: Intent) => setWall((w) => (w && w.on === on && w.wants === wants ? w
+    : { on, wants, source: openWall(on, wants, saved.memory.filter((m) => m.storeId === on.id).map((m) => m.plan)) }));
+  // Only what the store is matters here: a run learns new tricks, and those wait for the next change.
+  useEffect(() => { if (!run.events.length) hang(store, intent); }, [store, intent, run.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const clear = () => {
     stop.current();
@@ -71,7 +76,6 @@ function Ferret() {
     setRun({ key: runs.current, events: [], problem: null });
     setEnding({ approved: false, declined: false, stale: false, before: null });
     setReplayResult(undefined);
-    setWall(undefined);
   };
   const setStore = (next: Store) => setSaved((s) => ({ ...s, stores: { ...s.stores, [next.id]: next } }));
 
@@ -84,8 +88,7 @@ function Ferret() {
       if (e.type === 'run.finished') setSaved((s) => ({ ...s, memory: learn(s.memory, e.report, false, today()) }));
     };
     const trouble = (problem: string) => { if (mine === runs.current) setRun((r) => ({ ...r, problem })); };
-    // The wall repeats the Shopper's first look, so it starts from the same remembered tricks.
-    setWall(openWall(on, wants, saved.memory.filter((m) => m.storeId === on.id).map((m) => m.plan)));
+    hang(on, wants);
     stop.current = startRun({ store: on, intent: wants, memory: saved.memory, seed: 1 }, modelName !== null && useModel, add, trouble);
   };
 
@@ -219,7 +222,7 @@ function Ferret() {
         if (before) setSaved((s) => ({ ...s, ...before }));
         clear();
       }}
-      wall={wall} heist={report?.heist} network={hasLongGame(store)} proof={report?.proof} log={report?.log}
+      wall={wall?.source} heist={report?.heist} network={hasLongGame(store)} proof={report?.proof} log={report?.log}
       inside={report && long ? () => openInside(report.storeBefore, report.intent, long) : undefined}
       guarantee={report && proven ? {
         result: proven,

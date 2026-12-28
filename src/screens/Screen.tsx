@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import type { Intent, MemoryEntry, Rule, RunEvent, Store } from './core-types';
 import { Approvals, SignDialog, type Answer } from './Approvals';
-import { Mark } from './art';
+import { Hall } from './Hall';
+import { slipOfLeak } from './hall/slip';
+import { Setup } from './Setup';
+import { biggest, nextRed, useSlip } from './useSlip';
 import type { InsideSource } from './inside-types';
 import { Guarantee } from './Guarantee';
 import type { Guarantee as Proven, GuaranteeSource } from './guarantee-types';
@@ -18,13 +21,11 @@ import { RealStore } from './RealStore';
 import type { RealRun } from './real-types';
 import { Relay } from './Relay';
 import { Score } from './Score';
-import { PlayedStage, ShopStage } from './ShopStage';
-import { RuleRail } from './Tickets';
 import { usePlayback } from './usePlayback';
 import { useWall } from './useWall';
 import { ordersOf, replayOf, tidy } from './view';
 import type { ApprovalRecord, AskGate, CheckRecords, Heist as Game, LogLine, Proof as Smallest, Tools } from './trust-types';
-import { WallStage } from './WallStage';
+import { useOrders, WallStage } from './WallStage';
 import type { WallSource } from './wall-types';
 import { YourTurn } from './YourTurn';
 
@@ -141,7 +142,6 @@ export function Screen(p: ScreenProps) {
   const leak = view.leaks[0];
   const fix = view.fixes.at(-1);
   const inFix = view.phase === 'fixing' || view.phase === 'rejected' || view.phase === 'passed' || view.phase === 'proving' || view.phase === 'auditing';
-  const working = inFix ? view.job ?? leak : leak;
   const finished = view.phase === 'done' && report?.status === 'fixed';
   const choosing = view.phase === 'done' && report?.status === 'needs_choice';
   // Once the run is over, the orders shown belong to the rules on offer, not to a later try that was turned down.
@@ -166,30 +166,57 @@ export function Screen(p: ScreenProps) {
   // The lights go out while someone is robbing the store, and come back on when nothing gets out.
   const dark = Boolean(p.wall) && wall !== null && !play.stopped && report?.status !== 'stopped' && (view.phase !== 'idle' && !(view.phase === 'done' && (closed || report?.status === 'no_leak')));
   const onWall = Boolean(wall) && !play.stopped && view.phase !== 'idle' && view.phase !== 'theft' && report?.status !== 'stopped' && !(view.phase === 'done' && tab !== 'wall');
-  const showOrders = !onWall && canShowOrders && !(finished && tab === 'shop');
   // While the store is running nobody edits the rules under it.
   const running = view.phase !== 'idle' && view.phase !== 'done';
+  const listing = view.phase === 'done' && tab === 'orders' && canShowOrders;
+
+  // What hangs in the room, and the one receipt that hangs in front of it.
+  const name = p.store?.name ?? 'the store';
+  const orders = useOrders({ source: p.wall, wall, view, events: p.events, offered: p.declined ? [] : report?.patch?.guards });
+  const scene = view.phase === 'idle' ? 'idle' : view.phase === 'done' ? `done-${orders.look ?? ''}-${p.approved}-${p.declined}` : view.phase;
+  const asked = useSlip(p.wall, wall, name, orders.guards, view.phase === 'idle', scene);
+  const proof = view.phase === 'proving' ? view.proofs.at(-1) : undefined;
+  const broke = proof && !proof.ok ? biggest(proof.leaks) : (view.phase === 'fixing' || view.phase === 'rejected') && view.job?.foundBy === 'proof' ? view.job : undefined;
+  const slip = view.phase === 'theft' && leak ? slipOfLeak(leak, name, play.step)
+    : proof && broke ? slipOfLeak(broke, name, 99, 'The order Ferret’s own hunt missed')
+    : asked.slip ?? (after && closed && (tab === 'shop' || (p.approved && tab === 'wall')) ? slipOfLeak(after, name, 99, 'The same trick, tried again', report?.replay?.refused) : null);
+  // Each rule is a tape across the room. A long set reads better as one.
+  const texts = view.phase === 'idle' || p.declined ? live : p.approved ? p.approvedText ?? [] : view.phase === 'done' && !orders.look && report?.patch ? report.patch.text : null;
+  const move = orders.moves.find((m) => m.id === orders.current);
+  const few = (t: string[]) => (t.length > 6 ? [`${t.length} rules together`] : t.map(tidy));
+  const tapes = texts ? few([...new Set(texts)]).map((text) => ({ text, state: 'up' as const }))
+    : [...few([...new Set(orders.moves.filter((m) => m.state === 'passed' && m !== move).flatMap((m) => m.text))]).map((text) => ({ text, state: 'up' as const })), ...few(move?.text ?? []).map((text) => ({ text, state: move?.state === 'rejected' && view.phase !== 'done' ? 'down' as const : 'up' as const }))];
+  const canPick = Boolean(wall) && !play.stopped && !listing && view.phase !== 'hunting' && view.phase !== 'theft' && view.phase !== 'proving';
+  const reds = (x: number) => x.toLocaleString('en-US');
+
+  const setup = p.store && (
+    <Setup store={p.store} intent={p.intent} approved={live.map(tidy)} onShowApproved={() => setDialog('approved')} onAdd={() => setDialog('rule')} onRemove={p.onRemoveRule} onEditIntent={() => setDialog('intent')}
+      onEditStore={p.onStoreText && p.storeText !== undefined ? () => setDialog('store') : undefined} onReset={p.canReset && p.onReset ? () => setDialog('reset') : undefined}
+      workers={p.model.kind === 'ready' ? 'Four AI agents, with a language model beside Ferret’s own search and prover.' : p.network && hasLongGame(p.store) ? 'Four agents, on Ferret’s own trained network and plain code.' : 'Four agents, on plain code.'}
+      model={p.model.kind === 'none' ? <p className="small">No language model connected.</p>
+        : <label className="model"><input type="checkbox" role="switch" checked={p.model.kind !== 'off'} onChange={(e) => p.onUseModel(e.target.checked)} /> <span>Language model{p.model.kind === 'ready' && `: ${p.model.name}`}</span></label>} />
+  );
 
   return (
     <>
       <a className="skip" href="#main">Skip to the store</a>
-      <header className="top">
-        <a className="brand" href="./"><Mark /><b>Ferret</b></a>
-        <label className="store-pick"><span className="sr">Store</span>
+      <header className={`top ${dark ? 'is-night' : ''}`}>
+        <a className="brand" href="./">Ferret</a>
+        <label className="store-pick"><span>Store</span>
           <select value={p.store?.id ?? ''} onChange={(e) => p.onPickStore(e.target.value)} disabled={!p.store || running}>
             {!p.store && <option value="">Opening the store</option>}
             {p.stores.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
           </select>
         </label>
         {p.sourceLabel && <span className="source">{p.sourceLabel}</span>}
-        <span className="model">
-          {p.model.kind === 'none' ? 'No language model connected'
-            : <label><input type="checkbox" role="switch" checked={p.model.kind !== 'off'} disabled={running} onChange={(e) => p.onUseModel(e.target.checked)} /> <span>Language model{p.model.kind === 'ready' && <span className="model-name">: {p.model.name}</span>}</span></label>}
-        </span>
       </header>
 
       <main id="main">
-        <div className={`bench ${dark ? 'is-night' : ''} ${onWall ? 'is-wall' : ''} ${wall && view.phase === 'done' ? 'is-done' : ''}`}>
+        <div className={`bench at-${view.phase} ${dark ? 'is-night' : ''} ${listing ? 'is-listing' : ''} ${slip ? 'has-slip' : ''} ${view.phase === 'idle' ? 'is-front' : view.phase === 'hunting' || view.phase === 'theft' ? 'is-full' : 'is-work'}`}>
+          <Hall showing={{
+            wall: wall ?? null, lost: wall ? orders.lost : null, tried: orders.tried, night: dark, slip, tapes, stray: broke?.amount ?? 0, proven: view.proofs.filter((x) => x.ok).length,
+            shot: view.phase === 'idle' ? 'front' : view.phase === 'hunting' ? 'hunt' : view.phase === 'theft' ? 'read' : view.phase === 'done' ? 'done' : 'work',
+          }} label={wall ? `${reds(orders.tried)} orders hang as paper strips. ${reds(orders.red)} of them have a red end, which is money the store lost.` : 'The room where every order will hang.'} onPick={canPick ? asked.show : undefined} />
           {p.loadError ? (
             <section className="panel" role="alert">
               <h1>The store didn’t open.</h1>
@@ -197,42 +224,38 @@ export function Screen(p: ScreenProps) {
               <div className="actions"><button type="button" className="press" onClick={p.onRetryLoad}>Try again</button></div>
             </section>
           ) : (
-            <Panel besideWall={onWall} withModel={p.model.kind === 'ready'} withNetwork={p.network && hasLongGame(p.store)} view={view} storeName={p.store?.name ?? 'the store'} products={p.store?.products ?? []} intent={p.intent} step={play.step} busy={!p.store}
+            <Panel besideWall={onWall} view={view} products={p.store?.products ?? []} busy={!p.store}
+              caption={<p className="caption">{wall ? <>Each strip is one of {reds(wall.lost.length)} orders Ferret tried here. {orders.red ? <>The red end is money the store lost. {reds(orders.red)} orders took some.</> : 'None of them takes any money.'}{asked.at !== null && orders.red > 1 && <> <button type="button" className="link" onClick={() => { const i = nextRed(wall.lost, asked.at ?? -1); if (i !== undefined) void asked.show(i); }}>Read another one</button></>}</> : 'Ringing up this store’s orders.'}</p>}
               theftOver={play.theftOver} waiting={play.waiting} paused={play.paused} approved={p.approved} declined={p.declined} stale={p.stale}
               onRun={() => { setTab('wall'); toTop(); p.onRun(); }} stopped={play.stopped} onStop={() => { play.stop(); p.onStop(); }} onFix={() => { toTop(); play.openGate(); }} onReplayTheft={play.replayTheft} onSkipTheft={play.skipTheft} onSkipToEnd={play.skipToEnd}
               onPause={play.setPaused} onApprove={(hash) => answer('approved', report?.patch?.text ?? [], (name) => p.onApprove(hash, name))}
               onDecline={() => answer('turned down', report?.patch?.text ?? [], (name) => p.onDecline(name))} onUndo={() => answer('undone', p.approvedText ?? report?.patch?.text ?? [], (name) => p.onUndo(name))}
-              onEditIntent={() => setDialog('intent')} onAddRule={() => setDialog('rule')} onPolicy={p.policy && (() => setPolicy(true))} live={live.length} onChoose={p.onChoose && ((i) => { const o = report?.choice?.options[i]; const go = (name?: string) => { toTop(); p.onChoose?.(i, name); }; if (o?.pick?.kind === 'guards') answer('approved', [o.text], go); else go(); })}
-              onEditStore={p.onStoreText && p.storeText !== undefined ? () => setDialog('store') : undefined} onReset={p.canReset && p.onReset ? () => setDialog('reset') : undefined} />
+              onEditIntent={() => setDialog('intent')} onAddRule={() => setDialog('rule')} onPolicy={p.policy && (() => setPolicy(true))} live={live.length} onChoose={p.onChoose && ((i) => { const o = report?.choice?.options[i]; const go = (name?: string) => { toTop(); p.onChoose?.(i, name); }; if (o?.pick?.kind === 'guards') answer('approved', [o.text], go); else go(); })} />
           )}
 
           <div className="stage">
             {p.model.kind === 'problem' && <Notice title={p.model.text}>The run carries on without it.</Notice>}
             {p.model.kind !== 'problem' && view.problems.length > 0 && <Notice title={view.problems.at(-1) ?? ''}>The run carries on without it.</Notice>}
-            {((finished && report?.replay) || (wall && choosing)) && (
+            {((finished && report?.replay) || (wall && choosing && canShowOrders)) && (
               <div className="tabs" role="group" aria-label="What to look at">
                 {wall && <button type="button" aria-pressed={tab === 'wall'} onClick={() => setTab('wall')}>Every order</button>}
-                <button type="button" aria-pressed={tab === 'orders' || (tab === 'wall' && !wall)} onClick={() => setTab('orders')}>{choosing && !canShowOrders ? 'The store' : 'Normal orders'}</button>
-                {finished && <button type="button" aria-pressed={tab === 'shop'} onClick={() => setTab('shop')}>Same trick, new rule</button>}
+                <button type="button" aria-pressed={tab === 'orders'} onClick={() => { asked.clear(); setTab('orders'); }}>Normal orders</button>
+                {finished && <button type="button" aria-pressed={tab === 'shop'} onClick={() => { asked.clear(); setTab('shop'); }}>Same trick, new rule</button>}
               </div>
             )}
-            {after && closed && !showOrders && !onWall && report?.replay?.refused && <Notice title="The store refuses the return.">{tidy(report.replay.refused)}</Notice>}
-            {onWall && wall && p.wall ? <WallStage key={p.runKey} source={p.wall} wall={wall} view={view} events={p.events} night={dark} offered={p.declined ? [] : report?.patch?.guards} products={p.store?.products ?? []} onHow={onHow} />
-              : showOrders
-              ? <OrdersWall orders={ordersOf(normalCheck, report)} total={(normal ?? normalCheck?.counts)?.orders ?? 0} title={(nothingOffered ? 'With the last rule tried, ' : '') + firstSentence(tidy(normalCheck?.detail ?? ''))} />
-              : after && closed ? <PlayedStage products={p.store?.products ?? []} leak={after} />
-              : <ShopStage products={p.store?.products ?? PLACEHOLDER} loading={!p.store} hunting={view.phase === 'hunting' && !play.paused}
-                  leak={view.phase === 'theft' || (inFix && !normalCheck) || nothingOffered ? working : undefined} step={view.phase === 'theft' ? play.step : 99} />}
-            {p.store && !onWall && <RuleRail store={p.store} used={play.theftOver && working && !closed && view.phase !== 'auditing' ? working.rules : []} approved={live.map(tidy)} onShowApproved={() => setDialog('approved')}
-              onAdd={running ? undefined : () => setDialog('rule')} onRemove={running ? undefined : p.onRemoveRule} />}
+            {listing ? <OrdersWall orders={ordersOf(normalCheck, report)} total={(normal ?? normalCheck?.counts)?.orders ?? 0} title={(nothingOffered ? 'With the last rule tried, ' : '') + firstSentence(tidy(normalCheck?.detail ?? ''))} />
+              : onWall && wall && p.wall && view.phase !== 'hunting' ? <WallStage key={p.runKey} {...orders} source={p.wall} wall={wall} view={view} events={p.events} night={dark} products={p.store?.products ?? []} onHow={onHow} /> : null}
+            {asked.slip && view.phase !== 'idle' && <button type="button" className="quiet put-back" onClick={asked.clear}>Hang this receipt back up</button>}
           </div>
         </div>
-        <Score worst={worst} normal={normal} proposed={(closed && !p.approved) || (inFix && view.worstLeft !== undefined)} soFar={inFix} trying={inFix || (choosing && !p.approved)} noChange={nothingOffered || (view.phase === 'done' && report?.status === 'no_leak')} />
-        {p.guarantee && view.phase === 'done' && report && report.status !== 'stopped' && !p.declined && <Guarantee key={`proof-${p.runKey}`} {...p.guarantee} products={report.storeAfter.products} changed={Boolean(report.patch)} limited={report.intent.promises.some((x) => x.type === 'max_off')} caught={report.caught} />}
-        {view.phase === 'done' && report && report.status !== 'stopped' && wall && p.wall && <YourTurn key={p.runKey} source={p.wall} wall={wall} ferret={report.patch?.guards ?? []} />}
+        {view.phase !== 'idle' && <Score worst={worst} normal={normal} proposed={(closed && !p.approved) || (inFix && view.worstLeft !== undefined)} soFar={inFix} trying={inFix || (choosing && !p.approved)} noChange={nothingOffered || (view.phase === 'done' && report?.status === 'no_leak')} />}
+        {view.phase === 'idle' && setup}
+        {p.guarantee && view.phase === 'done' && report && report.status !== 'stopped' && !p.declined && <Guarantee key={`proof-${p.runKey}`} {...p.guarantee} products={report.storeAfter.products} changed={Boolean(report.patch)} rules={report.patch?.text.map(tidy)} limited={report.intent.promises.some((x) => x.type === 'max_off')} caught={report.caught} />}
+        {view.phase === 'done' && report && report.status !== 'stopped' && wall && p.wall && <YourTurn key={p.runKey} store={name} source={p.wall} wall={wall} ferret={report.patch?.guards ?? []} />}
         {p.heist && view.phase === 'done' && report && report.status !== 'stopped' && <Heist key={`heist-${p.runKey}`} products={p.store?.products ?? []} before={p.heist.before} after={p.heist.after} onHow={onHow} />}
         {p.proof && report?.patch && finished && <Proof rules={report.patch.text} proof={p.proof} />}
         {p.real && view.phase === 'done' && report && report.status !== 'stopped' && <RealStore run={p.real} />}
+        {view.phase === 'done' && setup}
         <Relay tools={p.tools} ask={p.onAskGate} log={p.log} events={play.visible} waitingForPerson={finished && !p.approved && !p.declined} approved={p.approved} />
         {p.approvals && p.onCheckApprovals && <Approvals records={p.approvals} check={p.onCheckApprovals} onDownload={p.onDownloadApprovals} />}
         <Memory entries={p.memory} replaying={p.replaying} result={p.replayResult} onReplay={p.onReplayMemory} />
@@ -262,8 +285,6 @@ export function Screen(p: ScreenProps) {
 
 /** On a phone the store sits above the button, so bring it back into view. */
 const toTop = () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-
-const PLACEHOLDER: Store['products'] = ['Boots', 'Socks', 'Shirt', 'Mug'].map((name) => ({ id: name, name, price: 0, category: '' }));
 
 export function NotFound() {
   return (

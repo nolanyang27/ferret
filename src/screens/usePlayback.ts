@@ -7,7 +7,7 @@ import { proofOf, viewOf } from './view';
  * The first of each kind gets time to be read. After that the run speeds up.
  */
 export const PACE = {
-  hunt: 2400, longHunt: 5200, propose: [2600, 900], check: [1400, 420], rejectedForCustomers: [4400, 1200], rejected: 1300, passed: 600, proven: [3600, 1800], unproven: [5200, 2400], other: 120, theftStep: 2100, longTheft: 11000, laterHunt: 1100, frames: 50,
+  hunt: 2400, longHunt: 5200, propose: [2600, 900], check: [1400, 420], rejectedForCustomers: [5200, 1400], rejected: 1300, passed: 600, proven: [5200, 5200], unproven: [6200, 2600], other: 120, theftStep: 2100, longTheft: 11000, laterHunt: 1100, frames: 50,
 } as const;
 
 /** A long hunt sends hundreds of small updates. Showing every one would take longer than the hunt itself, so some are skipped. */

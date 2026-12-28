@@ -4,7 +4,7 @@
 .sets li { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); gap: 8px 28px; align-items: center; padding: 14px 0; border-top: 1.5px solid var(--line); line-height: 1.35; }
 .sets li > p:first-of-type b { font-weight: 680; font-stretch: 88%; }
 .hooks { display: flex; gap: 5px; }
-.hooks i { width: 30px; height: 38px; border-radius: 3px; border: 1.5px dashed #6f968c; }
+.hooks i { width: 30px; height: 38px; border-radius: 3px; border: 1.5px dashed #7b8791; }
 .hooks .is-hung { background: var(--ticket); border: 1.5px solid var(--ticket); }
 .set-fails b { color: var(--loss); }
 
@@ -63,22 +63,22 @@
 .heist-top dl { display: flex; flex-wrap: wrap; gap: 12px 56px; }
 .heist-top dt { font-size: var(--t-small); }
 .heist-top dd { font-size: clamp(3rem, 2rem + 3.4vw, 5rem); line-height: 1; font-stretch: var(--narrow); font-weight: 800; }
-.heist-top .is-bad dd { color: #ff7a5e; }
-.roll { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); background: #fff; color: #12332f; --muted: #49625d;
+.heist-top .is-bad dd { color: #ff6a55; }
+.roll { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); background: #fff; color: #14191e; --muted: #4d5761;
   padding: 16px 0 18px; }
-.roll li { display: grid; grid-template-rows: minmax(118px, auto) 190px; gap: 12px; padding: 0 clamp(6px, .8vw, 14px); border-left: 1.5px dashed #c6d8d2; min-width: 0; }
+.roll li { display: grid; grid-template-rows: minmax(118px, auto) 190px; gap: 12px; padding: 0 clamp(6px, .8vw, 14px); border-left: 1.5px dashed #d3d8dc; min-width: 0; }
 .roll li:first-child { border-left: 0; }
 .roll-text { display: grid; align-content: start; gap: 3px; line-height: 1.18; font-stretch: 82%; }
 .roll-text strong { font-weight: 640; overflow-wrap: anywhere; }
 .roll-text b { font-variant-numeric: tabular-nums; }
 .roll-text small, .roll-money small { font-size: .8125rem; color: var(--muted); display: block; font-weight: 500; }
-.roll-money { display: flex; flex-direction: column; justify-content: flex-end; border-bottom: 2.5px solid #12332f; }
+.roll-money { display: flex; flex-direction: column; justify-content: flex-end; border-bottom: 2.5px solid #14191e; }
 .roll-money span { font-weight: 760; font-stretch: 78%; font-variant-numeric: tabular-nums; line-height: 1.1; padding-bottom: 4px; }
-.roll-money i { background: #12332f; height: calc(var(--h) * 142px); transform-origin: bottom; }
-.roll-money .is-card { background: repeating-linear-gradient(135deg, #12332f 0 2px, #cfe2dc 2px 6px); }
-.roll .is-last { background: #fbe9e6; margin-block: -16px -18px; padding-block: 16px 18px; }
-.roll .is-last .roll-money i { background: #c1200f; }
-.roll .is-last .roll-money span { color: #c1200f; }
+.roll-money i { background: #14191e; height: calc(var(--h) * 142px); transform-origin: bottom; }
+.roll-money .is-card { background: repeating-linear-gradient(135deg, #14191e 0 2px, #dfe3e6 2px 6px); }
+.roll .is-last { background: #fbe6e4; margin-block: -16px -18px; padding-block: 16px 18px; }
+.roll .is-last .roll-money i { background: #c8140a; }
+.roll .is-last .roll-money span { color: #c8140a; }
 .roll .is-last .roll-money small { color: inherit; }
 .heist-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px 32px; }
 .heist-foot p { max-width: 74ch; color: var(--muted); }
@@ -92,7 +92,7 @@
 @media (max-width: 900px) { .heist-top { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 1100px) {
   .roll { grid-template-columns: minmax(0, 1fr); padding: 6px 14px 18px; }
-  .roll li { grid-template: none / minmax(0, 1fr) 128px; gap: 12px; border-left: 0; border-top: 1.5px dashed #c6d8d2; padding: 9px 0; }
+  .roll li { grid-template: none / minmax(0, 1fr) 128px; gap: 12px; border-left: 0; border-top: 1.5px dashed #d3d8dc; padding: 9px 0; }
   .roll li:first-child { border-top: 0; }
   .roll .is-last { margin: 0 -14px -18px; padding: 10px 14px 16px; }
   .roll-money { border-bottom: 0; justify-content: center; }

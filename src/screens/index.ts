@@ -6,6 +6,7 @@ import './rooms.css';
 import './guarantee.css';
 import './policy.css';
 import './real.css';
+import './hall.css';
 export { Screen, NotFound, type ScreenProps, type ModelStatus } from './Screen';
 export { usePlayback, PACE } from './usePlayback';
 export { viewOf } from './view';

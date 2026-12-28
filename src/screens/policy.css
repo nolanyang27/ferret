@@ -3,13 +3,13 @@
 .policy-text { padding: 0 24px 18px var(--gutter); }
 .policy-text .tabs { flex: none; margin: 0; padding: 0; align-items: center; }
 .policy-text .tabs .link { margin-left: auto; min-height: 44px; }
-.policy .paper { flex: 1; min-height: 220px; width: 100%; margin: 0; padding: 22px 26px; border: 0; border-radius: 4px; background: #fff; color: #12332f; font: inherit; font-size: 1.3125rem; line-height: 1.7; white-space: pre-wrap; overflow: auto; resize: none; }
-.policy textarea.paper::placeholder { color: #49625d; opacity: 1; }
+.policy .paper { flex: 1; min-height: 220px; width: 100%; margin: 0; padding: 22px 26px; border: 0; border-radius: 4px; background: #fff; color: #14191e; font: inherit; font-size: 1.3125rem; line-height: 1.7; white-space: pre-wrap; overflow: auto; resize: none; }
+.policy textarea.paper::placeholder { color: #4d5761; opacity: 1; }
 .policy .paper mark { color: #2a2300; background: linear-gradient(var(--ticket), var(--ticket)) no-repeat 0 0 / 100% 100%; padding: 2px 1px; -webkit-box-decoration-break: clone; box-decoration-break: clone; animation: ink 420ms var(--ease) calc(var(--i) * 380ms + 120ms) backwards; }
 .policy .paper mark b { display: inline-block; min-width: 1.35em; margin-right: 5px; padding: 0 4px; border-radius: 3px; background: #2a2300; color: var(--ticket); font-size: .875rem; line-height: 1.5; text-align: center; }
-.policy .paper mark.is-off { background: #e6ece9; color: #49625d; text-decoration: line-through; }
+.policy .paper mark.is-off { background: #e6e9ec; color: #4d5761; text-decoration: line-through; }
 .policy .paper.has-near mark:not(.is-near, .is-off) { background: #fff3bd; }
-.policy .paper .is-left { color: #5b6f6a; text-decoration: underline dotted 2px; text-underline-offset: 4px; }
+.policy .paper .is-left { color: #5b656e; text-decoration: underline dotted 2px; text-underline-offset: 4px; }
 @keyframes ink { from { background-size: 0 100%; } }
 .policy-rules { background: var(--sheet); padding: 4px var(--gutter) 0 28px; overflow: auto; }
 .policy-rules h3 { font-size: clamp(1.7rem, 1.2rem + 1.4vw, 2.5rem); font-stretch: 76%; line-height: 1.05; margin-top: 14px; }
@@ -17,15 +17,15 @@
 .policy-rules p, .policy-rules ol, .policy-rules ul { margin: 0; padding: 0; list-style: none; }
 .policy-how { display: grid; gap: 14px; }
 .policy-how p { max-width: 54ch; font-size: 1.1875rem; line-height: 1.5; }
-.policy-rules .policy-source { border: 1.5px solid #6f968c; border-radius: 4px; padding: 8px 14px; font-size: var(--t-small); line-height: 1.4; }
-.policy-rules .policy-source.is-bad { border-color: #ff7a5f; }
+.policy-rules .policy-source { border: 1.5px solid #7b8791; border-radius: 4px; padding: 8px 14px; font-size: var(--t-small); line-height: 1.4; }
+.policy-rules .policy-source.is-bad { border-color: #ff6a55; }
 .found { display: grid; gap: 10px; }
 .found li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: center; animation: drop 380ms var(--ease) calc(var(--i) * 380ms + 320ms) backwards; }
 .found .ticket { grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; cursor: pointer; min-height: 60px; }
 .found .ticket input { width: 24px; height: 24px; margin: 0; accent-color: #2a2300; }
 .found .ticket > span { display: grid; gap: 2px; }
 .found .ticket strong { font-size: 1.1875rem; }
-.found .is-off .ticket { background: #cfd8d4; color: #33453f; }
+.found .is-off .ticket { background: #d5dade; color: #3a434b; }
 .found blockquote { margin: 0; padding: 0; border: 0; display: grid; gap: 4px; font-size: var(--t-small); line-height: 1.4; color: var(--ink); }
 .found .is-off blockquote { color: var(--muted); }
 @keyframes drop { from { opacity: 0; transform: translateX(-18px); } }

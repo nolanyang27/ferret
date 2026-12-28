@@ -2,7 +2,7 @@
 import type { Intent, Store } from '../core/types.ts';
 import type { Ending, InsideSource, Layer, PlanStory } from '../screens/inside-types.ts';
 import type { GameOptions } from './game.ts';
-import InsideWorker from './inside.worker.ts?worker&inline';
+import InsideWorker from './inside.worker.ts?worker';
 
 export type Ask = { id: number } & (
   | { do: 'open'; store: Store; intent: Intent; options: GameOptions }

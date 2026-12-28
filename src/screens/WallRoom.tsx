@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Guard, Product, RunEvent } from './core-types';
-import { artFor, Goods } from './art';
 import { beatsOf, type Beat } from './contest';
 import { cashText, money } from './money';
 import { Room } from './Room';
@@ -16,7 +15,7 @@ const keyOf = (guards: Guard[]) => JSON.stringify(guards);
 /** Where the camera is: how much bigger than the whole wall, and where its corner sits. */
 interface Camera { k: number; x: number; y: number }
 const HOME: Camera = { k: 1, x: 0, y: 0 };
-/** Holes this far apart are drawn as cards, with the goods and the price on them. */
+/** Squares this far apart are drawn as cards, with the goods and the price on them. */
 const CARD = 96;
 
 interface BoardProps {
@@ -105,7 +104,7 @@ function DeepWall({ wall, now, guards, night, products, picked, onPick, glances 
       }
       if (picked !== null) {
         const x = at.x[picked]! * k + ox, y = at.y[picked]! * k + oy;
-        g.strokeStyle = night ? '#fff' : '#12332f'; g.lineWidth = 2.5;
+        g.strokeStyle = night ? '#fff' : '#14191e'; g.lineWidth = 2.5;
         if (pitch < CARD) { g.beginPath(); g.arc(x, y, Math.max(9, size / 2 + 4), 0, 7); g.stroke(); }
       }
       if (p < 1) id = requestAnimationFrame(draw);
@@ -205,7 +204,7 @@ function DeepWall({ wall, now, guards, night, products, picked, onPick, glances 
           const kept = Object.entries(c.kept).filter(([id, q]) => q > 0 && goods(id));
           return (
             <div key={i} className={`peg-card ${c.lost ? 'is-lost' : ''} ${picked === i ? 'is-picked' : ''}`} style={{ width: pitch * 0.9, height: pitch * 0.9, transform: `translate(${at.x[i]! * cam.k + cam.x - pitch * 0.45}px, ${at.y[i]! * cam.k + cam.y - pitch * 0.45}px)` }} aria-hidden="true">
-              <span className="peg-goods">{kept.length ? kept.slice(0, 2).map(([id, q]) => <span key={id}><Goods art={artFor(goods(id)!)} />{q > 1 && <em>×{q}</em>}</span>) : <small>{c.refused ? 'Store said no' : 'Kept nothing'}</small>}{kept.length > 2 && <small>+{kept.length - 2}</small>}</span>
+              <span className="peg-goods">{kept.length ? kept.slice(0, 2).map(([id, q]) => <span key={id}>{q > 1 && <em>{q} ×</em>} {goods(id)!.name}</span>) : <small>{c.refused ? 'Store said no' : 'Kept nothing'}</small>}{kept.length > 2 && <small>+{kept.length - 2}</small>}</span>
               <span className="peg-paid">{c.paid < 0 ? `got ${money(-c.paid)}` : `paid ${money(c.paid)}`}</span>
               {c.lost > 0 && <b>{money(c.lost)} lost</b>}
             </div>
@@ -234,7 +233,6 @@ function useRings(source: WallSource, beats: Beat[]): Map<string, Ring> {
 }
 
 const NONE = new Uint16Array(0);
-const holes = (x: number) => `${n(x)} ${x === 1 ? 'hole' : 'holes'}`;
 const name = (b: Beat) => (b.who === 'fixer' ? `Fix ${b.no}` : b.who === 'prover' ? 'Prover' : AGENT_NAME[b.who]);
 
 export type DeepSource = WallSource & Required<Pick<WallSource, 'glances'>>;
@@ -286,8 +284,8 @@ export function WallRoom({ source, wall, events, products, onClose }: Props) {
     : beat.who === 'prover' ? { h: beat.state === 'passed' ? 'The prover checks every order up to a set size.' : 'The prover finds an order nobody tried.', p: `${beat.reason ?? ''}${beat.broke ? ` ${tidy(beat.broke.headline)}. Back to the Fixer.` : ''}` }
     : beat.who === 'person' ? { h: 'Now it’s up to you.', p: `${beat.text.length === 1 ? 'One rule is' : `${beat.text.length} rules are`} waiting. No agent can turn a rule on.${red ? ` ${n(red)} orders are still red, and what to do about those is your call too.` : ''}` }
     : { h: beat.state === 'passed' ? `Fix ${beat.no} stays up.` : `Fix ${beat.no} is turned down.`,
-      p: dearer.length ? `It ${red ? `leaves ${n(red)} ${red === 1 ? 'order' : 'orders'} red` : 'closes every hole'}, ${red ? 'and' : 'but'} ${n(dearer.length)} honest ${dearer.length === 1 ? 'customer' : 'customers'} would pay more.`
-        : change > 0 ? `It closes ${holes(change)} and no honest customer pays more.${beat.state === 'rejected' ? ` ${beat.reason ?? ''}` : ''}` : beat.reason ?? 'No honest customer pays more.' };
+      p: dearer.length ? `It ${red ? `leaves ${n(red)} ${red === 1 ? 'order' : 'orders'} red` : 'leaves no order red'}, ${red ? 'and' : 'but'} ${n(dearer.length)} honest ${dearer.length === 1 ? 'customer' : 'customers'} would pay more.`
+        : change > 0 ? `It stops ${n(change)} ${change === 1 ? 'order' : 'orders'} from taking money, and no honest customer pays more.${beat.state === 'rejected' ? ` ${beat.reason ?? ''}` : ''}` : beat.reason ?? 'No honest customer pays more.' };
   // One square for each fix that was tried: what became of this order.
   const life = beats.filter((b) => b.who === 'shopper' || b.who === 'fixer');
   return (
@@ -329,7 +327,7 @@ export function WallRoom({ source, wall, events, products, onClose }: Props) {
               <ol className="life">{life.map((b) => { const l = lostOf(b)?.[picked]; return <li key={b.id}><button type="button" className={l ? 'is-red' : undefined} aria-pressed={b === beat} aria-label={`${name(b)}: ${l === undefined ? 'being rung up' : l ? `${money(l)} gets out` : 'closed'}`} onClick={() => { setPlaying(false); setNo(beats.indexOf(b)); }}>{b.who === 'shopper' ? 'Start' : b.no}</button></li>; })}</ol>
               <p className="small">Red: it walks out with money. Press one to see its receipt with those rules up.</p>
             </div>
-          ) : <p className="wroom-hint">Tap any hole to fly down to that order. Scroll or pinch to zoom, and drag to look around.</p>}
+          ) : <p className="wroom-hint">Tap any square to fly down to that order. Scroll or pinch to zoom, and drag to look around.</p>}
           {red > 0 && <button type="button" className="quiet" onClick={showRed}>{picked === null ? 'Take me to a red one' : 'Take me to another'}</button>}
         </aside>
       </div>

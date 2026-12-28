@@ -168,3 +168,25 @@ describe('the server', () => {
     await expect(reader.cancel()).resolves.toBeUndefined();
   });
 });
+
+describe('free limits', () => {
+  test('once the model says it is used up, the next run is refused at once, so the page runs it itself', async () => {
+    const api = makeApi(readSettings(env));
+    replies = [{ status: 429 }];
+    const first = await events(await api.run(...post('/api/run', job())));
+    expect(first.at(-1)).toMatchObject({ type: 'run.finished' });
+    const calls = sent.length;
+    const next = await api.run(...post('/api/run', job()));
+    expect(next.status).toBe(503);
+    expect(await next.json()).toEqual({ error: 'The AI model’s free allowance is used up for now.' });
+    expect((await api.words(...post('/api/words', { words: 'hi', store: job().store }))).status).toBe(503);
+    expect(sent.length).toBe(calls);
+  });
+  test('the server starts only so many runs in a day, whoever asks', async () => {
+    const api = makeApi(readSettings({ ...env, FERRET_RUNS_PER_DAY: '1' }));
+    const first = await api.run(...post('/api/run', job(), '10.0.0.1'));
+    await first.body!.cancel();
+    expect(first.status).toBe(200);
+    expect((await api.run(...post('/api/run', job(), '10.0.0.2'))).status).toBe(429);
+  });
+});

@@ -44,7 +44,7 @@ export function formatGuard(g: Guard, store: Store): string {
     case 'gift_cards_no_points': return 'gift cards earn no points';
     case 'points_settle': return 'points already spent come out of the refund';
     case 'cards_cost_money': return "gift cards can't be bought with points or other gift cards";
-    case 'thanks_settle': return 'reward cards go back when the spending behind them does';
+    case 'thanks_settle': return 'reward cards go back when the spending behind them does, spent or not';
     case 'thanks_wait': return "reward cards can't be spent until the return window closes";
     case 'gift_cards_no_thanks': return 'gift cards earn no reward cards';
     case 'one_card_one_shopper': return 'accounts that pay with the same card count as one shopper';
@@ -151,7 +151,7 @@ function readGuard(text: string, store: Store): Guard {
   if (/^gift cards earn no points$/i.test(text)) return { type: 'gift_cards_no_points' };
   if (/^points already spent come out of the refund$/i.test(text)) return { type: 'points_settle' };
   if (/^gift cards can't be bought with points or other gift cards$/i.test(text)) return { type: 'cards_cost_money' };
-  if (/^reward cards go back when the spending behind them does$/i.test(text)) return { type: 'thanks_settle' };
+  if (/^reward cards go back when the spending behind them does(?:, spent or not)?$/i.test(text)) return { type: 'thanks_settle' };
   if (/^reward cards can't be spent until the return window closes$/i.test(text)) return { type: 'thanks_wait' };
   if (/^gift cards earn no reward cards$/i.test(text)) return { type: 'gift_cards_no_thanks' };
   if (/^accounts that pay with the same card count as one shopper$/i.test(text)) return { type: 'one_card_one_shopper' };

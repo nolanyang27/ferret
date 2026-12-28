@@ -7,7 +7,8 @@ import { defineConfig } from 'vitest/config';
 const onePage = (): Plugin => ({
   name: 'one-page',
   enforce: 'post',
-  generateBundle(_options, bundle) {
+  // Last of all, once Vite has filled in the parts it loads later.
+  generateBundle: { order: 'post', handler(_options, bundle) {
     const page = Object.values(bundle).find((f) => f.fileName === 'index.html');
     if (page?.type !== 'asset') return;
     let html = String(page.source);
@@ -23,7 +24,14 @@ const onePage = (): Plugin => ({
     }
     const icon = readFileSync(new URL('./public/favicon.svg', import.meta.url)).toString('base64');
     page.source = html.replace('/favicon.svg', `data:image/svg+xml;base64,${icon}`);
-  },
+  } },
+});
+
+/** One file can't point to others, so there the workers travel inside the page. */
+const workersInside = (): Plugin => ({
+  name: 'workers-inside',
+  enforce: 'pre',
+  transform: (code, id) => (/\/src\/.*\.ts$/.test(id) && code.includes(".worker.ts?worker'") ? code.replaceAll(".worker.ts?worker'", ".worker.ts?worker&inline'") : null),
 });
 
 /** Link previews. The picture needs a full address, which Vercel gives at build time and SITE_URL can give anywhere else. */
@@ -42,9 +50,19 @@ const preview = (): Plugin => ({
   },
 });
 
+/** Vercel serves 404.html for a wrong address. It is the same page, which shows Ferret's own "not found". */
+const wrongAddress = (): Plugin => ({
+  name: 'wrong-address',
+  enforce: 'post',
+  generateBundle(_options, bundle) {
+    const page = bundle['index.html'];
+    if (page?.type === 'asset') this.emitFile({ type: 'asset', fileName: '404.html', source: page.source });
+  },
+});
+
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), ...(mode === 'page' ? [onePage()] : [preview()])],
-  ...(mode === 'page' ? { publicDir: false as const, build: { outDir: 'dist-page', assetsInlineLimit: 10_000_000, modulePreload: { polyfill: false } } } : {}),
+  plugins: [react(), ...(mode === 'page' ? [workersInside(), onePage()] : [preview(), wrongAddress()])],
+  ...(mode === 'page' ? { publicDir: false as const, build: { outDir: 'dist-page', assetsInlineLimit: 10_000_000, modulePreload: false, rolldownOptions: { output: { codeSplitting: false } } } } : {}),
   server: { proxy: { '/api': 'http://127.0.0.1:8787' } },
   worker: { format: 'es' as const },
   // Some tests play whole runs, which takes a while on a slow or busy machine.

@@ -3,7 +3,7 @@ import type { CheckName, Intent, Product, Report } from './core-types';
 import type { FixView, RunView } from './view';
 import { VIA_TEXT, replayOf, theftLine, tidy } from './view';
 import { money } from './money';
-import { Receipt } from './Receipt';
+import { Told } from './Told';
 import { Ticket } from './Tickets';
 
 const CHECKS: { id: CheckName; title: string }[] = [
@@ -43,15 +43,10 @@ export function intentLines(intent: Intent): string[] {
 }
 
 export interface PanelProps {
-  /** A model is connected and on, so the agents may be called AI agents. */
-  withModel?: boolean;
-  /** Ferret's own trained network takes part. It only helps in stores where a theft can run over several orders. */
-  withNetwork?: boolean;
   view: RunView;
-  storeName: string;
+  /** What the first screen's picture shows. */
+  caption?: ReactNode;
   products: Product[];
-  intent: Intent;
-  step: number;
   theftOver: boolean;
   /** Playback is waiting for "Write a fix". */
   waiting: boolean;
@@ -76,9 +71,6 @@ export interface PanelProps {
   onAddRule: () => void;
   /** Opens the room where the AI reads a written policy. */
   onPolicy?: () => void;
-  onEditStore?: () => void;
-  /** Set when this store, its limits or its memory differ from the start. */
-  onReset?: () => void;
   /** Rules approved on this or an earlier visit that are switched on now. */
   live?: number;
   onChoose?: (index: number) => void;
@@ -106,26 +98,13 @@ export function Panel(p: PanelProps) {
   if (view.phase === 'idle') {
     return (
       <Sheet
-        title="Find your store’s free money before shoppers do." big
+        title="Rob your own store first." big
         actions={<><button type="button" className="press" onClick={p.onRun} disabled={p.busy}>{p.busy ? 'Opening the store' : 'Try to rob this store'}</button>
           {p.onPolicy
             ? <button type="button" className="quiet" onClick={p.onPolicy} disabled={p.busy}>Paste a written policy</button>
             : <button type="button" className="quiet" onClick={p.onAddRule} disabled={p.busy}>Add your own rule</button>}</>}
-        after={(
-        <div className="intent">
-          <h2>What this owner wants</h2>
-          {p.intent.words && <blockquote>“{p.intent.words}”</blockquote>}
-          {!p.intent.words && <ul>{intentLines(p.intent).map((t) => <li key={t}>{t}</li>)}</ul>}
-          <button type="button" className="quiet" onClick={p.onEditIntent}>Change this</button>
-          {(p.onEditStore || p.onReset) && (
-            <p className="store-line">
-              {p.onEditStore && <button type="button" className="link" onClick={p.onEditStore}>Use your own store</button>}
-              {p.onReset && <button type="button" className="link" onClick={p.onReset}>Start this store over</button>}
-            </p>
-          )}
-        </div>
-        )}>
-        <p className="lede">{p.withModel ? 'AI agents hunt' : 'Four agents hunt'} for the order that walks out of {p.storeName} with your money, then write the rule that stops it.{p.withModel ? '' : p.withNetwork ? ' They run on Ferret’s own trained network and plain code.' : ' Here they run on plain code.'}</p>
+        after={p.caption}>
+        <p className="lede">Shoppers stack codes, freebies and returns until a store loses money. Ferret finds that order, then writes the rule that stops it.</p>
       </Sheet>
     );
   }
@@ -143,11 +122,12 @@ export function Panel(p: PanelProps) {
 
   if (view.phase === 'theft' && leak) {
     return (
-      <Sheet theft title={p.theftOver ? theftLine(leak, p.products) : 'Watch the bag.'}
+      <Sheet theft title={p.theftOver ? theftLine(leak, p.products) : 'One shopper goes shopping.'}
         actions={p.waiting
           ? <><button type="button" className="press" onClick={p.onFix}>Write a fix</button><button type="button" className="quiet" onClick={p.onReplayTheft}>Watch it again</button></>
           : <><button type="button" className="quiet" onClick={p.onSkipTheft}>Skip to the end</button>{pause}</>}>
-        <Receipt leak={leak} step={p.step} />
+        <p className="lede">{p.theftOver ? 'Every step is allowed by the store’s own rules. Together they take its money.' : 'The receipt prints each thing they do, and what it does to the till.'}</p>
+        <Told leak={leak} />
       </Sheet>
     );
   }
@@ -167,7 +147,7 @@ export function Panel(p: PanelProps) {
         <p className="lede">{!order ? `${proof.text.replace(/^Not proven\. /, '')} Until a rule settles that, nobody can say what many orders together might take. So the Auditor goes looking.`
           : order.smallest !== undefined ? 'This order takes less than a dollar, so the hunt let it pass. The prover doesn’t, because nobody has to stop at one. The Fixer has to try again.'
           : 'Ferret’s own hunt missed this order. The prover doesn’t pick and choose: it goes through every order up to a set size. The Fixer has to try again.'}</p>
-        {order && <Receipt leak={order} step={99} />}
+        {order && <Told leak={order} />}
       </Sheet>
     );
   }
@@ -248,7 +228,7 @@ function Ending(p: PanelProps & { report: Report }) {
   if (p.approved) {
     return (
       <Sheet title={lines.length > 1 ? `${lines.length} new rules are live.` : 'The new rule is live.'} actions={<><button type="button" className="press" onClick={p.onAddRule}>Add a rule and break it</button><button type="button" className="quiet" onClick={p.onUndo}>Undo the change</button></>}>
-        {after && <><h2>The same trick, tried again</h2><Receipt leak={after} step={99} closed refused={report.replay?.refused} /></>}
+        {after && <><p className="lede">The receipt is the same trick, tried again. {report.replay?.refused ? tidy(report.replay.refused) : after.amount > 0 ? `It still takes ${money(after.amount)}.` : 'It takes nothing now.'}</p><Told leak={after} refused={report.replay?.refused} /></>}
         {lines.length > 0 && <div className="live-rules"><Ticket lines={lines} state="new" note="Approved by you" /></div>}
       </Sheet>
     );

@@ -1,7 +1,7 @@
 /** Hands a proof to the second program and waits for its answer. */
 import type { Checked } from '../../check/check.js';
 import type { ProofFile } from '../core/prove.ts';
-import CheckWorker from './check.worker.ts?worker&inline';
+import CheckWorker from './check.worker.ts?worker';
 
 export const checkProof = (file: ProofFile) => () => new Promise<Checked>((yes, no) => {
   const worker = new CheckWorker();

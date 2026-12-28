@@ -1,7 +1,7 @@
 /** The page's side of the wall. Make one for each run, with the same store, intent and remembered plans the run gets. */
 import type { Guard, Intent, Plan, Store } from '../core/types.ts';
 import type { Glance, OrderStory, Ring, Wall, WallSource } from '../screens/wall-types.ts';
-import BoardWorker from './board.worker.ts?worker&inline';
+import BoardWorker from './board.worker.ts?worker';
 
 export type Ask = { id: number } & (
   | { do: 'open'; store: Store; intent: Intent; seeds: Plan[] }

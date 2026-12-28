@@ -1,7 +1,7 @@
 /** The page's side of the proof's maps. Make one when somebody scrolls to them, and close it when they leave. */
 import type { Intent, Plan, Store } from '../core/types.ts';
 import type { GuaranteeSource } from '../screens/guarantee-types.ts';
-import ProofWorker from './proof.worker.ts?worker&inline';
+import ProofWorker from './proof.worker.ts?worker';
 
 type When = 'before' | 'after';
 export type Ask = { id: number } & (

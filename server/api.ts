@@ -1,5 +1,5 @@
 /** The four calls the page makes. Written once, with web Requests, and used by both the Vercel functions and server/node.ts. */
-import { converse, Guarded, type ToolSpec } from '../src/agents/model.ts';
+import { converse, Guarded, ModelBusy, type Model, type ToolSpec } from '../src/agents/model.ts';
 import { readPolicy } from '../src/agents/policy.ts';
 import { readerSystem, readerTask, SET_PROMISES } from '../src/agents/prompts.ts';
 import { runFerret } from '../src/agents/run.ts';
@@ -14,8 +14,10 @@ const MAX_RULES = 25;
 const MAX_MEMORY = 200;
 const MAX_POLICY = 6000;
 const RUN_LIMIT_MS = 100_000;
+/** How long the server leaves the model alone after it says its allowance is used up. */
+const REST_MS = 60_000;
 
-export interface Settings { model: ModelSettings | null; modelCalls: number; runs: number; words: number }
+export interface Settings { model: ModelSettings | null; modelCalls: number; runs: number; runsPerDay: number; words: number }
 
 /** Every setting comes from the environment. No key means no model, and everything else still works. */
 export function readSettings(env: Record<string, string | undefined>): Settings {
@@ -25,6 +27,7 @@ export function readSettings(env: Record<string, string | undefined>): Settings 
     model: key ? { key, name: env.FERRET_MODEL?.trim() || 'gemini-3.5-flash-lite', url: env.FERRET_MODEL_URL?.trim() || 'https://generativelanguage.googleapis.com/v1beta/openai', effort: env.FERRET_MODEL_EFFORT?.trim() || (env.FERRET_MODEL ? undefined : 'medium') } : null,
     modelCalls: number('FERRET_MODEL_CALLS', 6),
     runs: number('FERRET_RUNS_PER_10_MINUTES', 20),
+    runsPerDay: number('FERRET_RUNS_PER_DAY', 80),
     words: 10,
   };
 }
@@ -40,6 +43,21 @@ class Refused extends Error {
 export function makeApi(settings: Settings) {
   const mayRun = perVisitor(settings.runs);
   const mayRead = perVisitor(settings.words);
+  const mayRunToday = perDay(settings.runsPerDay);
+  let restUntil = 0;
+  /** With the model resting, a run gains nothing from the server, so the page is told at once and runs it itself. */
+  const modelOrRefuse = (): Model | null => {
+    if (!settings.model) return null;
+    if (Date.now() < restUntil) throw new Refused(503, 'The AI model’s free allowance is used up for now.');
+    const model = chatModel(settings.model);
+    return {
+      name: model.name,
+      ask: (...asked) => model.ask(...asked).catch((e: unknown) => {
+        if (e instanceof ModelBusy) restUntil = Date.now() + REST_MS;
+        throw e;
+      }),
+    };
+  };
 
   return {
     health: async () => json({ model: settings.model?.name ?? null }),
@@ -49,10 +67,12 @@ export function makeApi(settings: Settings) {
       const store = readStore(job);
       const intent = readIntent(job.intent, store);
       const memory = readMemory(job.memory, store);
+      const model = modelOrRefuse();
       mayRun(visitor);
+      mayRunToday();
       const stop = new AbortController();
       const signal = AbortSignal.any([req.signal, stop.signal, AbortSignal.timeout(RUN_LIMIT_MS)]);
-      const events = runFerret({ store, intent, memory, seed: Number.isInteger(job.seed) ? Number(job.seed) : 1, signal, model: settings.model ? chatModel(settings.model) : null, modelCalls: settings.modelCalls });
+      const events = runFerret({ store, intent, memory, seed: Number.isInteger(job.seed) ? Number(job.seed) : 1, signal, model, modelCalls: settings.modelCalls });
       const lines = new TextEncoder();
       return new Response(new ReadableStream({
         async pull(to) {
@@ -75,10 +95,11 @@ export function makeApi(settings: Settings) {
       const store = readStore(job);
       const words = typeof job.words === 'string' ? job.words.trim() : '';
       if (!words || words.length > 600) throw new Refused(400, 'Write one to three sentences.');
+      const model = modelOrRefuse()!;
       mayRead(visitor);
       let problem = '';
       let promises: Promise_[] = [];
-      const guarded = new Guarded(chatModel(settings.model), (text) => { problem = text.split('. ')[0]!.replace(/\.?$/, '.'); }, 3);
+      const guarded = new Guarded(model, (text) => { problem = text.split('. ')[0]!.replace(/\.?$/, '.'); }, 3);
       await converse(guarded, readerSystem, readerTask(store, words), [SET_PROMISES as ToolSpec], async (call) => {
         if (call.name !== SET_PROMISES.name) return { reply: 'Use set_promises.' };
         promises = toPromises(call.args, store);
@@ -95,9 +116,10 @@ export function makeApi(settings: Settings) {
       const store = readStore(job);
       const policy = typeof job.policy === 'string' ? job.policy.trim() : '';
       if (!policy || policy.length > MAX_POLICY) throw new Refused(400, `Paste a policy of up to ${MAX_POLICY.toLocaleString('en-US')} characters.`);
+      const model = modelOrRefuse()!;
       mayRead(visitor);
       let problem = '';
-      const reading = await readPolicy(new Guarded(chatModel(settings.model), (text) => { problem = text.split('. ')[0]!.replace(/\.?$/, '.'); }, 5), store, policy, req.signal);
+      const reading = await readPolicy(new Guarded(model, (text) => { problem = text.split('. ')[0]!.replace(/\.?$/, '.'); }, 5), store, policy, req.signal);
       if (reading.lines.length + reading.leftOut.length + reading.refused.length > 0) return json(reading);
       throw problem ? new Refused(502, problem) : new Refused(422, 'Ferret couldn’t find any rules in that.');
     }),
@@ -183,5 +205,17 @@ function perVisitor(most: number) {
     if (recent.length >= most) throw new Refused(429, 'That is a lot of runs. Wait a few minutes and try again.');
     if (seen.size > 5000) seen.clear();
     seen.set(visitor, [...recent, now]);
+  };
+}
+
+/** The most runs this server starts in a day. Hosting and the model both have free limits, and past them the page runs Ferret itself. */
+function perDay(most: number) {
+  let day = '';
+  let started = 0;
+  return () => {
+    const today = new Date().toISOString().slice(0, 10);
+    if (today !== day) { day = today; started = 0; }
+    if (started >= most) throw new Refused(429, 'The AI has done all its free runs for today.');
+    started++;
   };
 }

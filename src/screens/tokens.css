@@ -12,28 +12,30 @@
 
 :root {
   color-scheme: light;
-  /* Each color means one thing. */
-  --wall: #cfe2dc;        /* the store */
-  --hole: #a9c6bd;        /* peg holes and the shadows products leave */
+  /* Each color means one thing. The ground is the floor of the room, so the page and the picture meet without an edge. */
+  --wall: #eaeced;        /* the room by day */
+  --hole: #c9d0d5;
   --ticket: #ffd53d;      /* a rule, and only a rule */
-  --loss: #c1200f;        /* money leaving the store, and only that */
-  --press: #2440d8;       /* the one thing to press next, and only that */
-  --ink: #12332f;
-  --muted: #49625d;
+  --loss: #c8140a;        /* money leaving the store, and only that */
+  --press: #14191e;       /* the one thing to press next */
+  --on-press: #ffffff;
+  --ink: #14191e;
+  --muted: #4d5761;
   --paper: #ffffff;
-  --sheet: #f1f7f5;       /* panel ground, the wall at its lightest */
-  --line: #c6d8d2;
+  --sheet: #f4f5f6;
+  --line: #d3d8dc;
 
   --font: 'Archivo', 'Arial Narrow', Arial, sans-serif;
-  /* One family. Width does the work: narrow for prices, tickets and headlines, normal for reading. */
-  --narrow: 70%;
-  --t-hero: clamp(2.9rem, 1.6rem + 4.1vw, 5.6rem);
-  --t-title: clamp(2.1rem, 1.5rem + 1.7vw, 3.2rem);
-  --t-head: clamp(1.8rem, 1.4rem + 1.3vw, 2.7rem);
+  /* One family. Width does the work: a little narrow for headlines and numbers, normal for reading. */
+  --narrow: 84%;
+  --t-hero: clamp(2.9rem, 1.1rem + 6.1vw, 7.25rem);
+  --t-title: clamp(2.1rem, 1.3rem + 2.1vw, 3.6rem);
+  --t-head: clamp(2.1rem, 1.4rem + 2.6vw, 4rem);
   --t-body: 1.0625rem;
   --t-small: 0.9375rem;
 
   --move: 850ms;
-  --ease: cubic-bezier(.45, .05, .2, 1);
-  --gutter: clamp(16px, 3vw, 44px);
+  --ease: cubic-bezier(.4, 0, .1, 1);
+  --gutter: clamp(20px, 4.4vw, 72px);
+  --radius: 10px;
 }
