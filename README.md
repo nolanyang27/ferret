@@ -1,14 +1,14 @@
 # Ferret
 
-**Find your store's free money before shoppers do.**
+**Rob your own store first.**
 
 ![Ferret's first screen](docs/images/first-screen.png)
 
-[Architecture](docs/ARCHITECTURE.md) · [What it proves](docs/PROOF.md) · [Results](docs/NUMBERS.md) · [Credits](CREDITS.md)
+**[Open Ferret](https://ferret-store.vercel.app)** · [Architecture](docs/ARCHITECTURE.md) · [What it proves](docs/PROOF.md) · [Results](docs/NUMBERS.md) · [Credits](CREDITS.md)
 
 A store runs two friendly deals: buy boots and get socks free, and spend $100 and get $20 off. Someone buys the boots and the socks, sends the boots back for everything they paid, and keeps the socks for nothing. Nobody hacked the store. Its rules allowed it.
 
-Ferret finds orders like that one. It reads a store file with the products, sales, codes, gift cards, points, rewards and return rules, along with what has to stay true, such as "a discount must still be earned after a return". The web app has seven sample stores, and you can enter your own. The command line reads one from a file. Then four agents go to work:
+Ferret finds orders like that one. It's for whoever sets up a store's sales, to run before each one goes live. It reads a store file with the products, sales, codes, gift cards, points, rewards and return rules, along with what has to stay true, such as "a discount must still be earned after a return". The web app has seven sample stores, and you can enter your own. The command line reads one from a file. Then four agents go to work:
 
 | Agent | Job |
 |---|---|
@@ -23,12 +23,14 @@ You make the last decision, and you sign it. No agent has a tool that can turn a
 
 ## Try it in 30 seconds
 
-1. Start the app ([two commands](#run-it), no key needed), pick **Moss Gate Garden** and press **Try to rob this store**. The lights go out. Every strip of paper hanging in the room is an order the Shopper tried, and the red end is money it took.
+1. Open [the live app](https://ferret-store.vercel.app), pick **Moss Gate Garden** and press **Try to rob this store**. The lights go out. Every strip of paper hanging in the room is an order the Shopper tried, and the red end is money it took.
 2. Press **Write a fix**. Each new rule goes up as a yellow tape, and all of those orders are rung up again. The small squares below are normal customers, and a rule that charges one of them more is turned down.
 3. Watch the end. The attack comes up empty, and then the proof catches a $29.70 theft that it missed: buy 10 clay pots and 66 seed packets, and send 1 pot back. The Fixer answers, and the next proof passes. This sample store was built to show that moment.
 4. Scroll down to **Proven, not just tested**. Each red stack is a basket that could take money before the fix. Press **Before the fix**, then **With the rules**, and watch them go flat.
 
-**Then try your own.** Press **Paste a written policy** to see a language model turn a page of prose into rules, each beside the owner's own words. Without a key, the example shows a real answer saved earlier and labels it "Recorded answer". **Use your own store** takes up to 40 products and 25 rules, and it stays in your browser unless a language model is connected.
+For exactly this run, switch off **Language model** first, under "Who does the looking". With it on, the model's ideas can change the order of events.
+
+**Then try your own.** Press **Paste a written policy** to see a language model turn a page of prose into rules, each beside the owner's own words. When no model is available, the example shows a real answer saved earlier and labels it "Recorded answer". **Use your own store** takes up to 40 products and 25 rules, and it stays in your browser unless a language model is connected.
 
 **For a longer con,** pick **Night Owl Coffee**, where the biggest theft Ferret finds takes 8 steps and 3 accounts. **For a store that holds,** pick **Plainfield Goods**. Then add `sale "Boots bring socks": buy 1 Work Boots, get 1 Thermal Socks free` and run it again.
 
@@ -119,7 +121,7 @@ npm run build
 npm start            # http://localhost:8787
 ```
 
-With a key set, the store you type is sent to that server and to the model's provider. Without one, nothing leaves your browser.
+With a key set, the store you type is sent to that server and to the model's provider. Without one, nothing leaves your browser. The live app has a key, so switch **Language model** off there to keep a run in your browser.
 
 To repeat the numbers:
 

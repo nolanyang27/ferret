@@ -12,7 +12,7 @@ Checked against `package.json`, `package-lock.json` and the installed packages' 
 | [Archivo](https://github.com/Omnibus-Type/Archivo) typeface | variable, Latin | SIL Open Font License 1.1, copyright 2020 The Archivo Project Authors | All text. The license is in `src/screens/fonts/OFL.txt` |
 | [Gemini 3.5 Flash-Lite](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite), Google, only when a key is set | `gemini-3.5-flash-lite` | Google's Gemini API terms. Not part of this repository | The model connection's default setting, for turning a written policy into rules, reading the owner's words, and suggesting plans and rules. Used only for the results that name it |
 
-The server uses Node's own modules and no libraries.
+The server uses Node's own modules and no libraries. The live app is hosted on [Vercel](https://vercel.com).
 
 ## For building and testing
 
