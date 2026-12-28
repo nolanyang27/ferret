@@ -33,9 +33,14 @@ export interface OrderStory {
   lost: Cents;
 }
 
+/** Enough about one order to draw it small. */
+export interface Glance { kept: Record<string, number>; paid: Cents; lost: Cents; refused: boolean }
+
 /** Where the wall gets its orders. Every answer comes from the real engine. Without one, the screens show the store as before. */
 export interface WallSource {
   open: () => Promise<Wall>;
   ring: (guards: Guard[]) => Promise<Ring>;
   order: (which: 'tried' | 'normal', i: number, guards: Guard[]) => Promise<OrderStory | null>;
+  /** Many tried orders at once, for the ones close enough to draw. Without it the wall can't be opened up close. */
+  glances?: (which: number[], guards: Guard[]) => Promise<Glance[]>;
 }

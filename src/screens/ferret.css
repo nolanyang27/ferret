@@ -372,7 +372,7 @@ input[role='switch']:checked::after { translate: 18px 0; }
   .model-name { display: none; }
   .store-pick { flex: 1 1 190px; }
   .panel { padding-top: 16px; gap: 12px; }
-  .receipt dl div:first-child { display: none; }
+  .receipt dl .r-paid { display: none; }
   .store-pick select { width: 100%; max-width: none; }
   .source { order: 3; }
   .model { order: 4; }

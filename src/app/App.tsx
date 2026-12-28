@@ -3,9 +3,13 @@ import { check, decide, install, type Decision, type Signed } from '../agents/ap
 import { learn, replay } from '../agents/memory.ts';
 import { AGENT_TOOLS, issue, Toolbelt } from '../agents/tools.ts';
 import { hasLongGame } from '../core/heist.ts';
+import { proofFile } from '../core/prove.ts';
 import { formatGuard, formatRule, formatStore, parseRules } from '../core/language.ts';
 import { samples } from '../core/samples.ts';
 import type { Intent, Report, Rule, RunEvent, Store } from '../core/types.ts';
+import { openInside } from '../inside/inside.ts';
+import { checkProof } from '../proof/check.ts';
+import { openProof } from '../proof/proof.ts';
 import { NotFound, Screen, type ModelStatus } from '../screens/index.ts';
 import { openWall } from '../wall/wall.ts';
 import { problemIn, startRun } from './runner.ts';
@@ -162,6 +166,10 @@ function Ferret() {
     }
   }, [store]);
 
+  const long = report?.heist?.before;
+  const proven = report?.guarantee;
+  const file = report && proven ? proofFile(report.storeAfter, report.intent, proven) : null;
+
   const model: ModelStatus = modelName === null ? { kind: 'none' }
     : !useModel ? { kind: 'off' }
     : run.problem ? { kind: 'problem', text: run.problem }
@@ -196,6 +204,12 @@ function Ferret() {
         clear();
       }}
       wall={wall} heist={report?.heist} network={hasLongGame(store)} proof={report?.proof} log={report?.log}
+      inside={report && long ? () => openInside(report.storeBefore, report.intent, long) : undefined}
+      guarantee={report && proven ? {
+        result: proven,
+        open: () => openProof(report.storeBefore, report.storeAfter, report.intent, file ? checkProof(file) : undefined),
+        ...(file && CAN_DOWNLOAD ? { onDownload: () => download('ferret-proof.json', file) } : {}),
+      } : undefined}
       tools={AGENT_TOOLS} onAskGate={(agent, tool) => ({ allowed: new Toolbelt(issue(agent), store, intent, () => {}).may(tool) })}
       approvals={saved.record} signer={saved.name} onCheckApprovals={check} onDownloadApprovals={CAN_DOWNLOAD ? () => download('ferret-approvals.json', saved.record) : undefined}
       onReplayMemory={() => { const r = replay(saved.memory, store, intent); setReplayResult({ total: r.length, stillWork: r.filter((x) => x.loses > 0).length }); }}

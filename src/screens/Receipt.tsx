@@ -34,8 +34,9 @@ export function Receipt({ leak, step, refused, closed = false }: { leak: Leak; s
         {refused && <li className="is-printed"><span className="r-text">Return refused</span><span className="r-note">{tidy(refused)}</span></li>}
       </ol>
       <dl className={over ? 'is-printed' : ''} aria-hidden={!over}>
-        <div><dt>{storeMoney ? 'Paid, minus the store money they hold' : 'Paid in the end'}</dt><dd>{money(leak.netPaid)}</dd></div>
-        {!closed && <div><dt>Should have paid</dt><dd>{money(leak.shouldPay)}</dd></div>}
+        <div className={storeMoney ? undefined : 'r-paid'}><dt>{storeMoney ? 'Paid' : 'Paid in the end'}</dt><dd>{money(storeMoney ? last.cashTotal : leak.netPaid)}</dd></div>
+        {storeMoney && <div><dt>{last.giftCardBalance > 0 ? last.points > 0 ? 'Holds in gift cards and points' : 'Holds in gift cards' : 'Holds in points'}</dt><dd>{money(last.cashTotal - leak.netPaid)}</dd></div>}
+        {!closed && <div><dt>{storeMoney ? 'Should have paid for what they keep' : 'Should have paid'}</dt><dd>{money(leak.shouldPay)}</dd></div>}
         <div className={leak.amount > 0 ? 'r-loss' : 'r-even'}><dt>Your store loses, each time</dt><dd><Price cents={leak.amount} /></dd></div>
       </dl>
     </div>

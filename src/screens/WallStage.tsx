@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
-import type { Guard, RunEvent } from './core-types';
+import type { Guard, Product, RunEvent } from './core-types';
 import { money } from './money';
 import { redIn, movesOf, useMoveRings, useRing, type Move } from './useWall';
 import { tidy, type RunView } from './view';
 import { TagStrip, WallBoard } from './Wall';
 import type { OrderStory, Ring, Wall, WallSource } from './wall-types';
+import { WallRoom, type DeepSource } from './WallRoom';
 
 const n = (x: number) => x.toLocaleString('en-US');
 const NONE = new Uint16Array(0);
@@ -18,15 +19,19 @@ interface Props {
   night: boolean;
   /** The rules on offer at the end of the run. */
   offered?: Guard[];
+  products: Product[];
+  /** Opens the search behind the longest theft, when the run has one. */
+  onHow?: () => void;
 }
 
 /** The hunt and the contest: every order on the wall, every normal customer under it, and each rule the Fixer tried. */
-export function WallStage({ source, wall, view, events, night, offered }: Props) {
+export function WallStage({ source, wall, view, events, night, offered, products, onHow }: Props) {
   const moves = useMemo(() => movesOf(view), [view]);
   const rings = useMoveRings(source, events);
   const { ring: end } = useRing(source, offered ?? []);
   const [look, setLook] = useState<string | null>(null);
   const [story, setStory] = useState<{ i: number; order: OrderStory } | null>(null);
+  const [close, setClose] = useState(false);
   const done = view.phase === 'done';
   const last = moves.at(-1);
   const seen = done && look ? moves.find((m) => m.id === look) : undefined;
@@ -46,11 +51,12 @@ export function WallStage({ source, wall, view, events, night, offered }: Props)
     : view.phase === 'auditing' ? <><b>{n(view.audit.tried)} new attacks from the Auditor.</b> {view.audit.leaking ? <b className="red">{n(view.audit.leaking)} got out.</b> : 'Nothing has got out.'}</>
     : dearer.length ? <><b className="red">{n(dearer.length)} honest {dearer.length === 1 ? 'customer' : 'customers'} would pay more.</b> {red ? `${n(red)} of ${count} orders still walk out with money.` : `Every red hole is closed, and that still isn’t good enough.`}</>
     : red ? <><b className="red">{n(red)} of {count} orders {moves.length ? 'still ' : ''}walk out with money.</b>{seen ? ' That is the wall with this rule up.' : ''}</>
-    : <><b>None of the {count} orders walks out with money.</b>{done ? ' Tap a hole to see its order.' : ''}</>;
+    : <><b>None of the {count} orders walks out with money.</b>{done ? ' Each dot is one of them. Tap one to see it.' : ''}</>;
 
   return (
     <div className="wall-stage">
-      <p className="wall-says">{says}</p>
+      <div className="wall-head"><p className="wall-says">{says}</p>{done && (source.glances || onHow) && <span className="wall-more">{source.glances && <button type="button" className="quiet" onClick={() => setClose(true)}>Look closer</button>}{onHow && <button type="button" className="quiet" onClick={onHow}>See how Ferret searches</button>}</span>}</div>
+      {close && source.glances && <WallRoom source={source as DeepSource} wall={wall} events={events} products={products} onClose={() => setClose(false)} />}
       <WallBoard wall={wall} now={lost} shown={upTo} night={night} picked={story?.i ?? null} onPick={view.phase === 'hunting' ? undefined : pick} />
       {story && <Story story={story.order} at={story.i} onClose={() => setStory(null)} />}
       <div className="tags-line">

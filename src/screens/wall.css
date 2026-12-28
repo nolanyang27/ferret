@@ -35,6 +35,8 @@
 .order-story .red { color: #c1200f; }
 
 .wall-stage { flex: 1; min-height: 0; display: grid; grid-template-rows: auto minmax(220px, 1fr) auto auto; gap: 12px; padding: 18px var(--gutter) 14px 28px; position: relative; }
+.wall-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.wall-head .quiet { flex: none; }
 .wall-says { font-size: 1.1875rem; line-height: 1.3; }
 .wall { display: grid; grid-template-columns: 172px minmax(0, 1fr); gap: 14px; min-height: 0; }
 .wall-board { position: relative; min-width: 0; min-height: 0; }
@@ -130,3 +132,7 @@
   .turn-wall { position: static; order: -1; }
   .turn-wall .wall { height: 350px; }
 }
+
+.wall-more { display: flex; flex-wrap: wrap; gap: 8px; flex: none; }
+@media (max-width: 640px) { .wall-more { flex: 1 1 100%; } .wall-more .quiet { flex: 1; } }
+@media (max-width: 640px) { .wall-head { flex-wrap: wrap; } .wall-more .quiet { white-space: nowrap; padding-inline: 10px; } }

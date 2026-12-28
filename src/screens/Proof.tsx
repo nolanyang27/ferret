@@ -17,7 +17,7 @@ export function Proof({ rules, proof }: { rules: string[]; proof: Smallest }) {
       <div className="split">
         <h2 id="proof-h">{word(all.length)} {all.length === 1 ? 'rule' : 'rules'}. {all.length === 1 ? 'Doing nothing won’t hold.' : proof.complete ? 'Fewer won’t hold.' : 'Each one is needed.'}</h2>
         <p className="lede">{proof.complete
-          ? <>There were {n(proof.choices)} rules to choose from. {proof.smaller === 1 ? 'The one smaller set doesn’t work: it' : `None of the ${n(proof.smaller)} smaller sets works. Each one`} lets {proof.tricks === 1 ? 'the trick Ferret found' : `at least one of the ${n(proof.tricks)} tricks Ferret found`} through, or raises the price of at least one of the {n(proof.orders)} normal orders.</>
+          ? <>{n(proof.choices)} possible rules touch these tricks. {proof.smaller === 1 ? 'The one smaller set doesn’t work: it' : `None of the ${n(proof.smaller)} smaller sets works. Each one`} lets {proof.tricks === 1 ? 'the theft it has to stop' : `at least one of ${n(proof.tricks)} test thefts`} through, or raises the price of at least one of the {n(proof.orders)} normal orders.</>
           : <>Take any of them down and a trick comes back. Ferret has not ruled out every smaller set.</>}</p>
       </div>
       <ul className="sets">

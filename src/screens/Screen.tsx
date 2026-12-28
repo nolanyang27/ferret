@@ -2,9 +2,13 @@ import { useState } from 'react';
 import type { Intent, MemoryEntry, Rule, RunEvent, Store } from './core-types';
 import { Approvals, SignDialog, type Answer } from './Approvals';
 import { Mark } from './art';
+import type { InsideSource } from './inside-types';
+import { Guarantee } from './Guarantee';
+import type { Guarantee as Proven, GuaranteeSource } from './guarantee-types';
 import { Heist } from './Heist';
 import { Dialog, IntentDialog, RuleDialog, StoreDialog } from './Dialogs';
 import { Memory } from './Memory';
+import { Nose } from './Nose';
 import { OrdersWall } from './OrdersWall';
 import { Notice, Panel } from './Panel';
 import { Proof } from './Proof';
@@ -78,6 +82,10 @@ export interface ScreenProps {
   proof?: Smallest;
   /** The most one shopper could take, before the fix and after it. */
   heist?: { before: Game; after?: Game | null };
+  /** Plays the long game again, one step at a time. Called when someone opens that room. */
+  inside?: () => InsideSource;
+  /** What the prover found, and a way to ask it for more. */
+  guarantee?: { result: Proven; open: () => GuaranteeSource; onDownload?: () => void };
   onRetryLoad: () => void;
   onPickStore: (id: string) => void;
   /** Return false to keep the dialog open, for example when the text can't be read. */
@@ -115,6 +123,10 @@ export function Screen(p: ScreenProps) {
     if (p.approvals === undefined) send();
     else setSigning({ did, rules: rules.map(tidy), send });
   };
+
+  // Two doors, one room: the search behind the longest theft.
+  const [search, setSearch] = useState<InsideSource | null>(null);
+  const onHow = p.inside && p.heist?.before.loss ? () => setSearch(p.inside!()) : undefined;
 
   const report = view.report;
   const leak = view.leaks[0];
@@ -196,7 +208,7 @@ export function Screen(p: ScreenProps) {
               </div>
             )}
             {after && closed && !showOrders && !onWall && report?.replay?.refused && <Notice title="The store refuses the return.">{tidy(report.replay.refused)}</Notice>}
-            {onWall && wall && p.wall ? <WallStage key={p.runKey} source={p.wall} wall={wall} view={view} events={p.events} night={dark} offered={p.declined ? [] : report?.patch?.guards} />
+            {onWall && wall && p.wall ? <WallStage key={p.runKey} source={p.wall} wall={wall} view={view} events={p.events} night={dark} offered={p.declined ? [] : report?.patch?.guards} products={p.store?.products ?? []} onHow={onHow} />
               : showOrders
               ? <OrdersWall orders={ordersOf(normalCheck, report)} total={(normal ?? normalCheck?.counts)?.orders ?? 0} title={(nothingOffered ? 'With the last rule tried, ' : '') + firstSentence(tidy(normalCheck?.detail ?? ''))} />
               : after && closed ? <PlayedStage products={p.store?.products ?? []} leak={after} />
@@ -207,14 +219,16 @@ export function Screen(p: ScreenProps) {
           </div>
         </div>
         <Score worst={worst} normal={normal} proposed={(closed && !p.approved) || (inFix && view.worstLeft !== undefined)} soFar={inFix} trying={inFix || (choosing && !p.approved)} noChange={nothingOffered || (view.phase === 'done' && report?.status === 'no_leak')} />
+        {p.guarantee && view.phase === 'done' && report && report.status !== 'stopped' && !p.declined && <Guarantee key={`proof-${p.runKey}`} {...p.guarantee} products={report.storeAfter.products} changed={Boolean(report.patch)} />}
         {view.phase === 'done' && report && report.status !== 'stopped' && wall && p.wall && <YourTurn key={p.runKey} source={p.wall} wall={wall} ferret={report.patch?.guards ?? []} />}
-        {p.heist && view.phase === 'done' && report && report.status !== 'stopped' && <Heist key={`heist-${p.runKey}`} products={p.store?.products ?? []} before={p.heist.before} after={p.heist.after} />}
+        {p.heist && view.phase === 'done' && report && report.status !== 'stopped' && <Heist key={`heist-${p.runKey}`} products={p.store?.products ?? []} before={p.heist.before} after={p.heist.after} onHow={onHow} />}
         {p.proof && report?.patch && finished && <Proof rules={report.patch.text} proof={p.proof} />}
         <Relay tools={p.tools} ask={p.onAskGate} log={p.log} events={play.visible} waitingForPerson={finished && !p.approved && !p.declined} approved={p.approved} />
         {p.approvals && p.onCheckApprovals && <Approvals records={p.approvals} check={p.onCheckApprovals} onDownload={p.onDownloadApprovals} />}
         <Memory entries={p.memory} replaying={p.replaying} result={p.replayResult} onReplay={p.onReplayMemory} />
       </main>
 
+      {search && p.heist && <Nose source={search} steps={p.heist.before.steps} loss={p.heist.before.loss} onClose={() => { search.close(); setSearch(null); }} />}
       <SignDialog answer={signing?.did ?? null} rules={signing?.rules ?? []} name={p.signer ?? ''} onClose={() => setSigning(null)} onSign={(name) => { signing?.send(name); setSigning(null); }} />
       {p.store && <RuleDialog open={dialog === 'rule'} store={p.store} textError={p.textError} onClose={() => setDialog(null)}
         onAddRule={(r) => { p.onAddRule(r); setDialog(null); toTop(); }}

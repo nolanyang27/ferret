@@ -83,9 +83,9 @@
 .heist-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px 32px; }
 .heist-foot p { max-width: 74ch; color: var(--muted); }
 @media (prefers-reduced-motion: no-preference) {
-  .heist:not(.is-seen) .roll li > * { opacity: 0; }
-  .heist.is-seen .roll li > * { animation: ring-up .4s var(--ease) calc(var(--i) * .42s) backwards; }
-  .heist.is-seen .roll-money i { animation: grow .5s var(--ease) calc(var(--i) * .42s) backwards; }
+  .heist:not(.is-seen) .roll-money { opacity: 0; }
+  .heist.is-seen .roll-money { animation: ring-up .4s var(--ease) calc(var(--i) * .16s) backwards; }
+  .heist.is-seen .roll-money i { animation: grow .5s var(--ease) calc(var(--i) * .16s) backwards; }
   @keyframes ring-up { from { opacity: 0; } }
   @keyframes grow { from { scale: 1 0; } }
 }
@@ -100,3 +100,5 @@
   .roll-money .is-card { order: 2; }
   @keyframes grow { from { scale: 0 1; } }
 }
+
+.heist-more { display: flex; flex-wrap: wrap; gap: 10px; }

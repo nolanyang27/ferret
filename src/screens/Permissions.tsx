@@ -28,7 +28,7 @@ export function Permissions({ tools, ask, log }: Props) {
         <h3>What each agent may touch</h3>
         <p>The code checks this at every call, whatever an agent says.{ask && ' Press a square and that agent will ask.'}</p>
         <p className="gate-says" role="status">{asked && <><b className={asked.allowed ? undefined : 'is-no'}>{asked.allowed ? 'Allowed.' : 'Refused.'}</b> The {AGENT_NAME[asked.agent]} asked to {plain(asked.tool)[1]}{asked.allowed ? ', and that is its job.' : '. The code said no, and nothing happened.'}</>}</p>
-        {log && log.length > 0 && <p className="small">The agents made {log.length.toLocaleString('en-US')} calls in this run, and {refused === 0 ? 'none were' : refused === 1 ? 'one was' : `${refused} were`} refused.</p>}
+        {log && log.length > 0 && <p className="small">During the run itself the agents made {log.length.toLocaleString('en-US')} calls, and {refused === 0 ? 'none were' : refused === 1 ? 'one was' : `${refused} were`} refused.</p>}
       </div>
       <table>
         <thead><tr><td />{AGENTS.map((a) => <th key={a} scope="col">{AGENT_NAME[a]}</th>)}<th scope="col">You</th></tr></thead>

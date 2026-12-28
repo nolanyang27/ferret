@@ -233,13 +233,13 @@ function Ending(p: PanelProps & { report: Report }) {
   }
 
   return (
-    <Sheet title={p.declined ? many ? 'You turned them down.' : 'You turned it down.' : report.leaks.length > 1 ? `${report.leaks.length === 2 ? 'Both' : `All ${report.leaks.length}`} leaks are closed.` : 'The leak is closed.'}
+    <Sheet title={p.declined ? many ? 'You turned them down.' : 'You turned it down.' : `${many ? 'These rules close' : 'This rule closes'} ${report.leaks.length === 1 ? 'the leak' : report.leaks.length === 2 ? 'both leaks' : `all ${report.leaks.length} leaks`}.`}
       actions={p.declined
         ? <button type="button" className="press" onClick={p.onRun}>Run it again</button>
         : <><button type="button" className="press" onClick={() => report.patch && p.onApprove(report.patch.hash)}>{many ? `Approve these ${lines.length} rules` : 'Approve this rule'}</button><button type="button" className="quiet" onClick={p.onDecline}>{many ? 'Turn them down' : 'Turn it down'}</button></>}>
       {p.stale && <Notice tone="bad" title="The store changed after this rule was tested.">Run it again so the rules are checked against the store as it is now.</Notice>}
       {many || lines.length ? <Ticket lines={lines} state={p.declined ? 'rejected' : 'new'} note={p.declined ? 'Not in use' : 'Waiting for you. No agent can turn a rule on.'} /> : null}
-      {passed && !p.declined && <><p className="lede">{returnsLine(report) ?? tidy(passed.checks.find((c) => c.check === 'normal_same')?.detail ?? '')}</p>{p.besideWall ? <p className="all-passed"><span className="check-mark" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9" /></svg></span>All three checks passed.</p> : <CheckList fix={passed} brief />}</>}
+      {passed && !p.declined && <><p className="lede">{returnsLine(report) ?? tidy(passed.checks.find((c) => c.check === 'normal_same')?.detail ?? '')}</p>{p.besideWall ? <p className="all-passed"><span className="check-mark" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9" /></svg></span>All three checks passed.{report.returns && (report.returns.less || report.returns.refused) ? ' They cover prices, not refunds, so weigh the line above before you approve.' : ''}</p> : <CheckList fix={passed} brief />}</>}
       {p.declined && <p className="lede">Your rules are exactly as they were, so the leak is still open.</p>}
     </Sheet>
   );

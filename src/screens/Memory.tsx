@@ -26,7 +26,7 @@ export function Memory({ entries, replaying, result, onReplay }: Props) {
           {entries.map((m) => (
             <li key={m.id} className={m.closedBy ? '' : 'is-open'}>
               <strong>{tidy(m.headline)}</strong><b>{money(m.amount)}</b>
-              <span>{m.closedBy ? `Blocked by: ${m.closedBy.map(tidy).join('. ')}` : 'Still open'}</span>
+              <span>{m.closedBy ? `Blocked by: ${m.closedBy.map(tidy).join('. ')}` : 'Not closed yet: no rule is switched on for it'}</span>
             </li>
           ))}
         </ul>

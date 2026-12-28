@@ -22,10 +22,10 @@ export function useSize<T extends HTMLElement>(): [React.RefObject<T | null>, { 
 
 export const rowName = (rules: string[] | null, most: number) => rules === null ? 'Other mixes' : rules.length === 0 ? 'No deal' : rules.length > 2 && rules.length === most ? `All ${rules.length} deals` : rules.join(' + ');
 
-interface Layout { pitch: number; x: Float32Array; y: Float32Array; rows: { top: number; height: number; size: number }[] }
+export interface Layout { pitch: number; x: Float32Array; y: Float32Array; rows: { top: number; height: number; size: number }[] }
 
 /** Every row is as wide as the board, so its height says how many orders it holds. Inside a row the costliest orders hang to the right. */
-function arrange(wall: Wall, w: number, h: number, dpr: number): Layout {
+export function arrange(wall: Wall, w: number, h: number, dpr: number): Layout {
   const count = wall.lost.length;
   const members = wall.rows.map((): number[] => []);
   for (let i = 0; i < count; i++) members[wall.row[i]!]?.push(i);
@@ -202,7 +202,7 @@ export function WallBoard({ wall, now, shown, night, picked, onPick }: Props) {
         {wall.rows.map((r, i) => (
           <li key={i} style={at ? { top: at.rows[i]!.top, height: at.rows[i]!.height } : undefined} className={at && at.rows[i]!.height > (w < 420 && rowName(r, most).length > 13 ? 44 : 33) ? 'is-tall' : at && at.rows[i]!.height > 24 ? 'is-mid' : undefined}>
             <span title={r?.join(' + ')}>{rowName(r, most)}</span>{/* "None red" is only true once every order has been tried. */}
-            {(reds[i]! > 0 || shown >= wall.lost.length) && <small className={reds[i] ? 'is-red' : undefined}><span className="sr">, </span>{reds[i] ? `${n(reds[i]!)} red` : 'none red'}</small>}
+            {(reds[i]! > 0 || (shown >= wall.lost.length && reds.some((x) => x > 0))) && <small className={reds[i] ? 'is-red' : undefined}><span className="sr">, </span>{reds[i] ? `${n(reds[i]!)} red` : 'none red'}</small>}
           </li>
         ))}
       </ul>

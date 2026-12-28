@@ -10,7 +10,7 @@ import { firstHunt } from '../core/search.ts';
 import type { Guard, Intent, Plan, Store } from '../core/types.ts';
 import { normalPlans } from '../agents/cashier.ts';
 import { everySafeguard } from '../agents/fixer.ts';
-import type { OrderStory, Ring, Wall } from '../screens/wall-types.ts';
+import type { Glance, OrderStory, Ring, Wall } from '../screens/wall-types.ts';
 
 /** The page always starts a run with this seed. */
 export const SEED = 1;
@@ -76,6 +76,16 @@ export class Board {
       if ((a.cash !== b.cash || a.net !== b.net || b.refused !== null) && (b.refused !== null || b.net >= a.net)) dearer.push(i);
     });
     return { lost, dearer: Uint16Array.from(dearer), ms: Math.round(performance.now() - began) };
+  }
+
+  /** What each of these orders ends with: the goods kept, the money paid and what the store loses. */
+  glances(which: number[], guards: Guard[]): Glance[] {
+    const store = this.with(guards);
+    return which.map((i) => {
+      const plan = this.tries[i]!;
+      const o = play(store, plan);
+      return { kept: o.kept, paid: o.cash, lost: judge(store, this.intent, plan)?.amount ?? 0, refused: o.refused !== null };
+    });
   }
 
   order(which: 'tried' | 'normal', i: number, guards: Guard[]): OrderStory | null {

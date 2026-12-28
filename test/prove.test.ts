@@ -1,0 +1,127 @@
+import { describe, expect, test } from 'vitest';
+import { makeStore } from '../bench/stores.ts';
+import { check } from '../check/check.js';
+import { everySafeguard } from '../src/agents/fixer.ts';
+import { runFerret } from '../src/agents/run.ts';
+import { play } from '../src/core/engine.ts';
+import { parseStore } from '../src/core/language.ts';
+import { judge } from '../src/core/promises.ts';
+import { boundFor, prove, proofFile, slice } from '../src/core/prove.ts';
+import { samples } from '../src/core/samples.ts';
+import { random } from '../src/core/search.ts';
+import type { Bound, Guard, Intent, Promise_, Proven, Report, Store } from '../src/core/types.ts';
+import { slowProve } from './slow-prove.ts';
+
+const end = <T,>(it: Generator<number, T>): T => { for (;;) { const n = it.next(); if (n.done) return n.value; } };
+const proved = (store: Store, intent: Intent, bound?: Bound): Proven => end(prove(store, intent, bound));
+const SMALL: Bound = { items: 3, pair: 20_000 };
+const shop = (text: string): Store => { const { store, problems } = parseStore(`store "Corner"\nproduct "Lamp" $80 home\nproduct "Rug" $60 home\n${text}`); expect(problems).toEqual([]); return store; };
+const all: Promise_[] = [{ type: 'earned_after_return', except: [] }, { type: 'no_free_money' }, { type: 'max_off', percent: 40 }, { type: 'one_each' }];
+const intent: Intent = { words: '', promises: all };
+
+describe('one order can stand for any number', () => {
+  // On each of these, no single order loses anything and two orders do.
+  const back = 'guard: reward cards go back when the spending behind them does';
+  const card = 'guard: accounts that pay with the same card count as one shopper';
+  test.each([
+    ['a welcome code used from two accounts', 'code HELLO: 20% off everything, once per shopper\nguard: on return, take back "HELLO" if it is no longer earned', card],
+    ['inviting yourself', `referral: a new shopper spends $60, whoever invited them gets a $15 gift card, taken back on return\n${back}`, card],
+    ['a reward for spending that comes back', 'reward "Club": every $150 spent, get a $30 gift card, taken back on return', back],
+    ['points spent before their order comes back', 'points: earn 10 per $1, worth 1 cents each, taken back on return', 'guard: points already spent come out of the refund'],
+  ])('only with the right safeguard: %s', (_, rules, guard) => {
+    const open = proved(shop(rules), intent, SMALL);
+    expect(open.proven).toBe(false);
+    expect(open.missing).toHaveLength(1);
+    expect(open.holes).toEqual([]);
+    const shut = proved(shop(`${rules}\n${guard}`), intent, SMALL);
+    expect(shut.missing).toEqual([]);
+    expect(shut.proven).toBe(true);
+  });
+});
+
+describe('the holes it finds', () => {
+  test('are real orders: the judge finds the same loss when they are played', () => {
+    for (const seed of [2, 3, 7, 13]) {
+      const { store, intent } = makeStore(seed);
+      for (const h of proved(store, intent, SMALL).holes) {
+        expect(play(store, h.plan).refused).toBeNull();
+        // The judge names the worst broken promise, so it can only see more.
+        if (h.kind !== 'free') expect(judge(store, intent, h.plan, 1)!.amount).toBeGreaterThanOrEqual(h.lost);
+      }
+    }
+  });
+
+  test('agree with playing every order and every string of returns, whatever safeguards are on', () => {
+    let stores = 0, open = 0;
+    for (let seed = 1; stores < 24; seed++) {
+      const { store, intent } = makeStore(seed);
+      if (store.reward || store.referral) continue;
+      const small = { ...store, products: [...store.products.filter((p) => p.giftCard), ...store.products].filter((p, i, a) => a.indexOf(p) === i).slice(0, 5) };
+      const rnd = random(seed);
+      const guards: Guard[] = everySafeguard(small, intent).filter(() => rnd() < 0.5);
+      if (store.points && !store.points.takenBackOnReturn && !guards.some((g) => g.type === 'points_settle')) guards.push({ type: 'points_settle' });
+      const guarded = { ...small, guards };
+      const fast = proved(guarded, intent, { items: 3, pair: 0 });
+      const worst = { return: 0, free: 0, cards: 0, limit: 0 };
+      for (const h of fast.holes) worst[h.kind] = Math.max(worst[h.kind], h.lost);
+      expect({ seed, ...worst }).toEqual({ seed, ...slowProve(guarded, intent, 3) });
+      stores++;
+      if (fast.holes.length) open++;
+    }
+    // Both answers have to come up, or this shows little.
+    expect(open).toBeGreaterThan(4);
+    expect(open).toBeLessThan(20);
+  });
+});
+
+describe('the second program', () => {
+  const { store, intent } = samples.find((s) => s.id === 'harbor')!;
+  let report: Report;
+  const file = async () => {
+    if (!report) for await (const e of runFerret({ store, intent, seed: 1 })) if (e.type === 'run.finished') report = e.report;
+    return JSON.parse(JSON.stringify(proofFile(report.storeAfter, intent, report.guarantee!)!));
+  };
+
+  test('goes through the same orders and gets every price the same', async () => {
+    const f = await file();
+    expect(check(f)).toMatchObject({ ok: true, reasons: [], orders: f.claim.orders, baskets: f.claim.baskets, digest: f.claim.digest });
+  });
+
+  test('turns down a proof for a store with one rule taken out', async () => {
+    const f = await file();
+    expect(f.store.guards.length).toBeGreaterThan(0);
+    for (let i = 0; i < f.store.guards.length; i++) {
+      const { ok, reasons } = check({ ...f, store: { ...f.store, guards: f.store.guards.filter((_: Guard, j: number) => j !== i) } });
+      expect(ok).toBe(false);
+      expect(reasons.length).toBeGreaterThan(0);
+    }
+  });
+
+  test('turns down counts and prices that were changed', async () => {
+    const f = await file();
+    expect(check({ ...f, claim: { ...f.claim, orders: f.claim.orders + 1 } }).ok).toBe(false);
+    expect(check({ ...f, claim: { ...f.claim, digest: f.claim.digest ^ 1 } }).ok).toBe(false);
+    expect(check({ ...f, store: { ...f.store, guards: [...f.store.guards, { type: 'something_new' }] } }).reasons[0]).toMatch(/does not know/);
+  });
+
+  test('a store it calls safe has no order above rounding on any map', async () => {
+    await file();
+    const { storeAfter, guarantee } = report;
+    const [a, b, c] = storeAfter.products;
+    for (const [x, y] of [[a!, b!], [b!, c!]] as const) expect(Math.max(...slice(storeAfter, intent, x.id, y.id).lost)).toBeLessThanOrEqual(guarantee!.rounding);
+    // The same maps before the rules do show some.
+    const before = slice(store, intent, a!.id, b!.id);
+    expect(before.lost.length).toBe(before.across * before.down);
+    const worst = before.lost.indexOf(Math.max(...before.lost));
+    const plan = before.planAt(worst % before.across, Math.floor(worst / before.across));
+    if (plan) expect(judge(store, intent, plan, 1)!.amount).toBeGreaterThanOrEqual(before.lost[worst]!);
+  });
+});
+
+test('a store with many products or very cheap ones gets a smaller bound, and says so', () => {
+  const many: Store = { ...shop(''), products: Array.from({ length: 40 }, (_, i) => ({ id: `p${i}`, name: `P${i}`, price: 500 + i * 100, category: 'x' })) };
+  const bound = boundFor(many);
+  expect(bound.items).toBeLessThan(4);
+  expect(proved(many, intent, bound)).toMatchObject({ proven: true, bound });
+  expect(boundFor(shop(''))).toEqual({ items: 4, pair: 50_000 });
+});

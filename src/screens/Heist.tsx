@@ -11,7 +11,7 @@ const n = (x: number) => x.toLocaleString('en-US');
  * The longest con: one shopper, a full wallet, and every step they get. Shown on one till roll, with their money under each step.
  * `after` is null when the same search found nothing to take from the repaired store.
  */
-export function Heist({ before, after, products }: { before: Game; after?: Game | null; products: Product[] }) {
+export function Heist({ before, after, products, onHow }: { before: Game; after?: Game | null; products: Product[]; /** Opens the search that found this. Without it there is no way in. */ onHow?: () => void }) {
   const ref = useRef<HTMLElement>(null);
   const [seen, setSeen] = useState(false);
   const [again, setAgain] = useState(0);
@@ -70,7 +70,10 @@ export function Heist({ before, after, products }: { before: Game; after?: Game 
       )}
       <div className="heist-foot">
         <p>The bars show the cash left in the shopper’s pocket after each step{cards && ', with store gift cards on top'}. {before.by === 'network' ? 'Ferret’s own trained network' : 'Plain search'} found this theft in {n(before.tried)} simulated tries.{after !== undefined && !after?.loss ? ' With the fix, the same search took nothing.' : ''}</p>
-        {receipt.length > 0 && <button type="button" className="quiet" onClick={() => setAgain(again + 1)}>Play it again</button>}
+        <div className="heist-more">
+          {onHow && receipt.length > 0 && <button type="button" className="quiet" onClick={onHow}>See how Ferret found it</button>}
+          {receipt.length > 0 && <button type="button" className="quiet" onClick={() => setAgain(again + 1)}>Play it again</button>}
+        </div>
       </div>
     </section>
   );
