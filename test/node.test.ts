@@ -25,7 +25,7 @@ test.each(['/../package.json', '/%2e%2e/%2e%2e/etc/passwd', '/..%2f..%2fetc%2fpa
   expect(text === '' || text.includes('<title>Ferret</title>')).toBe(true);
 });
 test('streams a whole run over the wire', async () => {
-  const s = samples[3]!;
+  const s = samples.find((x) => x.id === 'plainfield')!;
   const r = await fetch(`${at}/api/run`, { method: 'POST', body: JSON.stringify({ store: formatStore(s.store), storeId: s.store.id, intent: s.intent }) });
   const lines = (await r.text()).trim().split('\n').map((l) => JSON.parse(l));
   expect(lines[0].type).toBe('run.started');
