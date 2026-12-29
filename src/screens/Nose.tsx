@@ -285,7 +285,7 @@ export function Nose({ source, steps, loss, onClose }: Props) {
     <Room title={`How Ferret found ${money(loss)}`} onClose={onClose}>
       <div className="nose">
         <div className="nose-main">
-          <p className="lede">Each dot is a half-finished theft. The higher the dot, the more money {by === 'network' ? 'Ferret’s network thinks it can take by the end' : 'the simple formula gives it: money taken so far, plus half the gift cards and points in hand'}. After each step, only the best {width} go on. Red labels show the money already taken.</p>
+          <p className="lede">Each dot is a half-finished theft. The higher the dot, the more money {by === 'network' ? 'Ferret’s network thinks it can take by the end' : 'the simple formula gives it: money taken so far, plus half the gift cards and points in hand'}. After each step, only the best {width} go on.</p>
           <div className="nose-bar">
             <div className="tabs" role="group" aria-label="Who picks">
               <button type="button" aria-pressed={by === 'network'} onClick={() => setBy('network')}>Ferret’s network picks</button>

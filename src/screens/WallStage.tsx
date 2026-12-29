@@ -67,12 +67,12 @@ export function useOrders({ source, wall, view, events, offered }: Given): Order
   const proof = view.phase === 'proving' ? view.proofs.at(-1) : undefined;
   const says = view.phase === 'hunting' ? <>Each strip is one order Ferret tried. <b className="red">Red is money the store lost.</b></>
     : waiting && done ? <>Trying all {count} orders again with these rules.</>
-    : proof ? proof.ok ? <><b>The strips are only the orders Ferret tried. The proof goes further</b>{proof.orders ? `: all ${n(proof.orders)} ways an order can end, up to a set size` : ''}.</> : !proof.leaks.length ? <><b className="red">No proof yet.</b> It needs a rule that holds for the whole store, not only for these orders.</>
-      : red ? <><b className="red">The proof found an order that still costs the store money.</b> It goes through every order up to a set size, not only the ones here.</>
-      : <><b className="red">None of these {count} orders costs the store money, but the proof found one that does.</b> It goes through every order up to a set size, not only the ones here.</>
-    : view.phase === 'auditing' ? <><b>{n(view.audit.tried)} new attacks by the Auditor agent.</b> {view.audit.leaking ? <b className="red">{n(view.audit.leaking)} worked.</b> : 'None has worked.'}</>
+    : proof ? proof.ok ? <><b>The proof goes further than these {count} test orders.</b></> : !proof.leaks.length ? <><b className="red">No proof yet.</b> It needs a rule that holds for the whole store, not only for these orders.</>
+      : red ? <><b className="red">The proof found an order that still costs the store money.</b> It checks every order up to a set size.</>
+      : <><b className="red">None of these {count} orders costs the store money, but the proof found one that does.</b> It checks every order up to a set size.</>
+    : view.phase === 'auditing' ? view.audit.leaking ? <b className="red">{n(view.audit.leaking)} new attacks worked.</b> : <><b>None of the {count} test orders costs the store money now.</b></>
     : dearer.length ? <><b className="red">{n(dearer.length)} honest {dearer.length === 1 ? 'customer' : 'customers'} would pay more.</b> {red ? `${n(red)} of ${count} orders still cost the store money.` : 'The trick is stopped, but that isn’t good enough.'}</>
-    : red ? <><b className="red">{n(red)} of {count} orders {moves.length ? 'still ' : ''}cost the store money.</b>{seen ? ' That is the store with this rule on.' : ''}</>
+    : red ? <><b className="red">{n(red)} of {count} orders {moves.length ? 'still ' : ''}cost the store money.</b></>
     : <><b>None of the {count} test orders costs the store money now.</b>{done ? ' Tap a strip to read its receipt.' : ''}</>;
 
   return { lost, tried, red, guards, dearer, rungUp, moves, rings, says, look, onLook: setLook, current: shown?.id ?? (done ? look ?? 'end' : 'start') };
@@ -118,8 +118,8 @@ function Moves({ start, moves, rings, current, onLook, checking }: { start: numb
   const now = cols.find((c) => c.id === current);
   return (
     <div className="moves">
-      <p>{now && now.state !== 'start' ? <><b>Rule {now.label}, {now.state === 'passed' ? 'kept' : now.state === 'rejected' ? 'rejected' : 'being tested'}</b><span>{now.text}</span></>
-        : <><b>{moves.length ? 'Every rule Ferret tried' : 'Next, the Fixer agent writes a rule'}</b><span>{moves.length ? `Each bar: how many orders still cost the store money.${onLook ? ' Tap one to see it.' : ''}` : 'It has to stop every trick without making a normal customer pay more.'}</span></>}</p>
+      <p>{now && now.state !== 'start' ? <><b>Rule {now.label}, {now.state === 'passed' ? 'kept' : now.state === 'rejected' ? 'rejected' : 'being tested'}</b>{onLook && <span>{now.text}</span>}</>
+        : <><b>{moves.length ? 'Every rule Ferret tried' : 'Next, the Fixer agent writes a rule'}</b><span>{moves.length ? 'Orders that still cost the store money' : 'It must not make a normal customer pay more.'}</span></>}</p>
       <ol>
         {cols.map((c) => {
           const inside = <><span className="bar"><i style={{ height: `${start && c.red !== null ? Math.max(c.red ? 4 : 0, (c.red / start) * 100) : 0}%` }} /></span>

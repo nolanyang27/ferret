@@ -87,7 +87,7 @@ const Aside = createContext<string | undefined>(undefined);
 /** The run plays like a short film in four parts, so anyone can see how far along it is. */
 const PARTS = ['find a trick', 'watch the trick', 'write a rule', 'test the rule'];
 const PART: Partial<Record<RunView['phase'], number>> = { hunting: 1, theft: 2, fixing: 3, rejected: 3, passed: 3, proving: 4, auditing: 4 };
-const Part = createContext<ReactNode>(null);
+const Part = createContext<{ at?: number; bar: ReactNode }>({ bar: null });
 
 const Playing = ({ at, doing }: { at: number; doing: string }) => (
   <div className="playing">
@@ -101,7 +101,7 @@ const Play = () => <svg className="play" viewBox="0 0 20 20" aria-hidden="true">
 export function Panel(p: PanelProps) {
   const at = p.stopped ? undefined : PART[p.view.phase];
   const doing = p.paused ? 'Paused at part' : p.waiting ? 'Part' : p.thinking ? 'Waiting for the AI model, part' : 'Now playing, part';
-  return <Aside value={p.aside}><Part value={at ? <Playing at={at} doing={doing} /> : null}><Now {...p} /></Part></Aside>;
+  return <Aside value={p.aside}><Part value={{ at, bar: at ? <Playing at={at} doing={doing} /> : null }}><Now {...p} /></Part></Aside>;
 }
 
 function Now(p: PanelProps) {
@@ -129,7 +129,7 @@ function Now(p: PanelProps) {
             ? <button type="button" className="quiet" onClick={p.onPolicy} disabled={p.busy}>Try your own store policy</button>
             : <button type="button" className="quiet" onClick={p.onAddRule} disabled={p.busy}>Add your own rule</button>}</>}
         after={p.caption}>
-        <p className="lede">Some shoppers combine codes, free gifts and returns until a store loses money. Ferret finds those tricks first, then writes the rules that stop them.</p>
+        <p className="lede">Some shoppers combine deals and returns until a store loses money. Ferret finds the trick first, then writes the rules that stop it.</p>
       </Sheet>
     );
   }
@@ -151,7 +151,7 @@ function Now(p: PanelProps) {
         actions={p.waiting
           ? <><button type="button" className="press" onClick={p.onFix}><Play />Watch Ferret fix it</button><button type="button" className="quiet" onClick={p.onReplayTheft}>Replay</button></>
           : <><button type="button" className="quiet" onClick={p.onSkipTheft}>Skip</button>{pause}</>}>
-        <p className="lede">{p.theftOver ? <>The store’s own rules allow every step. Together, they cost it <b>{money(leak.amount)}</b> each time.</> : 'The receipt prints each step and what it costs.'}</p>
+        <p className="lede">{p.theftOver ? 'The store’s own rules allow every step.' : 'The receipt prints each step.'}</p>
         <Told leak={leak} />
       </Sheet>
     );
@@ -165,13 +165,13 @@ function Now(p: PanelProps) {
     return proof.ok ? (
       <Sheet title="Proven, up to a set size." actions={<>{skip}{pause}</>}>
         {proof.orders && <p className="count"><b>{proof.orders.toLocaleString('en-US')}</b> ways an order can end, all checked</p>}
-        <p className="lede">None of them costs the store money{/apart from/.test(proof.text) ? ', apart from the limit you still have to settle' : ''}. Next, the Auditor agent attacks it anyway.</p>
+        <p className="lede">None of them costs the store money{/apart from/.test(proof.text) ? ', apart from the limit you still have to settle' : ''}.</p>
       </Sheet>
     ) : (
       <Sheet title={order ? 'Not safe yet.' : 'Not proven yet.'} tone="bad" actions={<>{skip}{pause}</>}>
         <p className="lede">{!order ? `${proof.text.replace(/^Not proven\. /, '')} Until a rule settles that, nobody can say what many orders together might cost. So the Auditor agent goes looking.`
           : order.smallest !== undefined ? 'This order costs the store less than a dollar, so the first search let it pass. The proof doesn’t, because a shopper can repeat it. The Fixer agent has to try again.'
-          : 'Ferret’s first search missed this order. The proof found it, because it goes through every order up to a set size. The Fixer agent has to try again.'}</p>
+          : 'Ferret’s first search missed this order. The proof found it. The Fixer agent has to try again.'}</p>
         {order && <Told leak={order} />}
       </Sheet>
     );
@@ -181,7 +181,7 @@ function Now(p: PanelProps) {
     return (
       <Sheet title="The Auditor agent attacks the fixed store." actions={<>{skip}{pause}</>}>
         <p className="count"><b>{view.audit.tried.toLocaleString('en-US')}</b> new attacks</p>
-        <p className="lede">{view.audit.leaking ? `${view.audit.leaking.toLocaleString('en-US')} of them worked.` : 'None has worked so far.'} It isn’t told why the Fixer thinks its rules are good, so it has to test them for itself.</p>
+        <p className="lede">{view.audit.leaking ? `${view.audit.leaking.toLocaleString('en-US')} of them worked.` : 'None has worked so far.'}</p>
       </Sheet>
     );
   }
@@ -197,7 +197,6 @@ function Now(p: PanelProps) {
       <Sheet title={title} tone={rejected ? 'bad' : undefined} actions={<>{skip}{pause}</>}>
         {view.job && <p className="job">Trick {leakNo}: {tidy(view.job.headline)}</p>}
         <Ticket lines={fix.fix.text.map(tidy)} state={rejected ? 'rejected' : 'new'} note={`Attempt ${tries}, written by ${viaText(fix.fix.via, 'fixer')}`} />
-        {!rejected && <p className="lede">{fix.fix.why}</p>}
         <CheckList fix={fix} brief={rejected ? 'failures' : false} />
       </Sheet>
     );
@@ -212,8 +211,8 @@ function returnsLine(report: Report): string | null {
   const n = (x: number) => x.toLocaleString('en-US');
   const less = r.less ? `${n(r.less)} get less money back${r.typicalLess ? ` (usually ${money(r.typicalLess)} less)` : ''}` : '';
   const refused = r.refused ? `${n(r.refused)} ${r.refused === 1 ? 'is' : 'are'} refused` : '';
-  const of = `What it costs shoppers: of ${n(r.tried)} simulated one-item returns, `;
-  return less || refused ? `${of}${[less, refused].filter(Boolean).join(' and ')}.` : `${of}every one gets the same refund as before.`;
+  const of = `Refunds do change. Of ${n(r.tried)} simulated one-item returns, `, same = `Of ${n(r.tried)} simulated one-item returns, `;
+  return less || refused ? `${of}${[less, refused].filter(Boolean).join(' and ')}.` : `${same}every one gets the same refund as before.`;
 }
 
 function Ending(p: PanelProps & { report: Report }) {
@@ -266,20 +265,21 @@ function Ending(p: PanelProps & { report: Report }) {
       actions={p.declined
         ? <button type="button" className="press" onClick={p.onRun}><Play />Play it again</button>
         : <><button type="button" className="press" onClick={() => report.patch && p.onApprove(report.patch.hash)}>{many ? `Approve these ${lines.length} rules` : 'Approve this rule'}</button><button type="button" className="quiet" onClick={p.onDecline}>{many ? 'Reject them' : 'Reject it'}</button></>}>
-      {p.stale && <Notice tone="bad" title="The store changed after this rule was tested.">Play it again so the rules are checked against the store as it is now.</Notice>}
-      {many || lines.length ? <Ticket lines={lines} state={p.declined ? 'rejected' : 'new'} note={p.declined ? 'Not in use' : 'Not switched on yet. Only you can do that.'} /> : null}
-      {passed && !p.declined && <><p className="lede weigh">{returnsLine(report) ?? tidy(passed.checks.find((c) => c.check === 'normal_same')?.detail ?? '')}</p>{p.besideWall ? <p className="all-passed"><span className="check-mark" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9" /></svg></span>All three checks passed.{report.returns && (report.returns.less || report.returns.refused) ? ' They look at prices, not refunds, so read the line above before you approve.' : ''}</p> : <CheckList fix={passed} brief />}</>}
+      {p.stale && <Notice tone="bad" title="The store changed after this rule was tested.">Play it again to check the rules against the store as it is now.</Notice>}
+      {many || lines.length ? <Ticket lines={lines} state={p.declined ? 'rejected' : 'new'} note={p.declined ? 'Not in use' : 'Not switched on yet'} /> : null}
+      {passed && !p.declined && <><p className="lede weigh">{returnsLine(report) ?? tidy(passed.checks.find((c) => c.check === 'normal_same')?.detail ?? '')}</p>{p.besideWall ? <p className="all-passed"><span className="check-mark" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9" /></svg></span>All three price checks passed.</p> : <CheckList fix={passed} brief />}</>}
       {p.declined && <p className="lede">The store’s rules are exactly as they were, so the trick still works.</p>}
     </Sheet>
   );
 }
 
 function Sheet({ title, big, tone, theft, after, children, actions }: { title: string; big?: boolean; theft?: boolean; tone?: 'bad'; after?: ReactNode; children: ReactNode; actions: ReactNode }) {
+  const part = use(Part);
   return (
     <section className={`panel ${big ? 'is-first' : ''} ${theft ? 'is-theft' : ''}`} aria-live="polite">
-      {use(Part)}
-      <h1 className={tone ? `is-${tone}` : ''}>{title}</h1>
-      <div className="panel-body">{children}</div>
+      {part.bar}
+      <h1 key={title} className={tone ? `is-${tone}` : ''}>{title}</h1>
+      <div key={part.at ?? 'rest'} className="panel-body">{children}</div>
       <div className="actions">{actions}<p className="aside" role="status">{use(Aside)}</p></div>
       {after}
     </section>

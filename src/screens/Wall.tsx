@@ -81,7 +81,7 @@ export function TagStrip({ total, dearer, night, waiting }: TagsProps) {
     const t0 = performance.now();
     let id = 0;
     const draw = (t: number) => {
-      const k = still ? 1 : Math.min(1, (t - t0) / 600);
+      const k = still || !bad.size ? 1 : Math.min(1, (t - t0) / 600);
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
       g.clearRect(0, 0, w, h);
       const tag = (i: number, hurt: boolean) => {

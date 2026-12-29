@@ -25,7 +25,7 @@ export function Setup({ store, intent, approved, model, workers, onShowApproved,
     <section className="setup" aria-labelledby="setup-h">
       <div className="setup-head">
         <h2 id="setup-h">The rules at {store.name}</h2>
-        <p className="lede">Each one looks fair by itself. Ferret looks for ways to combine them that cost the store money.</p>
+        <p className="lede">Each one looks fair by itself. Together, they can cost the store money.</p>
       </div>
       <RuleRail store={store} approved={approved} onShowApproved={onShowApproved} onAdd={onAdd} onRemove={onRemove} />
       <div className="setup-more">
@@ -41,7 +41,6 @@ export function Setup({ store, intent, approved, model, workers, onShowApproved,
         </div>
         {(onEditStore || onReset) && <div className="intent">
           <h3>Your own store</h3>
-          <p>Type in your products, prices and rules, and Ferret tries to rob that store instead.</p>
           {onEditStore && <button type="button" className="link" onClick={onEditStore}>Use your own store</button>}
           {onReset && <button type="button" className="link" onClick={onReset}>Reset this store</button>}
         </div>}

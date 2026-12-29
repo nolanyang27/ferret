@@ -28,7 +28,7 @@ You make the last decision, and you sign it. No agent has a tool that can turn a
 3. Watch the end. The attack comes up empty, and then the proof catches a $29.70 theft that it missed: buy 10 clay pots and 66 seed packets, and send 1 pot back. The Fixer answers, and the next proof passes. This sample store was built to show that moment.
 4. Scroll down to **Proven, not just tested**. Each red stack is a basket that could take money before the fix. Press **Before the rules**, then **With the rules**, and watch them go flat.
 
-For exactly this run, switch off **Language model** first, under "Who does the looking". With it on, the model's ideas can change the order of events.
+For exactly this run, switch off **Language model** first, under "Who looks for tricks". With it on, the model's ideas can change the order of events.
 
 **Then try your own.** Press **Try your own store policy** to see a language model turn a page of prose into rules, each beside the owner's own words. When no model is available, the example shows a real answer saved earlier and labels it "Recorded answer". **Use your own store** takes up to 40 products and 25 rules, and it stays in your browser unless a language model is connected.
 

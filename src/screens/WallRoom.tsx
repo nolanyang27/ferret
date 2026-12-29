@@ -327,7 +327,7 @@ export function WallRoom({ source, wall, events, products, onClose }: Props) {
               <ol className="life">{life.map((b) => { const l = lostOf(b)?.[picked]; return <li key={b.id}><button type="button" className={l ? 'is-red' : undefined} aria-pressed={b === beat} aria-label={`${name(b)}: ${l === undefined ? 'being tested' : l ? `costs ${money(l)}` : 'stopped'}`} onClick={() => { setPlaying(false); setNo(beats.indexOf(b)); }}>{b.who === 'shopper' ? 'Start' : b.no}</button></li>; })}</ol>
               <p className="small">Red: it costs the store money. Press a number to see its receipt under that rule.</p>
             </div>
-          ) : <p className="wroom-hint">Tap any square to see that order. Scroll or pinch to zoom, and drag to look around.</p>}
+          ) : <p className="wroom-hint">Tap any square to see that order. Scroll or pinch to zoom.</p>}
           {red > 0 && <button type="button" className="quiet" onClick={showRed}>{picked === null ? 'Show me a red one' : 'Show me another'}</button>}
         </aside>
       </div>

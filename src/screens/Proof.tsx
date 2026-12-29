@@ -17,10 +17,10 @@ export function Proof({ rules, proof }: { rules: string[]; proof: Smallest }) {
       <div className="split">
         <h2 id="proof-h">{all.length === 1 ? 'Why this rule is needed.' : proof.complete ? `Why ${word(all.length).toLowerCase()} rules? Fewer don’t work.` : 'Why each rule is needed.'}</h2>
         <p className="lede">{proof.complete
-          ? <>{n(proof.choices)} possible rules could help against these tricks. {proof.smaller === 1 ? 'The one smaller set doesn’t work: it' : `None of the ${n(proof.smaller)} smaller sets works. Each one`} lets {proof.tricks === 1 ? 'the theft it has to stop' : `at least one of ${n(proof.tricks)} test thefts`} through, or makes at least one of the {n(proof.orders)} normal orders cost more.</>
-          : <>Switch any of them off and a trick works again. Ferret has not ruled out every smaller set.</>}</p>
+          ? <>{n(proof.choices)} rules could help here. {proof.smaller === 1 ? 'The one smaller set doesn’t work. It' : `None of the ${n(proof.smaller)} smaller sets works. Each one`} lets a test theft through or makes a normal order cost more.</>
+          : <>Without any one of them, a trick works again. Ferret has not ruled out every smaller set.</>}</p>
       </div>
-      <ul className="sets">
+      <details className="more"><summary>{all.length === 1 ? 'See what happens without it' : 'See what happens without each rule'}</summary><ul className="sets">
         {proof.needs.map((e) => {
           const gone = tidy(e.rule);
           return (
@@ -31,7 +31,7 @@ export function Proof({ rules, proof }: { rules: string[]; proof: Smallest }) {
             </li>
           );
         })}
-      </ul>
+      </ul></details>
     </section>
   );
 }

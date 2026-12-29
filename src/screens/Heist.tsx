@@ -69,7 +69,7 @@ export function Heist({ before, after, products, onHow }: { before: Game; after?
         </ol>
       )}
       <div className="heist-foot">
-        <p>The bars show the cash left in the shopper’s pocket after each step{cards && ', with store gift cards on top'}. {before.by === 'network' ? 'Ferret’s own trained network' : 'Ferret’s own search'} found this theft in {n(before.tried)} simulated tries.{after !== undefined && !after?.loss ? ' With the new rules, the same search found nothing to take.' : ''}</p>
+        <p>The bars show the shopper’s cash after each step{cards && ', with gift cards on top'}. {before.by === 'network' ? 'Ferret’s own trained network' : 'Ferret’s own search'} found this theft in {n(before.tried)} simulated tries.{after !== undefined && !after?.loss ? ' With the new rules, the same search found nothing to take.' : ''}</p>
         <div className="heist-more">
           {onHow && receipt.length > 0 && <button type="button" className="quiet" onClick={onHow}>See how Ferret found it</button>}
           {receipt.length > 0 && <button type="button" className="quiet" onClick={() => setAgain(again + 1)}>Replay</button>}

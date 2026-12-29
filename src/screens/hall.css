@@ -19,6 +19,9 @@
 .panel { padding: 24px var(--gutter) 34px; display: flex; flex-direction: column; gap: 18px; justify-content: flex-end; min-width: 0; }
 .panel:not(.is-first) h1 { font-size: var(--t-title); }
 .panel h1.is-bad { color: var(--loss); }
+/* New words come up softly. */
+.panel > h1, .panel > .panel-body { animation: come-up .38s var(--ease); }
+@keyframes come-up { from { opacity: 0; translate: 0 8px; } }
 .panel > .panel-body { min-height: 0; }
 .panel .actions { margin: 0; }
 .is-front .panel { max-width: calc(45rem + var(--gutter) * 2); }
@@ -164,7 +167,7 @@
   .turn:not(:last-child)::after { content: ''; position: absolute; left: 24px; top: 100%; height: 20px; border-left: 2px solid var(--ink); }
   .turn-who { display: block; font-size: 1.125rem; font-weight: 700; }
   .all-steps { display: inline-flex; justify-self: start; }
-  .lanes ol:not(.is-all) > .turn:not(:nth-last-child(-n + 6)) { display: none; }
+  .lanes ol:not(.is-all) > .turn:not(:nth-last-child(-n + 3)) { display: none; }
   .lanes-empty { position: static; translate: none; padding: 0; }
   .log li { grid-template-columns: 60px 1fr auto; }
   .log li span { grid-column: 1 / -1; grid-row: 2; }

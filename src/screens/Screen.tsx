@@ -193,7 +193,7 @@ export function Screen(p: ScreenProps) {
   const setup = p.store && (
     <Setup store={p.store} intent={p.intent} approved={live.map(tidy)} onShowApproved={() => setDialog('approved')} onAdd={() => setDialog('rule')} onRemove={p.onRemoveRule} onEditIntent={() => setDialog('intent')}
       onEditStore={p.onStoreText && p.storeText !== undefined ? () => setDialog('store') : undefined} onReset={p.canReset && p.onReset ? () => setDialog('reset') : undefined}
-      workers={p.model.kind === 'ready' ? 'Four AI agents. They use a language model along with Ferret’s own search and proof.' : p.network && hasLongGame(p.store) ? 'Four agents. They use Ferret’s own trained network, search and proof.' : 'Four agents. They use Ferret’s own search and proof.'}
+      workers={p.model.kind === 'ready' ? 'Four AI agents, with a language model and Ferret’s own search and proof.' : p.network && hasLongGame(p.store) ? 'Four agents, with Ferret’s own trained network, search and proof.' : 'Four agents, with Ferret’s own search and proof.'}
       model={p.model.kind === 'none' ? <p className="small">No language model connected.</p>
         : <label className="model"><input type="checkbox" role="switch" checked={p.model.kind !== 'off'} onChange={(e) => p.onUseModel(e.target.checked)} /> <span>Language model{p.model.kind === 'ready' && `: ${p.model.name}`}</span></label>} />
   );
@@ -226,7 +226,7 @@ export function Screen(p: ScreenProps) {
             </section>
           ) : (
             <Panel besideWall={onWall} aside={trouble && (/[.!?]\s/.test(trouble) ? trouble : `${trouble} Ferret carries on without it.`)} view={view} products={p.store?.products ?? []} busy={!p.store}
-              caption={<p className="caption">{wall ? <>Each paper strip is one of {reds(wall.lost.length)} test orders. {orders.red ? <>Red is money the store lost: it happened on {reds(orders.red)} of them.</> : 'None of them costs the store money.'}{asked.at !== null && orders.red > 1 && <> <button type="button" className="link" onClick={() => { const i = nextRed(wall.lost, asked.at ?? -1); if (i !== undefined) void asked.show(i); }}>Show another receipt</button></>}</> : 'Trying this store’s test orders.'}</p>}
+              caption={<p className="caption">{wall ? <>Each strip is one of {reds(wall.lost.length)} test orders. {orders.red ? 'Red is money the store lost.' : 'None of them costs the store money.'}{asked.at !== null && orders.red > 1 && <> <button type="button" className="link" onClick={() => { const i = nextRed(wall.lost, asked.at ?? -1); if (i !== undefined) void asked.show(i); }}>Show another receipt</button></>}</> : 'Trying this store’s test orders.'}</p>}
               theftOver={play.theftOver} waiting={play.waiting} thinking={play.behind && Boolean(view.model)} paused={play.paused} approved={p.approved} declined={p.declined} stale={p.stale}
               onRun={() => { setTab('wall'); toTop(); p.onRun(); }} stopped={play.stopped} onStop={() => { play.stop(); p.onStop(); }} onFix={() => { toTop(); play.openGate(); }} onReplayTheft={play.replayTheft} onSkipTheft={play.skipTheft} onSkipToEnd={play.skipToEnd}
               onPause={play.setPaused} onApprove={(hash) => answer('approved', report?.patch?.text ?? [], (name) => p.onApprove(hash, name))}
@@ -255,7 +255,7 @@ export function Screen(p: ScreenProps) {
         {p.proof && report?.patch && finished && <Proof rules={report.patch.text} proof={p.proof} />}
         {p.real && view.phase === 'done' && report && report.status !== 'stopped' && <RealStore run={p.real} />}
         {view.phase === 'done' && setup}
-        <Relay tools={p.tools} ask={p.onAskGate} log={p.log} events={play.visible} waitingForPerson={finished && !p.approved && !p.declined} approved={p.approved} />
+        {view.phase !== 'idle' && <Relay tools={p.tools} ask={p.onAskGate} log={p.log} events={play.visible} waitingForPerson={finished && !p.approved && !p.declined} approved={p.approved} />}
         {Boolean(p.approvals?.length) && p.approvals && p.onCheckApprovals && <Approvals records={p.approvals} check={p.onCheckApprovals} onDownload={p.onDownloadApprovals} />}
         {p.memory.length > 0 && <Memory entries={p.memory} replaying={p.replaying} result={p.replayResult} onReplay={p.onReplayMemory} />}
       </main>

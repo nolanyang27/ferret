@@ -190,6 +190,8 @@ export function draw3d(canvas: HTMLCanvasElement, { small, still, onSlow }: { sm
     const mesh = new THREE.Mesh(tapeGeo, face); mesh.frustumCulled = false; scene.add(mesh);
     return { text, mesh, face, depth: depthOf, going: false, away: false, map: m, own };
   };
+  // One tape is always there, far out of sight. It keeps the tape's shaders ready, so the first rule goes up without a hitch.
+  const spare = tapeOf('.', 0); spare.own.at.value.set(0, -60, 0);
   const setTapes = (list: Tape[]) => {
     const up = list.filter((t) => t.state === 'up').map((t) => t.text), falling = new Set(list.filter((t) => t.state === 'down').map((t) => t.text));
     for (const t of tapes) if (!up.includes(t.text) || falling.has(t.text)) { if (!t.going) t.away = !falling.has(t.text); t.going = true; }
@@ -246,9 +248,9 @@ export function draw3d(canvas: HTMLCanvasElement, { small, still, onSlow }: { sm
   // ---------------------------------------------------------------- what is showing
   let want: Showing | null = null, hung: Hung | null = null, slot = new Uint32Array(0), wall: Wall | null = null, goal: Uint32Array | null = null, stray = 0;
   let dirty = true, w = 4, h = 4, frame = 0, resting = false, closed = false, then = 0, fresh = true, painted = 0;
-  const now = { view: null as View | null, place: null as Place | null, drop: 0, sweep: 99, key: '', printed: 1, feed: 0, count: 0 };
+  const now = { view: null as View | null, place: null as Place | null, pan: [0, 0, 0, 0, 0, 0, 0], haul: [0, 0, 0, 0, 0], drop: 0, sweep: 99, key: '', printed: 1, feed: 0, count: 0 };
   const lean = { x: 0, y: 0, toX: 0, toY: 0 };
-  let slipKey = '', leaving = false;
+  let slipKey = '', leaving = false, warm = false;
 
   const fill = (from: Uint32Array | null, to: Uint32Array) => {
     if (!hung) return;
@@ -264,9 +266,14 @@ export function draw3d(canvas: HTMLCanvasElement, { small, still, onSlow }: { sm
     if (!want) return false;
     const shape = shapeOf(w, h), to = VIEWS[shape][want.shot], at = placeFor(shape, want.shot, h);
     let moving = moveTapes(dt);
-    const slide = (a: number[], b: readonly number[], speed: number) => b.map((v, i) => { const x = near(a[i]!, v, dt, speed); if (Math.abs(x - v) > 0.002) moving = true; return x; });
-    now.view = now.view && !fresh ? slide(now.view, to, 3) as View : [...to];
-    now.place = now.place && !fresh ? slide(now.place, at, 4.5) as Place : [...at];
+    // The camera and the paper start slowly as well as stop slowly, so a new part of the run never begins with a jerk.
+    const slide = (a: number[], speed: number[], b: readonly number[], pull: number) => b.map((v, i) => {
+      if (still) return v;
+      const off = a[i]! - v, push = speed[i]! + pull * off, fade = Math.exp(-pull * dt); speed[i] = (speed[i]! - pull * push * dt) * fade;
+      const x = v + (off + push * dt) * fade; if (Math.abs(x - v) > 0.002 || Math.abs(speed[i]!) > 0.01) moving = true; return x;
+    });
+    now.view = now.view && !fresh ? slide(now.view, now.pan, to, 5.5) as View : [...to];
+    now.place = now.place && !fresh ? slide(now.place, now.haul, at, 7.5) as Place : [...at];
     u.night.value = near(u.night.value, want.night ? 1 : 0, dt, 4); if (Math.abs(u.night.value - (want.night ? 1 : 0)) > 0.004) moving = true; else u.night.value = want.night ? 1 : 0;
     if (u.turn.value < 1) { u.turn.value = still ? 1 : Math.min(1, u.turn.value + dt / 0.8); moving = true; }
     const share = wall ? want.tried / Math.max(1, wall.lost.length) : 0;
@@ -295,7 +302,7 @@ export function draw3d(canvas: HTMLCanvasElement, { small, still, onSlow }: { sm
     }
     u.calm.value = near(u.calm.value, goal && !redOf(goal) ? 1 : 0, dt, 1.6);
     glow.value = near(glow.value, goal && redOf(goal) ? 1 : 0, dt);
-    bloom.enabled = u.night.value > 0.02; bloom.strength = u.night.value * 0.13; bloom.threshold = 1.1; spread.night!.value = u.night.value; film.uniforms.night!.value = u.night.value;
+    bloom.enabled = u.night.value > 0.02 || !warm; bloom.strength = u.night.value * 0.13; bloom.threshold = 1.1; spread.night!.value = u.night.value; film.uniforms.night!.value = u.night.value;
     fresh = false;
     return moving;
   };
@@ -308,12 +315,14 @@ export function draw3d(canvas: HTMLCanvasElement, { small, still, onSlow }: { sm
     const back = renderer.getClearColor(new THREE.Color()).clone();
     // Shadows are soft, so they can be a frame or two behind.
     if (dirty || shades++ % LEVELS[level]![busy ? 'busy' : 'quiet'] === 0) {
-    floor.visible = false; strips.material = depth; slip.material = slipDepth; for (const t of tapes) t.mesh.material = t.depth;
+    floor.visible = false; strips.material = depth; slip.material = slipDepth; spare.mesh.material = spare.depth; for (const t of tapes) t.mesh.material = t.depth;
     renderer.setRenderTarget(shade); renderer.setClearColor(0xffffff, 1); renderer.clear(); renderer.render(scene, camera);
-    floor.visible = true; strips.material = paper; slip.material = slipFace; for (const t of tapes) t.mesh.material = t.face;
+    floor.visible = true; strips.material = paper; slip.material = slipFace; spare.mesh.material = spare.face; for (const t of tapes) t.mesh.material = t.face;
     }
     renderer.setRenderTarget(null); renderer.setClearColor(back, 1);
     composer.render();
+    // The first picture runs every step once, the night's glow too, so nothing has to be set up in the middle of a run.
+    if (hung) warm = true;
   };
   const reprint = () => {
     const s = want?.slip;

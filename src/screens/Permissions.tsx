@@ -27,7 +27,7 @@ export function Permissions({ tools, ask, log }: Props) {
     <div className="gate">
       <div>
         <h3>What each agent is allowed to do</h3>
-        <p>Code checks this every time an agent asks, whatever the agent says.{ask && ' Press a square to make that agent ask.'}</p>
+        <p>Code checks this every time an agent asks.{ask && ' Press a square to make that agent ask.'}</p>
         <p className="gate-says" role="status">{asked && <><b className={asked.allowed ? undefined : 'is-no'}>{asked.allowed ? 'Allowed.' : 'Refused.'}</b> The {AGENT_NAME[asked.agent]} asked to {plain(asked.tool)[1]}{asked.allowed ? ', and that is its job.' : '. The code said no, and nothing happened.'}</>}</p>
         {log && log.length > 0 && <p className="small">During the run, the agents asked {log.length.toLocaleString('en-US')} times, and {refused === 0 ? 'none were' : refused === 1 ? 'one was' : `${refused} were`} refused.</p>}
       </div>

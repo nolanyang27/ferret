@@ -26,7 +26,13 @@ export function Hall({ showing, label, onPick, later }: Props) {
     const el = box.current, c = canvas.current;
     if (!el || !c || !near) return;
     let on = true, made: Picture | null = null;
-    const watch = new ResizeObserver(() => made?.size(el.clientWidth, el.clientHeight));
+    let tall = 0;
+    const watch = new ResizeObserver(() => {
+      const h = el.clientHeight, jump = tall > 0 && Math.abs(h - tall) > tall * 0.08;
+      tall = h; made?.size(el.clientWidth, h);
+      // On a phone each part of the run has a room of another height. The new one comes up softly instead of snapping in.
+      if (jump && !still) c.animate([{ opacity: 0.15 }, { opacity: 1 }], { duration: 420, easing: 'ease-out' });
+    });
     let seen = true;
     const rest = () => made?.rest(!seen || document.hidden);
     const view = new IntersectionObserver(([e]) => { seen = e?.isIntersecting ?? true; rest(); });

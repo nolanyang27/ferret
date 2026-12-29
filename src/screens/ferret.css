@@ -143,8 +143,8 @@ h3 { font-size: 1.125rem; font-weight: 680; line-height: 1.25; }
 .turn > i.from-above { bottom: 50%; border-top: 0; border-bottom-left-radius: 8px; }
 .turn > i.from-below { top: 50%; border-bottom: 0; border-top-left-radius: 8px; }
 .lanes-empty { position: absolute; left: 200px; top: 50%; translate: 0 -50%; background: var(--paper); padding: 6px 12px; color: var(--muted); }
-.log summary { min-height: 44px; display: inline-flex; align-items: center; font-weight: 650; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
-.gate-more[open] > summary { margin-bottom: 14px; }
+.log summary, .more > summary { min-height: 44px; display: inline-flex; align-items: center; font-weight: 650; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.gate-more[open] > summary, .more[open] > summary { margin-bottom: 14px; }
 .log ol { max-height: 420px; overflow: auto; border-top: 1.5px solid var(--line); }
 .log li { display: grid; grid-template-columns: 70px 80px 1fr 100px; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: var(--t-small); }
 .log time { font-variant-numeric: tabular-nums; color: var(--muted); }

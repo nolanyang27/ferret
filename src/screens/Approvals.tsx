@@ -52,7 +52,7 @@ export function Approvals({ records, check, onDownload }: { records: ApprovalRec
     <section className="signed" aria-labelledby="signed-h">
       <div>
         <h2 id="signed-h">Every answer is signed.</h2>
-        <p className="lede">{records.length ? 'Each answer carries a name and is linked to the one before it. If someone changes a line later, the check shows it. Try it.' : 'Nothing has been approved yet. When you say yes or no to a rule, your signed answer is kept here.'}</p>
+        <p className="lede">{records.length ? 'Each answer is linked to the one before it. If someone changes a line later, the check shows it. Try it.' : 'Nothing has been approved yet. When you say yes or no to a rule, your signed answer is kept here.'}</p>
         {records.length > 0 && onDownload && <button type="button" className="quiet" onClick={onDownload}>Download the record</button>}
       </div>
       {records.length > 0 && (

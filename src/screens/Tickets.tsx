@@ -75,7 +75,7 @@ export function RuleRail({ store, used = [], approved = [], onShowApproved, onAd
       ))}
       {thanks.length > 0 && <div className="ticket is-thanks"><strong>Thank-yous</strong>{thanks.map((t) => <span key={t}>{t}</span>)}</div>}
       {store.shipping > 0 && <div className="ticket is-thanks"><strong>Shipping</strong><span>{money(store.shipping)} an order</span></div>}
-      {onAdd && <button type="button" className="ticket ticket-add" onClick={onAdd}><strong>Add a rule</strong><span>and see if it can be tricked</span></button>}
+      {onAdd && <button type="button" className="ticket ticket-add" onClick={onAdd}><strong>Add a rule</strong><span>and test it</span></button>}
     </div>
   );
 }

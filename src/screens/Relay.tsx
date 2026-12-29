@@ -15,7 +15,7 @@ const LANES: { id: Actor; job: string }[] = [
 /** Space between two columns, the same as in ferret.css. */
 const GAP = 22;
 /** How many steps a phone lists before asking. ferret.css hides the rest. */
-const PHONE_STEPS = 6;
+const PHONE_STEPS = 3;
 
 interface Props { events: RunEvent[]; waitingForPerson?: boolean; approved?: boolean; tools?: Tools; ask?: AskGate; log?: LogLine[] }
 
@@ -27,6 +27,9 @@ export function Relay({ events, waitingForPerson, approved, tools, ask, log }: P
   }
   const track = useRef<HTMLOListElement>(null);
   const [all, setAll] = useState(false);
+  /** Hundreds of lines, so they are written only once somebody opens the log. */
+  const [reading, setReading] = useState(false);
+  const [gate, setGate] = useState(false);
   const [view, setView] = useState({ from: 1, to: 1 });
   // Columns always fit a whole number of times, so no card is ever cut in half.
   const read = useCallback(() => {
@@ -46,7 +49,7 @@ export function Relay({ events, waitingForPerson, approved, tools, ask, log }: P
     <section className="relay" aria-labelledby="relay-h">
       <div className="split">
         <h2 id="relay-h">Four agents do the work. Only you can change the store.</h2>
-        <p className="lede">Each agent has one job and passes its result to the next. The Auditor isn’t told why the Fixer thinks its rule works, so it has to test the rule for itself.</p>
+        <p className="lede">Each agent has one job. The Auditor never hears the Fixer’s reasons, so it tests every rule for itself.</p>
       </div>
       <div className="lanes">
         <div className="lane-names">
@@ -79,10 +82,10 @@ export function Relay({ events, waitingForPerson, approved, tools, ask, log }: P
         </div>
       )}
       {events.length > 0 && (
-        <details className="log">
+        <details className="log" onToggle={(e) => setReading(e.currentTarget.open)}>
           <summary>Read the full log ({events.length.toLocaleString('en-US')} entries)</summary>
           <ol>
-            {events.map((e) => (
+            {reading && events.map((e) => (
               <li key={e.seq} className={e.type === 'tool.denied' || e.type === 'model.problem' ? 'is-bad' : ''}>
                 <time>{(e.t / 1000).toFixed(2)} s</time><b>{AGENT_NAME[e.agent]}</b><span>{logText(e)}</span><em>{viaText(e.via, e.agent)}</em>
               </li>
@@ -90,7 +93,7 @@ export function Relay({ events, waitingForPerson, approved, tools, ask, log }: P
           </ol>
         </details>
       )}
-      {tools && <details className="log gate-more"><summary>See what each agent is allowed to do</summary><Permissions tools={tools} ask={ask} log={log} /></details>}
+      {tools && <details className="log gate-more" onToggle={(e) => setGate(e.currentTarget.open)}><summary>See what each agent is allowed to do</summary>{gate && <Permissions tools={tools} ask={ask} log={log} />}</details>}
     </section>
   );
 }

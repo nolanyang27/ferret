@@ -27,7 +27,7 @@ export function drawFlat(canvas: HTMLCanvasElement): Picture {
   const view = () => VIEWS[shapeOf(w, h)][want!.shot];
   const draw = () => {
     due = 0;
-    if (!want) return;
+    if (!want || !w || !h) return;
     const dpr = Math.min(1.5, devicePixelRatio), ground = want.night ? NIGHT : DAY;
     const key = [w, h, dpr, want.night, want.shot, want.stray].join(), more = painted.key === key && painted.wall === wall && painted.lost === want.lost && painted.tried <= want.tried, from = more ? painted.tried : 0;
     if (!more) { room.width = w * dpr; room.height = h * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = mix(ground, ground, 0); g.fillRect(0, 0, w, h); }

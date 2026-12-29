@@ -59,4 +59,12 @@ export function useMoveRings(source: WallSource | undefined, events: RunEvent[])
   return rings;
 }
 
-export const redIn = (lost: Uint32Array, upTo = lost.length) => { let n = 0; for (let i = 0; i < upTo; i++) if (lost[i]) n++; return n; };
+const counted = new WeakMap<Uint32Array, number>();
+/** How many orders lose money. A full count is kept, because the same orders are asked about on every step of a run. */
+export const redIn = (lost: Uint32Array, upTo = lost.length) => {
+  const known = upTo === lost.length ? counted.get(lost) : undefined;
+  if (known !== undefined) return known;
+  let n = 0; for (let i = 0; i < upTo; i++) if (lost[i]) n++;
+  if (upTo === lost.length) counted.set(lost, n);
+  return n;
+};

@@ -27,6 +27,8 @@ export function RealStore({ run }: { run: RealRun }) {
     if (matchMedia('(max-width: 900px)').matches) slips.current?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   };
   const [all, setAll] = useState(false);
+  /** A phone opens with the result, and the list is a tap away. */
+  const [wide] = useState(() => matchMedia('(min-width: 901px)').matches);
   const { leaks, guards, normalOrders: normal, model } = run;
   const leak = leaks[at];
   if (!leak) return null;
@@ -36,14 +38,14 @@ export function RealStore({ run }: { run: RealRun }) {
     <section className="real" aria-labelledby="real-h">
       <div className="split">
         <h2 id="real-h">Tested on real shop software.</h2>
-        <p className="lede">Vendure is an open-source shop server. Ferret read the deals of a test shop there, then tried each theft through the shop’s own checkout and refunds. The products, shoppers and payment card are made up.</p>
+        <p className="lede">Ferret tried each theft through the checkout and refunds of Vendure, an open-source shop server. The products, shoppers and payment card are made up.</p>
       </div>
       <dl className="real-facts">
         <div><dt>thefts worked before Ferret’s rules</dt><dd className="red">{worked} of {leaks.length}</dd></div>
         <div><dt>worked with Ferret’s {guards.length} rules on</dt><dd>{still} of {leaks.length}</dd></div>
         <div><dt>normal orders cost the same</dt><dd>{normal.same} of {normal.orders}</dd></div>
       </dl>
-      <div className="real-try">
+      <details className="more" open={wide || undefined}><summary>See the thefts</summary><div className="real-try">
         <div>
           <ol className="real-list" aria-label="The thefts, biggest first">
             {(all ? leaks : leaks.slice(0, FIRST)).map((l, i) => (
@@ -58,9 +60,9 @@ export function RealStore({ run }: { run: RealRun }) {
         <div className="real-slips" role="status" ref={slips}>
           <Slip title="Before Ferret’s rules" lines={slip(leak.steps)} end={`The store lost ${money(leak.realLoss)}.`} bad />
           <Slip title={`With Ferret’s ${guards.length} rules`} lines={slip(leak.after)} end={leak.realLossAfter > 0 ? `The store lost ${money(leak.realLossAfter)}.` : 'The store lost nothing.'} bad={leak.realLossAfter > 0} />
-          <p className="small">These are the server’s own answers, from Vendure {run.vendure}. On {model.withinThreeCents === model.plans ? `all ${model.plans}` : `${model.withinThreeCents} of ${model.plans}`} orders tried, Ferret’s own prices were within 3 cents of the shop’s.</p>
+          <p className="small">The server’s own answers, from Vendure {run.vendure}. On {model.withinThreeCents === model.plans ? `all ${model.plans}` : `${model.withinThreeCents} of ${model.plans}`} orders tried, Ferret’s own prices were within 3 cents of the shop’s.</p>
         </div>
-      </div>
+      </div></details>
     </section>
   );
 }

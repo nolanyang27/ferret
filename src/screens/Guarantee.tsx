@@ -95,6 +95,7 @@ export function Guarantee({ result, open, products, changed, limited, rules, cau
   const [maps, setMaps] = useState(new Map<string, Slice>());
   const [failed, setFailed] = useState(false);
   const [all, setAll] = useState(false);
+  const [brief] = useState(() => matchMedia('(max-width: 900px)').matches ? 3 : FIRST);
   const [when, setWhen] = useState<When>(changed ? 'before' : 'after');
   const [chosen, setChosen] = useState<string | null>(null);
   const [at, setAt] = useState<{ x: number; y: number } | null>(null);
@@ -217,7 +218,7 @@ export function Guarantee({ result, open, products, changed, limited, rules, cau
             <div><dt>Shopping baskets checked</dt><dd>{n(result.baskets)}</dd></div>
             <div><dt>Ways to pay for them and return things</dt><dd>{n(result.orders)}</dd></div>
           </dl>
-          {room && <p className="map-how">Each sheet is a pair of products. Each square on it is one shopping basket. {changed && when === 'after' ? <>The <b className="is-held">yellow</b> ones cost the store money until a rule stopped them.</> : <>A <b className="red">red stack</b> costs the store money, and a taller one costs more.</>} Tap one to see how.</p>}
+          {room && <p className="map-how">Each square is one shopping basket. {changed && when === 'after' ? <>The <b className="is-held">yellow</b> ones cost the store money until a rule stopped them.</> : <>A taller <b className="red">red stack</b> costs the store more.</>} Tap one to see how.</p>}
         </div>
         {room && <div className="land-top" {...touched}>{near !== null && <button type="button" className="quiet" onClick={back}>All pairs</button>}{tabs}{tells}</div>}
         {room && near !== null && basket && <div className="land-story" role="status">{basket}</div>}
@@ -235,11 +236,11 @@ export function Guarantee({ result, open, products, changed, limited, rules, cau
               <span className="map-x">{pair[0].name}, up to {n((slice?.across ?? 1) - 1)}</span>
             </div>
             <div className="map-story" role="status">
-              {basket || <p>Each dot is one basket: more {pair[0].name} to the right, more {pair[1].name} going up. <b className="red">Red</b> costs the store money, and a bigger dot costs more. Tap one to see how.</p>}
+              {basket || <p>Each dot is one shopping basket. A bigger <b className="red">red dot</b> costs the store more. Tap one to see how.</p>}
             </div>
           </div>}
           <ul className="map-all">
-            {(all ? order : order.slice(0, FIRST)).map((p) => {
+            {(all ? order : order.slice(0, brief)).map((p) => {
               const s = maps.get(key(p, when)), red = s ? redOf(s, spare) : 0;
               return <li key={key(p, when)}><button type="button" aria-pressed={p === pair && (chosen !== null || !room)} onClick={() => { setChosen(key(p, 'after')); if (room && order.indexOf(p) < FIRST) map.current?.scrollIntoView({ block: 'nearest', behavior: still ? 'auto' : 'smooth' }); }}>
                 <span className="map-small">{s && <Dots slice={s} top={top} spare={spare} />}</span>
@@ -247,7 +248,7 @@ export function Guarantee({ result, open, products, changed, limited, rules, cau
               </button></li>;
             })}
           </ul>
-          {pairs.length > FIRST && <button type="button" className="quiet" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${pairs.length} pairs`}</button>}
+          {pairs.length > brief && <button type="button" className="quiet" onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${pairs.length} pairs`}</button>}
         </div>
       )}
 
@@ -256,7 +257,7 @@ export function Guarantee({ result, open, products, changed, limited, rules, cau
           {caught?.[0] && (
             <div className="promise-caught">
               <h3>{caught.length === 1 ? 'Only the proof caught this one.' : `Only the proof caught ${caught.length} orders. This is the worst.`}</h3>
-              <p>Ferret’s own attack missed it. The Fixer agent wrote its last rules because of it.</p>
+              <p>Ferret’s own attack missed it.</p>
               <div className="nose-bill">
                 <ol>{caught[0].receipt.map((l, i) => <li key={i}><span>{tidy(l.text)}</span><b>{cashText(l.cash, l.text)}</b></li>)}</ol>
                 <p className="is-lost"><b>The store lost {money(caught[0].amount)}, before those rules.</b></p>

@@ -134,7 +134,7 @@ export function PolicyRoom({ read, model, onUse, replaces, storeText, onEditStor
                   );
                 })}
               </ol>
-              {lines.length > 0 && <p className="small">Plain code checked each rule. The quoted words are in the policy, and so are the numbers. It can still be misread: on {POLICY_TEST.policies} made-up policies, gemini-3.5-flash-lite got {POLICY_TEST.right} of {POLICY_TEST.facts} facts right. Untick any rule that’s wrong.</p>}
+              {lines.length > 0 && <p className="small">The AI can misread a policy. On {POLICY_TEST.policies} made-up policies, gemini-3.5-flash-lite got {POLICY_TEST.right} of {POLICY_TEST.facts} facts right. Untick any rule that’s wrong.</p>}
               {answer.reading.leftOut.length > 0 && (
                 <div className="policy-left"><h4>Left out, and why</h4>
                   <ul>{answer.reading.leftOut.map((l) => <li key={l.quote}><span>{said(l.quote)}</span> <b>{sentence(l.why)}</b></li>)}</ul></div>
@@ -147,8 +147,7 @@ export function PolicyRoom({ read, model, onUse, replaces, storeText, onEditStor
           ) : (
             <div className="policy-how">
               <h3>{busy ? 'The AI is reading it.' : 'Write it the way you talk.'}</h3>
-              <p>{busy ? 'It picks out each deal and copies the words it came from. This takes a few seconds.' : 'The AI finds the deals and shows the words each rule came from. Old offers and jokes can stay in.'}</p>
-              {!busy && <p>You pick the rules that are right. Then Ferret tries to rob a store that uses them.</p>}
+              <p>{busy ? 'It picks out each deal and copies the words it came from. This takes a few seconds.' : 'The AI finds the deals and shows the words each rule came from. You pick the ones that are right.'}</p>
               {!read && mine && <p className="policy-source"><b>No AI is connected here,</b> so only the example can be read. You can still type your rules from the first screen.</p>}
               {error && <div className="policy-source is-bad" role="alert" ref={bringUp}><p>{mine ? error.replace(/\s*Try the example, or type the rules yourself.*$/, '') : error}</p>
                 {mine && <div className="policy-next"><button type="button" className="quiet" onClick={() => turn(false)}>Try the example</button>{onEditStore && <button type="button" className="quiet" onClick={onEditStore}>Type the rules yourself</button>}</div>}</div>}

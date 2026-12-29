@@ -17,6 +17,7 @@ export function YourTurn({ source, wall, ferret, store }: { source: WallSource; 
   const [hung, setHung] = useState<Guard[]>(ferret);
   const [story, setStory] = useState<{ i: number; order: OrderStory } | null>(null);
   const [touched, setTouched] = useState(false);
+  const [more, setMore] = useState(false);
   const { ring, busy } = useRing(source, hung);
   const lost = ring?.lost ?? wall.lost;
   const red = redIn(lost);
@@ -41,7 +42,7 @@ export function YourTurn({ source, wall, ferret, store }: { source: WallSource; 
     <section className={`turn-it ${night ? 'is-night' : ''}`} aria-labelledby="turn-h">
       <div className="split">
         <h2 id="turn-h">Your turn: can you fix this store?</h2>
-        <p className="lede">Switch rules on and off until no strip is red, without making a normal customer pay more. Every change tries all {n(wall.lost.length)} orders again.</p>
+        <p className="lede">Switch rules on until no strip is red. Don’t make a normal customer pay more.</p>
       </div>
       <div className="turn-grid">
         <div className="turn-rules">
@@ -51,11 +52,12 @@ export function YourTurn({ source, wall, ferret, store }: { source: WallSource; 
           </div>
           <fieldset>
             <legend>Rules you can switch on</legend>
-            {rules.map((s) => {
+            {rules.filter((s, i) => more || i < Math.max(4, ferret.length) || hung.some((h) => same(h, s.guard))).map((s) => {
               const on = hung.some((h) => same(h, s.guard));
               return <label key={s.text} className={on ? 'is-hung' : undefined}><input type="checkbox" role="switch" checked={on} onChange={() => flip(s.guard)} /><span>{tidy(s.text)}</span></label>;
             })}
           </fieldset>
+          {!more && rules.length > Math.max(4, ferret.length) && <button type="button" className="quiet" onClick={() => setMore(true)}>Show {rules.length - Math.max(4, ferret.length)} more rules</button>}
         </div>
         <div className="turn-wall">
           <div className="turn-says" role="status"><strong>{says[0]}</strong><span>{says[1]}</span></div>
@@ -68,7 +70,7 @@ export function YourTurn({ source, wall, ferret, store }: { source: WallSource; 
           <div className="turn-foot">
             {story && <button type="button" className="quiet" onClick={() => setStory(null)}>Put it back</button>}
             {red > 0 && <button type="button" className="quiet" onClick={showRed}>{story ? 'Show another red order' : 'Show me a red order'}</button>}
-            <span>{busy || !ring ? 'Trying every order' : `${n(wall.lost.length + wall.normal)} simulated orders tried in ${(ring.ms / 1000).toFixed(2)} seconds on this device.`}</span>
+            <span>{busy || !ring ? 'Trying every order' : `${n(wall.lost.length + wall.normal)} simulated orders tried in ${(ring.ms / 1000).toFixed(2)} seconds`}</span>
           </div>
         </div>
       </div>
