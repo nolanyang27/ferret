@@ -6,11 +6,11 @@ import { AGENT_NAME } from './view';
 const AGENTS: AgentName[] = ['shopper', 'fixer', 'cashier', 'auditor'];
 /** What a tool does, in words, and how to say that an agent asked for it. */
 const TOOL_TEXT: Record<string, [string, string]> = {
-  search: ['Hunt through thousands of orders', 'hunt through the orders'], try_plan: ['Try one order', 'try an order'], read_memory: ['Read the remembered tricks', 'read the remembered tricks'],
-  read_leak: ['Read the leak', 'read the leak'], propose_rule: ['Suggest a rule', 'suggest a rule'], ring_up: ['Ring up normal orders', 'ring up normal orders'],
-  prove: ['Try to prove the store safe', 'try to prove the store safe'],
-  second_guess: ['Ask again about every rule left out', 'ask again about every rule left out'],
-  long_game: ['Plan an eight-step theft', 'plan an eight-step theft'], smallest_set: ['Look for fewer rules', 'look for fewer rules'], install: ['Turn a rule on', 'turn a rule on'],
+  search: ['Search thousands of orders', 'search the orders'], try_plan: ['Try one order', 'try an order'], read_memory: ['Read the remembered tricks', 'read the remembered tricks'],
+  read_leak: ['Read the trick', 'read the trick'], propose_rule: ['Suggest a rule', 'suggest a rule'], ring_up: ['Price normal orders', 'price normal orders'],
+  prove: ['Run the proof', 'run the proof'],
+  second_guess: ['Recheck the rules left out', 'recheck the rules left out'],
+  long_game: ['Plan an eight-step theft', 'plan an eight-step theft'], smallest_set: ['Look for fewer rules', 'look for fewer rules'], install: ['Switch a rule on', 'switch a rule on'],
 };
 /** Nobody's tool. */
 const INSTALL = 'install';
@@ -26,10 +26,10 @@ export function Permissions({ tools, ask, log }: Props) {
   return (
     <div className="gate">
       <div>
-        <h3>What each agent may touch</h3>
-        <p>The code checks this at every call, whatever an agent says.{ask && ' Press a square and that agent will ask.'}</p>
+        <h3>What each agent is allowed to do</h3>
+        <p>Code checks this every time an agent asks, whatever the agent says.{ask && ' Press a square to make that agent ask.'}</p>
         <p className="gate-says" role="status">{asked && <><b className={asked.allowed ? undefined : 'is-no'}>{asked.allowed ? 'Allowed.' : 'Refused.'}</b> The {AGENT_NAME[asked.agent]} asked to {plain(asked.tool)[1]}{asked.allowed ? ', and that is its job.' : '. The code said no, and nothing happened.'}</>}</p>
-        {log && log.length > 0 && <p className="small">During the run itself the agents made {log.length.toLocaleString('en-US')} calls, and {refused === 0 ? 'none were' : refused === 1 ? 'one was' : `${refused} were`} refused.</p>}
+        {log && log.length > 0 && <p className="small">During the run, the agents asked {log.length.toLocaleString('en-US')} times, and {refused === 0 ? 'none were' : refused === 1 ? 'one was' : `${refused} were`} refused.</p>}
       </div>
       <table>
         <thead><tr><td />{AGENTS.map((a) => <th key={a} scope="col">{AGENT_NAME[a]}</th>)}<th scope="col">You</th></tr></thead>
@@ -43,7 +43,7 @@ export function Permissions({ tools, ask, log }: Props) {
                 const mark = <>{may ? <Tick /> : now ? <Cross /> : <i className="hole" />}<span className="sr">{AGENT_NAME[a]}: {may ? 'may' : 'may not'} {plain(t)[1]}</span></>;
                 return <td key={a} className={`${may ? 'may' : 'may-not'} ${now ? 'is-asked' : ''}`}>{ask ? <button type="button" onClick={() => setAsked({ agent: a, tool: t, allowed: ask(a, t).allowed })}>{mark}</button> : <span>{mark}</span>}</td>;
               })}
-              <td className={t === INSTALL ? 'may is-you' : 'may-not'}><span>{t === INSTALL ? <><Tick /><span className="sr">Only you may turn a rule on</span></> : null}</span></td>
+              <td className={t === INSTALL ? 'may is-you' : 'may-not'}><span>{t === INSTALL ? <><Tick /><span className="sr">Only you may switch a rule on</span></> : null}</span></td>
             </tr>
           ))}
         </tbody>

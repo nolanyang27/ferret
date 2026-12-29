@@ -5,11 +5,11 @@ import type { AskGate, LogLine, Tools } from './trust-types';
 import { AGENT_NAME, viaText, logText, turnsOf } from './view';
 
 const LANES: { id: Actor; job: string }[] = [
-  { id: 'shopper', job: 'Hunts for a leak' },
+  { id: 'shopper', job: 'Looks for a trick' },
   { id: 'fixer', job: 'Writes a rule' },
-  { id: 'cashier', job: 'Rings up normal orders' },
-  { id: 'auditor', job: 'Attacks the fix' },
-  { id: 'person', job: 'Has the last word' },
+  { id: 'cashier', job: 'Checks normal orders' },
+  { id: 'auditor', job: 'Attacks the new rule' },
+  { id: 'person', job: 'Make the final call' },
 ];
 
 /** Space between two columns, the same as in ferret.css. */
@@ -23,7 +23,7 @@ interface Props { events: RunEvent[]; waitingForPerson?: boolean; approved?: boo
 export function Relay({ events, waitingForPerson, approved, tools, ask, log }: Props) {
   const turns = turnsOf(events).filter((t) => t.agent !== 'system');
   if (waitingForPerson || approved) {
-    turns.push({ key: 'you', agent: 'person', via: 'person', did: approved ? 'Approved the change' : 'Your turn: approve it or turn it down', mood: approved ? 'good' : 'plain' });
+    turns.push({ key: 'you', agent: 'person', via: 'person', did: approved ? 'Approved the change' : 'Your turn: approve it or reject it', mood: approved ? 'good' : 'plain' });
   }
   const track = useRef<HTMLOListElement>(null);
   const [all, setAll] = useState(false);
@@ -45,8 +45,8 @@ export function Relay({ events, waitingForPerson, approved, tools, ask, log }: P
   return (
     <section className="relay" aria-labelledby="relay-h">
       <div className="split">
-        <h2 id="relay-h">Four agents, and none of them can change your store.</h2>
-        <p className="lede">Each one gets only what the last one hands over. The Auditor never hears why the Fixer thinks its rule works, so it can’t be talked into it. Only you can turn a rule on.</p>
+        <h2 id="relay-h">Four agents do the work. Only you can change the store.</h2>
+        <p className="lede">Each agent has one job and passes its result to the next. The Auditor isn’t told why the Fixer thinks its rule works, so it has to test the rule for itself.</p>
       </div>
       <div className="lanes">
         <div className="lane-names">
@@ -68,7 +68,7 @@ export function Relay({ events, waitingForPerson, approved, tools, ask, log }: P
             );
           })}
         </ol>
-        {turns.length === 0 && <p className="lanes-empty">Run the store and this fills in as the agents work.</p>}
+        {turns.length === 0 && <p className="lanes-empty">Press play at the top, and each agent’s work shows up here.</p>}
       </div>
       {turns.length > PHONE_STEPS && <button type="button" className="quiet all-steps" onClick={() => setAll(!all)} aria-expanded={all}>{all ? `Show the last ${PHONE_STEPS} steps` : `Show all ${turns.length} steps`}</button>}
       {(view.from > 1 || view.to < turns.length) && (
@@ -80,7 +80,7 @@ export function Relay({ events, waitingForPerson, approved, tools, ask, log }: P
       )}
       {events.length > 0 && (
         <details className="log">
-          <summary>Read the full log, {events.length} entries</summary>
+          <summary>Read the full log ({events.length.toLocaleString('en-US')} entries)</summary>
           <ol>
             {events.map((e) => (
               <li key={e.seq} className={e.type === 'tool.denied' || e.type === 'model.problem' ? 'is-bad' : ''}>
@@ -90,7 +90,7 @@ export function Relay({ events, waitingForPerson, approved, tools, ask, log }: P
           </ol>
         </details>
       )}
-      {tools && <Permissions tools={tools} ask={ask} log={log} />}
+      {tools && <details className="log gate-more"><summary>See what each agent is allowed to do</summary><Permissions tools={tools} ask={ask} log={log} /></details>}
     </section>
   );
 }

@@ -5,11 +5,11 @@ import type { ApprovalRecord, CheckRecords } from './trust-types';
 import { tidy } from './view';
 
 export type Answer = ApprovalRecord['did'];
-const DID: Record<Answer, string> = { approved: 'Approved', 'turned down': 'Turned down', undone: 'Undone' };
+const DID: Record<Answer, string> = { approved: 'Approved', 'turned down': 'Rejected', undone: 'Undone' };
 const VERB: Record<Answer, { title: string; press: string; note: string }> = {
-  approved: { title: 'Put your name on it.', press: 'Sign and turn on', note: 'These rules go live in this store.' },
-  'turned down': { title: 'Put your name on it.', press: 'Sign and turn down', note: 'The store stays as it is.' },
-  undone: { title: 'Put your name on it.', press: 'Sign and undo', note: 'These rules come off again.' },
+  approved: { title: 'Sign your answer.', press: 'Sign and switch on', note: 'These rules get switched on in this store.' },
+  'turned down': { title: 'Sign your answer.', press: 'Sign and reject', note: 'The store stays as it is.' },
+  undone: { title: 'Sign your answer.', press: 'Sign and undo', note: 'These rules get switched off again.' },
 };
 
 interface SignProps { answer: Answer | null; rules: string[]; name: string; onSign: (name: string) => void; onClose: () => void }
@@ -27,7 +27,7 @@ export function SignDialog({ answer, rules, name, onSign, onClose }: SignProps) 
         <label className="typed">Your name
           <input value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={60} autoComplete="name" required autoFocus />
         </label>
-        <p className="small">Your browser signs this answer with a key it keeps to itself. The name and the key stay on this device.</p>
+        <p className="small">Your browser signs this with its own key. Your name and the key stay on this device.</p>
         <div className="actions"><button type="submit" className="press" disabled={!typed.trim()}>{v?.press}</button><button type="button" className="quiet" onClick={onClose}>Not yet</button></div>
       </form>
     </Dialog>
@@ -51,8 +51,8 @@ export function Approvals({ records, check, onDownload }: { records: ApprovalRec
   return (
     <section className="signed" aria-labelledby="signed-h">
       <div>
-        <h2 id="signed-h">Every yes has a name on it.</h2>
-        <p className="lede">{records.length ? 'Each answer is signed, and carries a print of the one before it. Change a line and the check shows it.' : 'Nothing has been approved yet. When you say yes or no to a rule, your signed answer is kept here.'}</p>
+        <h2 id="signed-h">Every answer is signed.</h2>
+        <p className="lede">{records.length ? 'Each answer carries a name and is linked to the one before it. If someone changes a line later, the check shows it. Try it.' : 'Nothing has been approved yet. When you say yes or no to a rule, your signed answer is kept here.'}</p>
         {records.length > 0 && onDownload && <button type="button" className="quiet" onClick={onDownload}>Download the record</button>}
       </div>
       {records.length > 0 && (
@@ -65,7 +65,7 @@ export function Approvals({ records, check, onDownload }: { records: ApprovalRec
                 <strong>{DID[r.did]} by {r.who.name}</strong><time dateTime={r.at}>{when(r.at)}</time>
                 <p>{r.rules.length ? r.rules.map(tidy).join('. ') : 'No rule was changed'}</p>
                 <span className="seal" role="status">{ok === undefined ? 'Checking' : ok ? 'Checked' : mine ? 'This record was changed' : 'Follows a changed record'}</span>
-                <button type="button" className="link" onClick={() => setAltered(mine ? null : r.n)}>{mine ? 'Put it back' : `Change “${DID[r.did]}” and see`}</button>
+                <button type="button" className="link" onClick={() => setAltered(mine ? null : r.n)}>{mine ? 'Put it back' : 'Tamper with this line'}</button>
               </li>
             );
           })}

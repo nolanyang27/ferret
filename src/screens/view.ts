@@ -89,7 +89,7 @@ const stop = (t: string) => t.replace(/\.?$/, '.');
 export function theftLine(leak: Leak, products: Product[]): string {
   const kept = Object.entries(leak.kept).filter(([, n]) => n > 0).map(([id, n]) => ({ n, p: products.find((x) => x.id === id) }));
   const cash = leak.receipt.at(-1)?.cashTotal;
-  if (!kept.length || cash !== leak.netPaid || kept.some((k) => !k.p || k.p.giftCard)) return stop(tidy(leak.headline));
+  if (!kept.length || cash !== leak.netPaid || kept.some((k) => !k.p || k.p.giftCard)) return stop(tidy(leak.headline).replace(/^Keep /, 'They kept '));
   const goods = kept.map((k) => (k.n > 1 ? `${k.n} × ${k.p?.name}` : `the ${k.p?.name}`));
   const list = goods.length > 1 ? `${goods.slice(0, -1).join(', ')} and ${goods.at(-1)}` : goods[0];
   return leak.netPaid === 0 ? `They kept ${list} and paid $0.` : `They kept ${list} for ${money(leak.netPaid)}, not ${money(leak.shouldPay)}.`;
@@ -117,11 +117,11 @@ export const AGENT_NAME: Record<Actor, string> = {
 };
 
 export const VIA_TEXT: Record<Via, string> = {
-  search: 'Ferret’s own code', network: 'Ferret’s network', model: 'language model', memory: 'memory', proof: 'the prover', person: 'a person', system: 'the system',
+  search: 'Ferret’s own code', network: 'Ferret’s network', model: 'language model', memory: 'memory', proof: 'Ferret’s proof', person: 'a person', system: 'the system',
 };
 
 /** Who did it, by name. Ferret's own code is a different part for each agent. */
-export const viaText = (via: Via, agent: Actor) => (via !== 'search' ? VIA_TEXT[via] : agent === 'fixer' ? 'the built-in Fixer' : agent === 'cashier' ? 'Ferret’s own till' : agent === 'shopper' || agent === 'auditor' ? 'Ferret’s own search' : VIA_TEXT.search);
+export const viaText = (via: Via, agent: Actor) => (via !== 'search' ? VIA_TEXT[via] : agent === 'fixer' ? 'the built-in Fixer' : agent === 'cashier' ? 'Ferret’s own checkout' : agent === 'shopper' || agent === 'auditor' ? 'Ferret’s own search' : VIA_TEXT.search);
 
 /** One stretch of work by one agent, and what it handed on. */
 export interface Turn { key: string; agent: Actor; via: Via; did: string; mood: 'plain' | 'bad' | 'good'; /** One tool's result: later work starts a new card. */ own?: boolean; /** New leaks counted on this card. */ fresh?: number }
@@ -153,7 +153,7 @@ export function turnsOf(events: RunEvent[]): Turn[] {
             attack = { key: `${e.seq}`, agent: e.agent, via: e.via, did: '', mood: 'good' };
             turns.push(attack);
           }
-          attack.did = `Attacked the repaired store ${n} times. ${e.leaking ? `${e.leaking.toLocaleString('en-US')} worked` : 'Nothing worked'}`;
+          attack.did = `Attacked the fixed store ${n} times. ${e.leaking ? `${e.leaking.toLocaleString('en-US')} worked` : 'Nothing worked'}`;
           attack.mood = e.leaking ? 'bad' : 'good';
         }
         break;
@@ -167,12 +167,12 @@ export function turnsOf(events: RunEvent[]): Turn[] {
         if (e.leak.foundBy === 'proof') break;
         if (e.agent === 'shopper') {
           found += 1;
-          put(e, `Tried ${tried.toLocaleString('en-US')} orders and found ${found === 1 ? 'a leak' : `${found} leaks`}`);
+          put(e, `Tried ${tried.toLocaleString('en-US')} orders and found ${found === 1 ? 'a trick' : `${found} tricks`}`);
         } else {
           // The Auditor's leaks are new ones, counted per card. How many attacks it took is on its own card.
           const last = turns.at(-1);
           const more = last?.agent === e.agent && last.fresh ? last.fresh + 1 : 1;
-          put(e, `Found ${more === 1 ? 'a new leak' : `${more} new leaks`}`);
+          put(e, `Found ${more === 1 ? 'a new trick' : `${more} new tricks`}`);
           turns.at(-1)!.fresh = more;
         }
         break;
@@ -201,13 +201,13 @@ export function logText(e: RunEvent): string {
     case 'run.started': return `Started on ${e.storeName}. ${e.note}`;
     case 'agent.started': case 'tool.called': case 'tool.denied': case 'model.problem': return e.text;
     case 'agent.handoff': return `Handed to ${AGENT_NAME[e.to]}: ${e.text}`;
-    case 'search.progress': return `${e.tried.toLocaleString('en-US')} orders tried, ${e.leaking.toLocaleString('en-US')} lose money`;
+    case 'search.progress': return `${e.tried.toLocaleString('en-US')} orders tried, ${e.leaking.toLocaleString('en-US')} cost the store money`;
     case 'leak.found': return e.leak.headline;
     case 'fix.proposed': return `Proposed: ${e.fix.text.join('; ')}`;
     case 'check.result': return `${e.result.pass ? 'Passed' : 'Failed'}: ${e.result.detail}`;
-    case 'fix.rejected': return `Turned down: ${e.reason}`;
+    case 'fix.rejected': return `Rejected: ${e.reason}`;
     case 'fix.passed': return 'All three checks passed';
-    case 'memory.replayed': return `Replayed ${e.total} remembered leaks, ${e.stillWork} still work`;
+    case 'memory.replayed': return `Tried ${e.total} remembered tricks again, ${e.stillWork} still work`;
     case 'run.finished': return 'Finished';
   }
 }

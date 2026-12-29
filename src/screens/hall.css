@@ -2,7 +2,7 @@
 .top { position: relative; z-index: 6; display: flex; align-items: center; gap: 10px 14px; padding: 18px var(--gutter) 0; height: 68px; pointer-events: none; }
 .top > * { pointer-events: auto; background: var(--wall); border-radius: var(--radius); min-height: 46px; display: flex; align-items: center; transition: background-color .9s var(--ease), color .5s; }
 .brand { padding: 0 14px; margin-left: -14px; color: inherit; text-decoration: none; font-size: 1.625rem; font-weight: 800; letter-spacing: -.025em; }
-.store-pick { padding-left: 14px; gap: 4px; }
+.store-pick { padding: 0 8px 0 14px; gap: 4px; }
 .store-pick select { min-height: 46px; border: 0; background: none; padding: 0 10px 0 4px; font-weight: 650; max-width: 46vw; text-overflow: ellipsis; border-radius: var(--radius); }
 .store-pick option { color: #14191e; background: #fff; }
 .source { padding: 0 14px; font-size: var(--t-small); color: var(--muted); }
@@ -25,6 +25,12 @@
 .is-front h1 { line-height: .92; max-width: 7.2em; letter-spacing: -.035em; }
 .is-front .lede { font-size: 1.1875rem; line-height: 1.42; max-width: 33em; }
 .is-front .stage, .is-full .stage:empty { display: none; }
+/* the run plays in four parts, and this says which one is on */
+.playing { display: grid; gap: 7px; max-width: 24rem; }
+.playing span { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.playing i { height: 5px; border-radius: 3px; background: color-mix(in srgb, currentColor 22%, transparent); transition: background-color .3s; }
+.playing .is-on { background: currentColor; }
+.playing p { font-size: var(--t-small); font-weight: 600; line-height: 1.3; }
 .caption { font-size: var(--t-small); color: var(--muted); max-width: 44em; }
 .caption .link { min-height: 0; color: var(--ink); }
 .panel .quiet, .put-back { background: color-mix(in srgb, var(--paper) 72%, transparent); border-color: transparent; }
@@ -36,9 +42,9 @@
 .count b { font-size: clamp(4rem, 9.6vw, 9rem); line-height: .88; letter-spacing: -.045em; font-weight: 800; margin-left: -.04em; }
 .count { font-size: 1.375rem; font-weight: 560; }
 .is-full .hall::after { opacity: 1; background: radial-gradient(ellipse 62% 84% at 0% 100%, var(--wall) 38%, transparent 100%); }
-.is-front .hall::after { opacity: 1; background: radial-gradient(ellipse 54% 74% at 4% 100%, var(--wall) 52%, transparent 100%); }
+.is-front .hall::after { opacity: 1; background: radial-gradient(ellipse 60% 84% at 2% 100%, var(--wall) 62%, transparent 100%); }
 .is-work .count b { font-size: clamp(3rem, 5.3vw, 5.6rem); white-space: nowrap; }
-.at-hunting h1 { font-size: 1.375rem !important; letter-spacing: -.01em; font-stretch: 100%; order: -1; }
+.at-hunting h1 { font-size: 1.375rem !important; letter-spacing: -.01em; font-stretch: 100%; line-height: 1.15; }
 
 /* the work: words on the left, the orders on the right, and what they show under them */
 @media (min-width: 901px) {
@@ -67,12 +73,12 @@
 .score dt { font-size: var(--t-small); }
 .score dd { font-size: 3.6rem; line-height: 1; letter-spacing: -.03em; font-stretch: var(--narrow); font-weight: 780; font-variant-numeric: tabular-nums; min-height: 56px; display: flex; align-items: center; }
 .score dd small { font-size: 1.5rem; font-weight: 600; letter-spacing: 0; margin-left: .3em; align-self: end; line-height: 1.5; }
-.score .why { font-size: 1rem; font-weight: 500; font-stretch: 100%; letter-spacing: 0; line-height: 1.3; margin-left: 24px; max-width: 26ch; }
+.score .why { font-size: 1rem; font-weight: 500; font-stretch: 100%; letter-spacing: 0; line-height: 1.3; margin-left: 24px; max-width: 38ch; }
 .score .unknown { font-size: 1.5rem; font-weight: 560; letter-spacing: 0; color: #a3aeb8; }
 .score .is-bad { background: #c8140a; }
 
 /* the store before the run */
-.setup { padding: clamp(56px, 8vw, 120px) var(--gutter); background: var(--paper); display: grid; gap: 32px; }
+.setup { padding: clamp(52px, 6.4vw, 92px) var(--gutter); background: var(--paper); display: grid; gap: 32px; }
 .setup-head { display: grid; gap: 14px; }
 .setup-head h2 { max-width: 14em; }
 .setup .rail { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 14px; overflow: visible; padding: 0; background: none; }
@@ -108,7 +114,7 @@
   .store-pick > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .bench { margin-top: -60px; padding-top: 60px; }
   .is-front .panel { padding-bottom: 22px; }
-  .is-front .hall::after { background: linear-gradient(0deg, var(--wall) 46%, transparent 60%); }
+  .is-front .hall::after { background: linear-gradient(0deg, var(--wall) 45%, transparent 53%); }
   .is-front .lede { font-size: 1.0625rem; }
   .is-full .panel { max-width: none; }
   .bench:not(.is-front) { min-height: 0; }
@@ -117,7 +123,7 @@
   .bench:not(.is-front) .hall::after { opacity: 1; background: linear-gradient(0deg, var(--wall) 2%, transparent 22%); }
   .is-full .panel { padding-top: calc(50svh - 60px); }
   /* On a short phone the receipt gives way, so the whole headline stands clear of the buttons and the line under them. */
-  .bench { --read: max(240px, min(74svh, 100svh - 258px)); }
+  .bench { --read: max(240px, min(74svh, 100svh - 292px)); }
   .at-theft .hall { height: var(--read) !important; }
   .at-theft .panel { padding-top: calc(var(--read) - 60px); }
   .bench.is-work .hall { height: 44svh; }
@@ -168,6 +174,8 @@
   .tags-line p { display: flex; gap: 8px; align-items: baseline; }
   .press { flex: 1 1 auto; padding-inline: 16px; }
   .is-front .press, .is-front .actions .quiet { flex-basis: 100%; }
+  .is-front .press { padding-inline: 10px; white-space: nowrap; }
+  .press small span { display: none; }
   .panel:not(.is-first) .actions { gap: 8px; }
   .panel:not(.is-first) .actions button { padding-inline: 12px; }
   .actions .quiet { flex: 1 1 auto; }
@@ -187,7 +195,7 @@
 @media (max-width: 700px) and (max-height: 760px) {
   .is-front .panel { justify-content: flex-start; padding-top: calc(46svh - 60px); }
   .is-front .hall { bottom: auto; height: 95svh; }
-  .is-front .hall::after { background: linear-gradient(0deg, var(--wall) 44%, transparent 58%); }
+  .is-front .hall::after { background: linear-gradient(0deg, var(--wall) 48%, transparent 54%); }
 }
 
 /* your turn: the same room again, this time in your hands */

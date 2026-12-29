@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RunEvent } from './core-types';
 import { proofOf, viewOf } from './view';
 
@@ -7,7 +7,7 @@ import { proofOf, viewOf } from './view';
  * The first of each kind gets time to be read. After that the run speeds up.
  */
 export const PACE = {
-  hunt: 2400, longHunt: 5200, propose: [2600, 900], check: [1400, 420], rejectedForCustomers: [5200, 1400], rejected: 1300, passed: 600, proven: [5200, 5200], unproven: [6200, 2600], other: 120, theftStep: 2100, longTheft: 11000, laterHunt: 1100, frames: 50,
+  hunt: 2000, longHunt: 2600, propose: [1200, 450], check: [550, 180], rejectedForCustomers: [2200, 750], rejected: 650, passed: 350, proven: [2200, 1800], unproven: [2600, 1300], other: 50, theftStart: 350, theftStep: 1100, longTheft: 5500, laterHunt: 1100, frames: 40,
 } as const;
 
 /** A long hunt sends hundreds of small updates. Showing every one would take longer than the hunt itself, so some are skipped. */
@@ -34,7 +34,7 @@ function restAfter(events: RunEvent[], i: number, hunt: number): number {
   switch (e.type) {
     case 'search.progress': {
       const n = events.filter((x) => x.type === e.type && x.agent === e.agent && x.round === e.round).length;
-      const again = seen((x) => x.type === e.type && x.agent === e.agent && x.round < e.round) > 0;
+      const again = e.agent !== 'shopper' || seen((x) => x.type === e.type && x.round < e.round) > 0;
       return Math.min(260, Math.max(16, ((again ? PACE.laterHunt : hunt) * strideAt(events, i)) / n));
     }
     case 'fix.proposed': return PACE.propose[seen((x) => x.type === e.type) ? 1 : 0];
@@ -88,24 +88,34 @@ export function usePlayback(events: RunEvent[], runKey: string, { hold = false, 
   }, [visible, stopped]);
   const theftSteps = view.leaks[0]?.receipt.length ?? 0;
   const next = events[shown];
+  /** When the event on screen came up. */
+  const since = useRef({ shown: -1, at: 0 });
   // The gate stands before the first thing that isn't another leak.
   const atGate = view.phase === 'theft' && !gateOpen && next !== undefined && next.type !== 'leak.found';
 
   useEffect(() => {
     if (paused || stopped || !next || atGate || (hold && shown > 0)) return;
-    const id = setTimeout(() => setShown((n) => n + strideAt(events, n)), shown ? restAfter(events, shown - 1, longHunt ? PACE.longHunt : PACE.hunt) : 0);
+    // New events keep arriving while this one rests. They must not start its rest over.
+    if (since.current.shown !== shown) since.current = { shown, at: performance.now() };
+    const rest = shown ? restAfter(events, shown - 1, longHunt ? PACE.longHunt : PACE.hunt) : 0;
+    const id = setTimeout(() => setShown((n) => n + strideAt(events, n)), Math.max(0, rest - (performance.now() - since.current.at)));
     return () => clearTimeout(id);
   }, [events, shown, next, atGate, paused, stopped, hold, longHunt]);
+
+  // Everything that has arrived is shown, and the rest is still being worked out.
+  const [behind, setBehind] = useState(false);
+  const short = shown > 0 && !next && !stopped && view.phase !== 'done';
+  useEffect(() => { if (!short) return setBehind(false); const id = setTimeout(() => setBehind(true), 700); return () => clearTimeout(id); }, [short, shown]);
 
   // step 0 = everything still on the wall, theftSteps + 1 = the reveal
   useEffect(() => {
     if (view.phase !== 'theft' || paused || step > theftSteps) return;
-    const id = setTimeout(() => setStep((s) => s + 1), step === 0 ? 700 : Math.min(PACE.theftStep, PACE.longTheft / theftSteps));
+    const id = setTimeout(() => setStep((s) => s + 1), step === 0 ? PACE.theftStart : Math.min(PACE.theftStep, PACE.longTheft / theftSteps));
     return () => clearTimeout(id);
   }, [view.phase, paused, step, theftSteps]);
 
   return {
-    view, visible, step, paused, stopped,
+    view, visible, step, paused, stopped, behind,
     stop: useCallback(() => setStopped(true), []),
     theftOver: view.phase !== 'theft' || step > theftSteps,
     waiting: atGate && step > theftSteps,

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { Basket, Land as Shown, Relief } from './hall/relief';
+import { useNear } from './useNear';
 import { useReducedMotion } from './usePlayback';
 
 interface Props {
@@ -20,9 +21,10 @@ export function Land({ land, label, tag, onPick, onKeyDown, onFlat }: Props) {
   const still = useReducedMotion();
   const now = useRef({ land, onFlat });
   now.current = { land, onFlat };
+  const near = useNear(box);
   useEffect(() => {
     const el = box.current, c = canvas.current;
-    if (!el || !c) return;
+    if (!el || !c || !near) return;
     let on = true, made: Relief | null = null, seen = true;
     const rest = () => made?.rest(!seen || document.hidden);
     const watch = new ResizeObserver(() => made?.size(el.clientWidth, el.clientHeight)), view = new IntersectionObserver(([e]) => { seen = e?.isIntersecting ?? true; rest(); });
@@ -41,7 +43,7 @@ export function Land({ land, label, tag, onPick, onKeyDown, onFlat }: Props) {
       watch.observe(el); view.observe(el); document.addEventListener('visibilitychange', rest);
     });
     return () => { on = false; watch.disconnect(); view.disconnect(); document.removeEventListener('visibilitychange', rest); made?.close(); picture.current = null; };
-  }, [still]);
+  }, [still, near]);
   const { sheets, when, close, pick, rules } = land ?? {};
   useEffect(() => { if (now.current.land) picture.current?.show(now.current.land); }, [sheets, when, close, pick?.x, pick?.y, pick?.sheet, rules]);
   const spot = (e: React.MouseEvent) => { const b = box.current!.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top] as const; };

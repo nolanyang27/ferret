@@ -100,17 +100,17 @@ export function PolicyRoom({ read, model, onUse, replaces, storeText, onEditStor
   const canRead = read ? policy.trim().length > 0 && policy.length <= LONGEST : untouched;
 
   return (
-    <Room title="Let the AI read a written policy" onClose={onClose}>
+    <Room title="Turn a written policy into rules" onClose={onClose}>
       <div className="policy">
         <section className="policy-text" aria-label="The policy">
           <div className="tabs" role="group" aria-label="Whose policy">
             <button type="button" aria-pressed={!mine} disabled={busy} onClick={() => turn(false)}>An example</button>
-            {storeText && <button type="button" aria-pressed={mine} disabled={busy} onClick={() => turn(true)}>Your own words</button>}
+            {storeText && <button type="button" aria-pressed={mine} disabled={busy} onClick={() => turn(true)}>Paste your own</button>}
             {answer && <button type="button" className="link" onClick={() => show(null)}>Edit</button>}
           </div>
           {answer
             ? <PolicyPaper pieces={cut(policy.trim(), answer.reading)} near={near} off={off} onNear={setNear} />
-            : <textarea className="paper" aria-label="The policy, in the owner’s words" value={policy} maxLength={LONGEST} readOnly={busy || (!read && !mine)} placeholder="Paste a sales page, an email, or the sign by the till."
+            : <textarea className="paper" aria-label="The policy, in the owner’s words" value={policy} maxLength={LONGEST} readOnly={busy || (!read && !mine)} placeholder="Paste a sales page, an email, or the sign at your checkout."
                 onChange={(e) => { if (mine) kept = e.target.value; setDrafts((d) => ({ ...d, [mine ? 'mine' : 'sample']: e.target.value })); }} />}
           <p className="small">{nameIn(store)} is {mine ? 'the store on screen' : 'made up'}. It sells {productsIn(store).map((x) => `${x.name} ${x.price}`).join(', ')}.{mine && onEditStore && <> <button type="button" className="link" onClick={onEditStore}>Change what it sells</button></>}</p>
         </section>
@@ -146,9 +146,9 @@ export function PolicyRoom({ read, model, onUse, replaces, storeText, onEditStor
             </>
           ) : (
             <div className="policy-how">
-              <h3>{busy ? 'The AI is reading.' : 'Your sales, in your own words.'}</h3>
-              <p>{busy ? 'It picks out each deal and copies the words it came from. This takes a few seconds.' : 'Old offers, jokes and second thoughts can stay in. The AI picks out what counts today and shows the words behind each rule.'}</p>
-              {!busy && <p>Then you decide which rules are right, and Ferret tries to rob the store that has them.</p>}
+              <h3>{busy ? 'The AI is reading it.' : 'Write it the way you talk.'}</h3>
+              <p>{busy ? 'It picks out each deal and copies the words it came from. This takes a few seconds.' : 'The AI finds the deals and shows the words each rule came from. Old offers and jokes can stay in.'}</p>
+              {!busy && <p>You pick the rules that are right. Then Ferret tries to rob a store that uses them.</p>}
               {!read && mine && <p className="policy-source"><b>No AI is connected here,</b> so only the example can be read. You can still type your rules from the first screen.</p>}
               {error && <div className="policy-source is-bad" role="alert" ref={bringUp}><p>{mine ? error.replace(/\s*Try the example, or type the rules yourself.*$/, '') : error}</p>
                 {mine && <div className="policy-next"><button type="button" className="quiet" onClick={() => turn(false)}>Try the example</button>{onEditStore && <button type="button" className="quiet" onClick={onEditStore}>Type the rules yourself</button>}</div>}</div>}
@@ -156,7 +156,7 @@ export function PolicyRoom({ read, model, onUse, replaces, storeText, onEditStor
           )}
           <div className="actions">
             {answer
-              ? <button type="button" className="press" disabled={chosen.length === 0} onClick={() => setError(onUse(`${store}\n${chosen.map((l) => l.line).join('\n')}\n`, mine ? undefined : sample.promises))}>{chosen.length === 1 ? 'Use this rule and rob the store' : `Use ${chosen.length === lines.length ? 'these' : 'the'} ${n(chosen.length)} rules and rob the store`}</button>
+              ? <button type="button" className="press" disabled={chosen.length === 0} onClick={() => setError(onUse(`${store}\n${chosen.map((l) => l.line).join('\n')}\n`, mine ? undefined : sample.promises))}>{chosen.length === 1 ? 'Use this rule and try to rob the store' : `Use ${chosen.length === lines.length ? 'these' : 'the'} ${n(chosen.length)} rules and try to rob the store`}</button>
               : <button type="button" className="press" disabled={busy || !canRead} onClick={go}>{busy ? 'Reading' : 'Read this policy'}</button>}
             {answer && error && <p className="policy-source is-bad" role="alert" ref={bringUp}>{error}</p>}
             {answer && replaces && <p className="small">This takes the place of {replaces}, your own store.</p>}

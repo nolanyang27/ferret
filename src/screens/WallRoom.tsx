@@ -204,7 +204,7 @@ function DeepWall({ wall, now, guards, night, products, picked, onPick, glances 
           const kept = Object.entries(c.kept).filter(([id, q]) => q > 0 && goods(id));
           return (
             <div key={i} className={`peg-card ${c.lost ? 'is-lost' : ''} ${picked === i ? 'is-picked' : ''}`} style={{ width: pitch * 0.9, height: pitch * 0.9, transform: `translate(${at.x[i]! * cam.k + cam.x - pitch * 0.45}px, ${at.y[i]! * cam.k + cam.y - pitch * 0.45}px)` }} aria-hidden="true">
-              <span className="peg-goods">{kept.length ? kept.slice(0, 2).map(([id, q]) => <span key={id}>{q > 1 && <em>{q} ×</em>} {goods(id)!.name}</span>) : <small>{c.refused ? 'Store said no' : 'Kept nothing'}</small>}{kept.length > 2 && <small>+{kept.length - 2}</small>}</span>
+              <span className="peg-goods">{kept.length ? kept.slice(0, 2).map(([id, q]) => <span key={id}>{q > 1 && <em>{q} ×</em>} {goods(id)!.name}</span>) : <small>{c.refused ? 'Store refused' : 'Kept nothing'}</small>}{kept.length > 2 && <small>+{kept.length - 2}</small>}</span>
               <span className="peg-paid">{c.paid < 0 ? `got ${money(-c.paid)}` : `paid ${money(c.paid)}`}</span>
               {c.lost > 0 && <b>{money(c.lost)} lost</b>}
             </div>
@@ -214,7 +214,7 @@ function DeepWall({ wall, now, guards, night, products, picked, onPick, glances 
       <div className="deep-tools">
         <button type="button" className="quiet" aria-label="Zoom in" onClick={() => step(2.4)} disabled={cam.k >= most - 0.01}>+</button>
         <button type="button" className="quiet" aria-label="Zoom out" onClick={() => step(1 / 2.4)} disabled={cam.k <= 1.01}>−</button>
-        <button type="button" className="quiet" onClick={() => { onPick(null); fly(HOME); }} disabled={cam.k <= 1.01}>Whole wall</button>
+        <button type="button" className="quiet" onClick={() => { onPick(null); fly(HOME); }} disabled={cam.k <= 1.01}>See all</button>
       </div>
     </div>
   );
@@ -233,7 +233,7 @@ function useRings(source: WallSource, beats: Beat[]): Map<string, Ring> {
 }
 
 const NONE = new Uint16Array(0);
-const name = (b: Beat) => (b.who === 'fixer' ? `Fix ${b.no}` : b.who === 'prover' ? 'Prover' : AGENT_NAME[b.who]);
+const name = (b: Beat) => (b.who === 'fixer' ? `Rule ${b.no}` : b.who === 'prover' ? 'Proof' : AGENT_NAME[b.who]);
 
 export type DeepSource = WallSource & Required<Pick<WallSource, 'glances'>>;
 interface Props { source: DeepSource; wall: Wall; events: RunEvent[]; products: Product[]; onClose: () => void }
@@ -279,31 +279,31 @@ export function WallRoom({ source, wall, events, products, onClose }: Props) {
     if (next !== undefined) setPicked(next);
   };
 
-  const said = beat.who === 'shopper' ? { h: `Before any fix, the Shopper tries ${n(beat.tried ?? wall.lost.length)} orders.`, p: `${red ? n(red) : 'None'} of them walk out with money. Every one is on this wall.` }
-    : beat.who === 'auditor' ? { h: `The Auditor tries ${n(beat.tried ?? 0)} new orders.`, p: beat.leaking ? `${n(beat.leaking)} get out${beat.fresh ? `, and ${beat.fresh === 1 ? 'one trick is' : `${beat.fresh} tricks are`} new. Back to the Fixer.` : '.'} The wall can’t show these: it holds only the Shopper’s orders.` : 'None of them get out.' }
-    : beat.who === 'prover' ? { h: beat.state === 'passed' ? 'The prover checks every order up to a set size.' : 'The prover finds an order nobody tried.', p: `${beat.reason ?? ''}${beat.broke ? ` ${tidy(beat.broke.headline)}. Back to the Fixer.` : ''}` }
-    : beat.who === 'person' ? { h: 'Now it’s up to you.', p: `${beat.text.length === 1 ? 'One rule is' : `${beat.text.length} rules are`} waiting. No agent can turn a rule on.${red ? ` ${n(red)} orders are still red, and what to do about those is your call too.` : ''}` }
-    : { h: beat.state === 'passed' ? `Fix ${beat.no} stays up.` : `Fix ${beat.no} is turned down.`,
+  const said = beat.who === 'shopper' ? { h: `Before any new rule, the Shopper agent tries ${n(beat.tried ?? wall.lost.length)} orders.`, p: `${red ? n(red) : 'None'} of them cost the store money. Every order is on this wall.` }
+    : beat.who === 'auditor' ? { h: `The Auditor agent tries ${n(beat.tried ?? 0)} new orders.`, p: beat.leaking ? `${n(beat.leaking)} work${beat.fresh ? `, and ${beat.fresh === 1 ? 'one trick is' : `${beat.fresh} tricks are`} new. Back to the Fixer.` : '.'} They aren’t on this wall, which holds only the Shopper’s orders.` : 'None of them work.' }
+    : beat.who === 'prover' ? { h: beat.state === 'passed' ? 'The proof goes through every order up to a set size.' : 'The proof finds an order nobody tried.', p: `${beat.reason ?? ''}${beat.broke ? ` ${tidy(beat.broke.headline)}. Back to the Fixer.` : ''}` }
+    : beat.who === 'person' ? { h: 'Now it’s up to you.', p: `${beat.text.length === 1 ? 'One rule is' : `${beat.text.length} rules are`} waiting. Only you can switch a rule on.${red ? ` ${n(red)} orders are still red, and what to do about those is up to you too.` : ''}` }
+    : { h: beat.state === 'passed' ? `Rule ${beat.no} is kept.` : `Rule ${beat.no} is rejected.`,
       p: dearer.length ? `It ${red ? `leaves ${n(red)} ${red === 1 ? 'order' : 'orders'} red` : 'leaves no order red'}, ${red ? 'and' : 'but'} ${n(dearer.length)} honest ${dearer.length === 1 ? 'customer' : 'customers'} would pay more.`
-        : change > 0 ? `It stops ${n(change)} ${change === 1 ? 'order' : 'orders'} from taking money, and no honest customer pays more.${beat.state === 'rejected' ? ` ${beat.reason ?? ''}` : ''}` : beat.reason ?? 'No honest customer pays more.' };
+        : change > 0 ? `It stops ${n(change)} ${change === 1 ? 'order' : 'orders'} from costing the store money, and no honest customer pays more.${beat.state === 'rejected' ? ` ${beat.reason ?? ''}` : ''}` : beat.reason ?? 'No honest customer pays more.' };
   // One square for each fix that was tried: what became of this order.
   const life = beats.filter((b) => b.who === 'shopper' || b.who === 'fixer');
   return (
-    <Room title="The wall up close" onClose={onClose}>
+    <Room title="Every test order, up close" onClose={onClose}>
       <div className="wroom">
         <div className="wroom-main">
           <DeepWall wall={wall} now={now} guards={beat.guards} night={red > 0} products={products} picked={picked} onPick={(i) => { setPicked(i); if (i !== null) setPlaying(false); }} glances={source.glances} />
-          <div className="wroom-tags"><p>{dearer.length ? <><b className="red">{n(dearer.length)} cost more</b> of {n(wall.normal)} normal orders</> : <>{n(wall.normal)} normal orders, all the same price</>}</p><TagStrip total={wall.normal} dearer={dearer} night /></div>
+          <div className="wroom-tags"><p>{dearer.length ? <><b className="red">{n(dearer.length)} cost more</b> of {n(wall.normal)} normal orders</> : <>{n(wall.normal)} normal orders, all cost the same</>}</p><TagStrip total={wall.normal} dearer={dearer} night /></div>
           <div className="beats">
-            <button type="button" className="quiet beats-play" onClick={() => { if (!playing && paused !== no) setNo(0); setPaused(playing ? no : null); setPlaying(!playing); }}>{playing ? 'Pause' : paused === no ? 'Carry on' : 'Watch the contest'}</button>
+            <button type="button" className="quiet beats-play" onClick={() => { if (!playing && paused !== no) setNo(0); setPaused(playing ? no : null); setPlaying(!playing); }}>{playing ? 'Pause' : paused === no ? 'Carry on' : 'Play the whole run'}</button>
             <ol ref={strip}>
               {beats.map((b, i) => {
                 const l = lostOf(b), left = l ? redIn(l) : null;
                 return (
                   <li key={b.id} className={`is-${b.who} ${b.state ? `is-${b.state}` : ''}`}>
                     <button type="button" aria-pressed={i === no} onClick={() => { setPlaying(false); setNo(i); }}>
-                      <span className="bar" aria-hidden="true">{b.who === 'prover' ? <em>{b.state === 'passed' ? 'proven' : 'not proven'}</em> : b.who === 'auditor' ? <em>{b.leaking ? `${n(b.leaking)} out` : 'none out'}</em> : <><em>{left === null ? '' : n(left)}</em><i style={{ ['--h' as string]: (left ?? 0) / start }} /></>}</span>
-                      <span>{name(b)}</span><span className="sr">{b.who === 'prover' ? '' : b.state === 'passed' ? ', kept' : b.state === 'rejected' ? ', turned down' : ''}{b.who !== 'auditor' && b.who !== 'prover' && left !== null ? `, ${n(left)} red` : ''}</span>
+                      <span className="bar" aria-hidden="true">{b.who === 'prover' ? <em>{b.state === 'passed' ? 'proven' : 'not proven'}</em> : b.who === 'auditor' ? <em>{b.leaking ? `${n(b.leaking)} worked` : 'none worked'}</em> : <><em>{left === null ? '' : n(left)}</em><i style={{ ['--h' as string]: (left ?? 0) / start }} /></>}</span>
+                      <span>{name(b)}</span><span className="sr">{b.who === 'prover' ? '' : b.state === 'passed' ? ', kept' : b.state === 'rejected' ? ', rejected' : ''}{b.who !== 'auditor' && b.who !== 'prover' && left !== null ? `, ${n(left)} red` : ''}</span>
                     </button>
                   </li>
                 );
@@ -318,17 +318,17 @@ export function WallRoom({ source, wall, events, products, onClose }: Props) {
           </div>
           {story && picked !== null ? (
             <div className="wroom-order">
-              <h4>Order {n(story.i + 1)}{story.rules === rules && beat.guards.length > 0 && ', with these rules up'}</h4>
+              <h4>Order {n(story.i + 1)}{story.rules === rules && beat.guards.length > 0 && ', with these rules on'}</h4>
               <div className="nose-bill">
                 <ol>{story.order.steps.map((s, i) => <li key={i}><span>{tidy(s.text)}</span><b>{cashText(s.cash, s.text)}</b></li>)}</ol>
                 <p className={story.order.lost ? 'is-lost' : undefined}>{story.order.refused ? <><b>The store said no.</b> {tidy(story.order.refused)}</> : story.order.lost ? <b>The store loses {money(story.order.lost)}.</b> : <b>The store loses nothing.</b>}</p>
               </div>
-              <h4>This order through the contest</h4>
-              <ol className="life">{life.map((b) => { const l = lostOf(b)?.[picked]; return <li key={b.id}><button type="button" className={l ? 'is-red' : undefined} aria-pressed={b === beat} aria-label={`${name(b)}: ${l === undefined ? 'being rung up' : l ? `${money(l)} gets out` : 'closed'}`} onClick={() => { setPlaying(false); setNo(beats.indexOf(b)); }}>{b.who === 'shopper' ? 'Start' : b.no}</button></li>; })}</ol>
-              <p className="small">Red: it walks out with money. Press one to see its receipt with those rules up.</p>
+              <h4>This order under each rule</h4>
+              <ol className="life">{life.map((b) => { const l = lostOf(b)?.[picked]; return <li key={b.id}><button type="button" className={l ? 'is-red' : undefined} aria-pressed={b === beat} aria-label={`${name(b)}: ${l === undefined ? 'being tested' : l ? `costs ${money(l)}` : 'stopped'}`} onClick={() => { setPlaying(false); setNo(beats.indexOf(b)); }}>{b.who === 'shopper' ? 'Start' : b.no}</button></li>; })}</ol>
+              <p className="small">Red: it costs the store money. Press a number to see its receipt under that rule.</p>
             </div>
-          ) : <p className="wroom-hint">Tap any square to fly down to that order. Scroll or pinch to zoom, and drag to look around.</p>}
-          {red > 0 && <button type="button" className="quiet" onClick={showRed}>{picked === null ? 'Take me to a red one' : 'Take me to another'}</button>}
+          ) : <p className="wroom-hint">Tap any square to see that order. Scroll or pinch to zoom, and drag to look around.</p>}
+          {red > 0 && <button type="button" className="quiet" onClick={showRed}>{picked === null ? 'Show me a red one' : 'Show me another'}</button>}
         </aside>
       </div>
     </Room>

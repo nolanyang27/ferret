@@ -34,10 +34,10 @@ export function Heist({ before, after, products, onHow }: { before: Game; after?
   return (
     <section ref={ref} className={`heist is-night ${seen ? 'is-seen' : ''}`} aria-labelledby="heist-h">
       <div className="heist-top">
-        <h2 id="heist-h">One shopper. {money(wallet)}. {steps} steps.</h2>
+        <h2 id="heist-h">What one shopper can do with {money(wallet)} and {steps.toLowerCase()} steps.</h2>
         <dl>
-          <div className={before.loss ? 'is-bad' : undefined}><dt>Before the fix, the store loses</dt><dd><Price cents={before.loss} /></dd></div>
-          {after !== undefined && <div className={after?.loss ? 'is-bad' : undefined}><dt>With the fix</dt><dd><Price cents={after?.loss ?? 0} /></dd></div>}
+          <div className={before.loss ? 'is-bad' : undefined}><dt>Before the new rules, the store loses</dt><dd><Price cents={before.loss} /></dd></div>
+          {after !== undefined && <div className={after?.loss ? 'is-bad' : undefined}><dt>With the new rules</dt><dd><Price cents={after?.loss ?? 0} /></dd></div>}
         </dl>
       </div>
       {receipt.length > 0 && (
@@ -69,10 +69,10 @@ export function Heist({ before, after, products, onHow }: { before: Game; after?
         </ol>
       )}
       <div className="heist-foot">
-        <p>The bars show the cash left in the shopper’s pocket after each step{cards && ', with store gift cards on top'}. {before.by === 'network' ? 'Ferret’s own trained network' : 'Ferret’s own search'} found this theft in {n(before.tried)} simulated tries.{after !== undefined && !after?.loss ? ' With the fix, the same search took nothing.' : ''}</p>
+        <p>The bars show the cash left in the shopper’s pocket after each step{cards && ', with store gift cards on top'}. {before.by === 'network' ? 'Ferret’s own trained network' : 'Ferret’s own search'} found this theft in {n(before.tried)} simulated tries.{after !== undefined && !after?.loss ? ' With the new rules, the same search found nothing to take.' : ''}</p>
         <div className="heist-more">
           {onHow && receipt.length > 0 && <button type="button" className="quiet" onClick={onHow}>See how Ferret found it</button>}
-          {receipt.length > 0 && <button type="button" className="quiet" onClick={() => setAgain(again + 1)}>Play it again</button>}
+          {receipt.length > 0 && <button type="button" className="quiet" onClick={() => setAgain(again + 1)}>Replay</button>}
         </div>
       </div>
     </section>

@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { CONTEXT, DAY, filmPass, HASH, mustBeQuick, NIGHT, nightBloom, pace, SHADOW } from './film';
+import { CONTEXT, DAY, filmPass, HASH, isDue, mustBeQuick, NIGHT, nightBloom, pace, SHADOW, sharpness } from './film';
 
 export interface Sheet { name: string; across: number; down: number; before: Uint32Array; after: Uint32Array }
 export interface Basket { sheet: number; x: number; y: number }
@@ -53,7 +53,7 @@ void place(out vec3 p) {
 export function drawRelief(canvas: HTMLCanvasElement, { small, still, onSlow, onSpot }: Options): Relief {
   const renderer = new THREE.WebGLRenderer({ canvas, ...CONTEXT }), keepUp = pace();
   mustBeQuick(renderer);
-  let ratio = Math.min(devicePixelRatio, small ? 1.75 : 2);
+  let dots = 1, shades = 0, painted = 0;
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 1, 0.5, 120);
   const side = small ? 1024 : 2048;
@@ -65,7 +65,7 @@ export function drawRelief(canvas: HTMLCanvasElement, { small, still, onSlow, on
   };
   /** From close by, the other sheets step back into the dark or the haze. */
   const rest_ = 'float aside = focus.z * step(1.98, max(abs(vWorld.x - focus.x), abs(vWorld.z - .14 - focus.y)));';
-  const shadow = SHADOW(small ? 6 : 12), dusk = 'float night = smoothstep(-1.4, 1.8, vWorld.x - front);';
+  const shadow = SHADOW(small ? 5 : 8), dusk = 'float night = smoothstep(-1.4, 1.8, vWorld.x - front);';
 
   // ---------------------------------------------------------------- the stacks
   const box = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0), geo = new THREE.InstancedBufferGeometry();
@@ -135,15 +135,15 @@ export function drawRelief(canvas: HTMLCanvasElement, { small, still, onSlow, on
   const tapeFace = tape.material;
 
   // ---------------------------------------------------------------- light and film
-  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: small ? 2 : 4 }));
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: small || devicePixelRatio > 1.4 ? 2 : 4 }));
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = nightBloom(), film = filmPass(); bloom.threshold = 1.4; bloom.strength = 0.16; (bloom.highPassUniforms as Record<string, THREE.IUniform>).night!.value = 1;
+  const bloom = nightBloom(), film = filmPass(); bloom.threshold = 1.4; bloom.strength = 0.07; (bloom.highPassUniforms as Record<string, THREE.IUniform>).night!.value = 1;
   composer.addPass(bloom); composer.addPass(film);
 
   // ---------------------------------------------------------------- what is showing
   let land: Land | null = null, key: Sheet[] | null = null, text = '';
   let mid: [number, number][] = [], starts: number[] = [], peak = 0, lengthX = 8, lengthZ = 5;
-  let w = 4, h = 4, frame = 0, then = 0, resting = false, closed = false, dirty = true, ticks = 0, time = 0, where = -99;
+  let w = 4, h = 4, frame = 0, then = 0, resting = false, closed = false, dirty = true, time = 0, where = -99;
   let view: number[] | null = null;
   const tilt = { x: 0, y: 0, toX: 0, toY: 0 };
 
@@ -215,7 +215,7 @@ export function drawRelief(canvas: HTMLCanvasElement, { small, still, onSlow, on
     if (u.grow.value < 1) { u.grow.value = Math.min(1, u.grow.value + dt / 1.7); moving = true; }
     // The tape crosses at an even speed, so the eye can follow it.
     const from = -lengthX - 13, ends = lengthX + 5, to = land.when === 'after' ? ends : from, at = where;
-    if (at < -90 || still) where = to; else if (at !== to) { const by = ((ends - from) * dt) / 2.8; where = at < to ? Math.min(to, at + by) : Math.max(to, at - by * 1.4); moving = true; }
+    if (at < -90 || still) where = to; else if (at !== to) { const by = ((ends - from) * dt) / 2; where = at < to ? Math.min(to, at + by) : Math.max(to, at - by * 1.4); moving = true; }
     const x = where; u.front.value = x <= from ? -99 : x >= ends ? 99 : x; const inside = lengthX + 1.6; tape.visible = Math.abs(x) < inside && land.when === 'after'; tu.reach.value = Math.min(1, Math.max(0, (inside - Math.abs(x)) / 1.3));
     const goal = stand(land.close); view = view ? view.map((v, i) => go(v, goal[i]!, 2.6, 0.003)) : goal;
     const f = u.focus.value, aim = land.close === null ? null : mid[land.close]!; if (aim) { f.x = aim[0]; f.y = aim[1]; } f.z = go(f.z, aim ? 1 : 0, 3, 0.004);
@@ -224,31 +224,35 @@ export function drawRelief(canvas: HTMLCanvasElement, { small, still, onSlow, on
     camera.position.set(cx, 0.5, cz).addScaledVector(dir.normalize(), d); camera.lookAt(cx, 0.5, cz); camera.setViewOffset(w, h, -sx * w, -sy * h, w, h); camera.updateMatrixWorld(); u.eye.value.copy(camera.position);
     film.uniforms.night!.value = 1; film.uniforms.edge!.value = new THREE.Vector3(x, 0, cz).project(camera).x / 2 + 0.5;
     if (x >= ends) film.uniforms.night!.value = 0; if (x <= from) film.uniforms.edge!.value = -9;
-    bloom.strength = x >= ends ? 0 : 0.07;
+    bloom.enabled = x < ends;
     const p = land.pick, k = p ? starts[p.sheet]! + p.y * land.sheets[p.sheet]!.across + p.x : -1; u.pick.value = k;
     // With nothing picked, the tag stands on the highest stack.
     const m = p ? k : land.close === null && land.when === 'before' && u.grow.value === 1 ? peak : -1;
     if (m >= 0 && geo.instanceCount) { const c = geo.getAttribute('cell'), e = geo.getAttribute('high'), q = new THREE.Vector3(c.getX(m), land.when === 'after' ? e.getY(m) : e.getX(m), c.getY(m)).project(camera); onSpot({ x: (q.x / 2 + 0.5) * w, y: (0.5 - q.y / 2) * h }); } else onSpot(null);
     return moving;
   };
-  const paint = () => {
-    floor.visible = labels.visible = false; sheets.material = sheetDepth; stacks.material = stackDepth; tape.material = tapeDepth;
-    renderer.setRenderTarget(shade); renderer.setClearColor(0xffffff, 1); renderer.clear(); renderer.render(scene, camera);
-    floor.visible = labels.visible = true; sheets.material = sheetFace; stacks.material = face; tape.material = tapeFace;
+  const paint = (busy: boolean) => {
+    // Nothing on the table moves by itself, so its shadows are only drawn again when something changes.
+    if (busy || dirty || shades++ % 30 === 0) {
+      floor.visible = labels.visible = false; sheets.material = sheetDepth; stacks.material = stackDepth; tape.material = tapeDepth;
+      renderer.setRenderTarget(shade); renderer.setClearColor(0xffffff, 1); renderer.clear(); renderer.render(scene, camera);
+      floor.visible = labels.visible = true; sheets.material = sheetFace; stacks.material = face; tape.material = tapeFace;
+    }
     renderer.setRenderTarget(null); composer.render();
   };
   const loop = (t: number) => {
     if (closed || resting) { frame = 0; return; }
     const gap = then ? t - then : 16; then = t;
     const busy = step(Math.min(0.05, gap / 1000));
-    if (busy || dirty || ++ticks % 2 === 0) { paint(); dirty = false; }
-    const can = keepUp(gap, busy, ratio > 0.9);
+    const leaning = Math.abs(tilt.x - tilt.toX) + Math.abs(tilt.y - tilt.toY) > 0.02;
+    if (dirty || isDue(t, painted, busy || leaning)) { paint(busy); dirty = false; painted = t; }
+    const can = keepUp(gap, dots > 0.65);
     if (can === 'stop') { closed = true; frame = 0; onSlow(); return; }
-    if (can === 'less') { ratio = Math.max(0.8, ratio * 0.75); size(w, h); }
+    if (can === 'less' || can === 'back') { dots *= can === 'less' ? 0.78 : 1 / 0.78; size(w, h, true); }
     frame = still && !busy ? 0 : requestAnimationFrame(loop);
   };
   const wake = () => { dirty = true; if (!frame && !closed && !resting) { then = 0; frame = requestAnimationFrame(loop); } };
-  function size(nw: number, nh: number) { w = Math.max(4, nw); h = Math.max(4, nh); view = null; renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); composer.setPixelRatio(ratio); composer.setSize(w, h); wake(); }
+  function size(nw: number, nh: number, keep = false) { w = Math.max(4, nw); h = Math.max(4, nh); if (!keep) view = null; const ratio = Math.max(0.75, sharpness(w, h, small) * dots); renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); composer.setPixelRatio(ratio); composer.setSize(w, h); wake(); if (land && mid.length) { step(0); paint(true); } }
 
   return {
     show(l) { land = l; if (l.sheets !== key) { key = l.sheets; build(l); view = null; } if (l.rules !== text) printTape(l.rules); wake(); },

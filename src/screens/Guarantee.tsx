@@ -184,11 +184,11 @@ export function Guarantee({ result, open, products, changed, limited, rules, cau
 
   const tabs = changed && (
     <div className="tabs" role="group" aria-label="Which rules are up">
-      <button type="button" aria-pressed={when === 'before'} onClick={() => setWhen('before')}>Before the fix</button>
+      <button type="button" aria-pressed={when === 'before'} onClick={() => setWhen('before')}>Before the rules</button>
       <button type="button" aria-pressed={when === 'after'} onClick={() => setWhen('after')}>With the rules</button>
     </div>
   );
-  const tells = <p role="status" className="map-tells">{!whole ? `Drawing every basket of two products${pairs.length > 60 ? `, ${n(Math.floor(pairs.filter((p) => maps.has(key(p, 'after'))).length / pairs.length * 10) * 10)}% done` : ''}.` : total.red ? <><b className="red">{n(total.red)} of {n(total.all)} two-product baskets</b> can take money.</> : <><b>None of the {n(total.all)} two-product baskets</b> can take money.</>}</p>;
+  const tells = <p role="status" className="map-tells">{!whole ? `Drawing every basket of two products${pairs.length > 60 ? `, ${n(Math.floor(pairs.filter((p) => maps.has(key(p, 'after'))).length / pairs.length * 10) * 10)}% done` : ''}.` : total.red ? <><b className="red">{n(total.red)} of {n(total.all)} two-product baskets</b> can cost the store money.</> : <><b>None of the {n(total.all)} two-product baskets</b> can cost the store money.</>}</p>;
   const field = pair && `${pair[0].name} across and ${pair[1].name} up. ${at ? `${at.x} and ${at.y}: ${lostHere > spare ? `${cents(lostHere)} can be taken` : 'nothing can be taken'}.` : 'Arrow keys pick a basket.'}`;
   const basket = at && pair && <>
     <h3>{at.x} × {pair[0].name}, {at.y} × {pair[1].name}</h3>
@@ -204,20 +204,20 @@ export function Guarantee({ result, open, products, changed, limited, rules, cau
           label={near !== null ? field ?? '' : 'Every basket of two products. A red stack stands where one order can take money. The list below opens a pair.'} tag={at && lostHere > spare ? cents(lostHere) : at ? 'Nothing' : near === null && when === 'before' && peak > spare ? `${cents(peak)} in one order` : ''} onKeyDown={near !== null ? keys : undefined}
           onPick={(b) => { mine.current = true; if (!b) return; const p = order[b.sheet]!, spot = { x: b.x, y: b.y }; if (p === pair) setAt(spot); else next.current = spot; setChosen(key(p, 'after')); }} onFlat={() => setDeep(false)} />}
         <div className="promise-says">
-          <h2 id="promise-h">{result.proven ? unsettled ? 'Proven, apart from your limit.' : 'Proven, not just tested.' : hole ? 'Not proven. One order still gets out.' : 'Not proven yet.'}</h2>
+          <h2 id="promise-h">{result.proven ? unsettled ? 'Proven, apart from your limit.' : 'Proven, not just tested.' : hole ? 'Not proven. One order still costs the store money.' : 'Not proven yet.'}</h2>
           {result.proven ? (
             <p className="lede">{spare === 0
-              ? <>In Ferret’s model of this store, <b>no number of orders can take money</b> when each one holds {reach}.</>
-              : <>In Ferret’s model of this store, <b>no order can take more than {cents(spare)}</b>, which is rounding, when it holds {reach}.</>}{unsettled && ' It doesn’t cover the most a shopper may get off, because one of your own rules goes past that and you still have to settle it.'}</p>
-          ) : hole ? <p className="lede">The prover checked every order that holds {reach}, and this is the worst one left. It takes {cents(hole.lost)}.</p>
-            : <p className="lede">Ferret found no order that takes money, but it can’t promise that about many orders together{result.missing.length ? ' until the store has:' : '.'}</p>}
+              ? <>In Ferret’s model of this store, <b>no number of orders can cost the store money</b> when each one holds {reach}.</>
+              : <>In Ferret’s model of this store, <b>no order can cost the store more than {cents(spare)}</b>, which is rounding, when it holds {reach}.</>}{unsettled && ' It doesn’t cover the most a shopper may get off, because one of your own rules goes past that and you still have to settle it.'}</p>
+          ) : hole ? <p className="lede">Ferret checked every order that holds {reach}. This is the worst one left. It costs the store {cents(hole.lost)}.</p>
+            : <p className="lede">Ferret found no order that costs the store money, but it can’t promise that about many orders together{result.missing.length ? ' until the store has:' : '.'}</p>}
           {!result.proven && hole && holes && <Bill story={holes} />}
           {!result.proven && result.missing.length > 0 && <ul className="plain">{result.missing.map((m) => <li key={m}>{tidy(m)}</li>)}</ul>}
           <dl>
-            <div><dt>Baskets checked</dt><dd>{n(result.baskets)}</dd></div>
-            <div><dt>Ways to pay for them and send things back</dt><dd>{n(result.orders)}</dd></div>
+            <div><dt>Shopping baskets checked</dt><dd>{n(result.baskets)}</dd></div>
+            <div><dt>Ways to pay for them and return things</dt><dd>{n(result.orders)}</dd></div>
           </dl>
-          {room && <p className="map-how">Each sheet is a pair of products, and each square is one basket. {changed && when === 'after' ? <>The <b className="is-held">yellow</b> ones could take money until a rule stopped them.</> : <>A <b className="red">red stack</b> can take money, and a taller one takes more.</>} Tap one to see how.</p>}
+          {room && <p className="map-how">Each sheet is a pair of products. Each square on it is one shopping basket. {changed && when === 'after' ? <>The <b className="is-held">yellow</b> ones cost the store money until a rule stopped them.</> : <>A <b className="red">red stack</b> costs the store money, and a taller one costs more.</>} Tap one to see how.</p>}
         </div>
         {room && <div className="land-top" {...touched}>{near !== null && <button type="button" className="quiet" onClick={back}>All pairs</button>}{tabs}{tells}</div>}
         {room && near !== null && basket && <div className="land-story" role="status">{basket}</div>}
@@ -235,7 +235,7 @@ export function Guarantee({ result, open, products, changed, limited, rules, cau
               <span className="map-x">{pair[0].name}, up to {n((slice?.across ?? 1) - 1)}</span>
             </div>
             <div className="map-story" role="status">
-              {basket || <p>Each dot is one basket: more {pair[0].name} to the right, more {pair[1].name} going up. <b className="red">Red</b> means one order can take money, and a bigger dot takes more. Tap one to see how.</p>}
+              {basket || <p>Each dot is one basket: more {pair[0].name} to the right, more {pair[1].name} going up. <b className="red">Red</b> costs the store money, and a bigger dot costs more. Tap one to see how.</p>}
             </div>
           </div>}
           <ul className="map-all">
@@ -256,7 +256,7 @@ export function Guarantee({ result, open, products, changed, limited, rules, cau
           {caught?.[0] && (
             <div className="promise-caught">
               <h3>{caught.length === 1 ? 'Only the proof caught this one.' : `Only the proof caught ${caught.length} orders. This is the worst.`}</h3>
-              <p>Ferret’s own attack missed it. The Fixer wrote its last rules because of it.</p>
+              <p>Ferret’s own attack missed it. The Fixer agent wrote its last rules because of it.</p>
               <div className="nose-bill">
                 <ol>{caught[0].receipt.map((l, i) => <li key={i}><span>{tidy(l.text)}</span><b>{cashText(l.cash, l.text)}</b></li>)}</ol>
                 <p className="is-lost"><b>The store lost {money(caught[0].amount)}, before those rules.</b></p>
@@ -265,13 +265,13 @@ export function Guarantee({ result, open, products, changed, limited, rules, cau
           )}
           {(source?.check || onDownload) && (
             <div className="promise-check">
-              <h3>Don’t take Ferret’s word for it.</h3>
-              <p>A second program, which shares no code with the first, checks the proof.</p>
+              <h3>You don’t have to trust Ferret.</h3>
+              <p>A second program, which shares no code with the first, can check the proof.</p>
               <div className="heist-more">
                 {source?.check && <button type="button" className="quiet" onClick={check} disabled={checked === 'running'}>{checked === 'running' ? 'Checking' : 'Check the proof here'}</button>}
                 {onDownload && <button type="button" className="quiet" onClick={onDownload}>Download the proof</button>}
               </div>
-              <p role="status">{checked && (checked === 'running' ? 'The second program is working through every order.' : checked === 'failed' ? 'The second program could not run in this browser.'
+              <p role="status">{checked && (checked === 'running' ? 'The second program is going through every order.' : checked === 'failed' ? 'The second program could not run in this browser.'
                 : checked.ok ? <><b>It agrees.</b> It checked {n(checked.orders)} orders in {checked.ms < 100 ? 'under a tenth of a second' : `${(checked.ms / 1000).toFixed(1)} seconds`} on this device.</>
                 : <><b className="red">It does not agree.</b> {checked.reasons[0]}</>)}</p>
             </div>

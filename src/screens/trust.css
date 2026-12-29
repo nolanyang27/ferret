@@ -8,7 +8,7 @@
 .hooks .is-hung { background: var(--ticket); border: 1.5px solid var(--ticket); }
 .set-fails b { color: var(--loss); }
 
-.gate { display: grid; grid-template-columns: 5fr 8fr; gap: 24px 48px; margin-top: 40px; align-items: start; }
+.gate { display: grid; grid-template-columns: 5fr 8fr; gap: 24px 48px; align-items: start; }
 .gate > div { display: grid; gap: 10px; }
 .gate h3 { font-size: 1.625rem; font-stretch: 78%; font-weight: 760; line-height: 1.1; }
 .gate-says { min-height: 3.2em; }

@@ -36,11 +36,11 @@ export function RealStore({ run }: { run: RealRun }) {
     <section className="real" aria-labelledby="real-h">
       <div className="split">
         <h2 id="real-h">Tested on real shop software.</h2>
-        <p className="lede">Vendure is an open-source shop server. Ferret read the deals of a test shop on it, then carried out each theft through its own checkout and refunds. The products, shoppers and card are made up.</p>
+        <p className="lede">Vendure is an open-source shop server. Ferret read the deals of a test shop there, then tried each theft through the shop’s own checkout and refunds. The products, shoppers and payment card are made up.</p>
       </div>
       <dl className="real-facts">
         <div><dt>thefts worked before Ferret’s rules</dt><dd className="red">{worked} of {leaks.length}</dd></div>
-        <div><dt>worked with its {guards.length} rules on</dt><dd>{still} of {leaks.length}</dd></div>
+        <div><dt>worked with Ferret’s {guards.length} rules on</dt><dd>{still} of {leaks.length}</dd></div>
         <div><dt>normal orders cost the same</dt><dd>{normal.same} of {normal.orders}</dd></div>
       </dl>
       <div className="real-try">

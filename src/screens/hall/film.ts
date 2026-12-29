@@ -21,6 +21,8 @@ export const DAY = 'vec3(.845, .875, .895)', NIGHT = 'vec3(.010, .014, .020)';
 export function nightBloom(): UnrealBloomPass {
   const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.1, 0.45, 1);
   // By night only what glows red spreads its light. White paper has no light of its own.
+  // Its glow is soft, so a quarter of the pixels is plenty.
+  const full = bloom.setSize.bind(bloom); bloom.setSize = (w, h) => full(Math.ceil(w / 2), Math.ceil(h / 2));
   const spread = bloom.highPassUniforms as Record<string, THREE.IUniform>; spread.night = { value: 0 };
   bloom.materialHighPassFilter.fragmentShader = `uniform sampler2D tDiffuse; uniform float luminosityThreshold, night; varying vec2 vUv;
     void main(){ vec4 c = texture2D(tDiffuse, vUv); float bright = dot(c.rgb, vec3(.299, .587, .114)), red = max(c.r - max(c.g, c.b) * 1.6, 0.);
@@ -54,20 +56,34 @@ export function mustBeQuick(renderer: THREE.WebGLRenderer): void {
   throw new Error('3D would be too slow here');
 }
 
-/** Watches the time between frames. `less` asks for fewer pixels, `stop` for the flat drawing. */
-export function pace(): (gap: number, busy: boolean, canShrink: boolean) => 'fine' | 'less' | 'stop' {
-  let frames = 0, mean = 0, crawl = 0;
-  return (gap, busy, canShrink) => {
+/** The sharpest a picture may be: twice the page's own pixels, and never more of them than a laptop can shade in time. */
+export const sharpness = (w: number, h: number, small: boolean) => Math.min(devicePixelRatio, small ? 1.75 : 2, Math.max(1, Math.sqrt((small ? 1.4e6 : 3.2e6) / (w * h))));
+
+let scrolled = -1e4;
+addEventListener('scroll', () => { scrolled = performance.now(); }, { passive: true, capture: true });
+/** At most 60 pictures a second, half that when nothing but the paper moves, and none of those while the page itself is moving. */
+export function isDue(t: number, painted: number, busy: boolean): boolean {
+  const scrolling = performance.now() - scrolled < 150;
+  return t - painted > (busy && !scrolling ? 13 : busy || !scrolling ? 30 : Infinity);
+}
+
+/**
+ * Watches the time between frames. `less` asks for a lighter picture and `stop` for the flat drawing. `back` says the last step
+ * down changed nothing: some devices show 30 pictures a second to save power, and fewer pixels would only blur them.
+ */
+export function pace(): (gap: number, canShrink: boolean) => 'fine' | 'less' | 'back' | 'stop' {
+  let frames = 0, mean = 0, crawl = 0, was = 0, settled = false;
+  return (gap, canShrink) => {
     if (KEEP || ++frames < 4) return 'fine';
-    // A quiet picture only draws every second frame, so a quick frame takes back less than a slow one adds.
     crawl = gap > 250 ? crawl + 1 : Math.max(0, crawl - 0.4);
-    if (crawl >= 5) { able = false; return 'stop'; }
-    if (!busy || gap > 1000) return 'fine';
-    mean = mean * 0.9 + gap * 0.1;
-    if (frames < 34 || mean < 34) return 'fine';
-    const slow = mean; frames = 4; mean = 0;
-    if (canShrink) return 'less';
-    if (slow <= 110) return 'fine';
+    if (crawl >= 4) { able = false; return 'stop'; }
+    if (gap > 1000) return 'fine';
+    mean = frames === 4 ? gap : mean * 0.9 + gap * 0.1;
+    if (frames < 26 || mean < 24) return 'fine';
+    const slow = mean; frames = 0;
+    if (was && slow > was * 0.88 && slow < 45) { settled = true; was = 0; return 'back'; }
+    if (canShrink && !settled) { was = slow; return 'less'; }
+    if (slow < 60) return 'fine';
     able = false;
     return 'stop';
   };

@@ -20,15 +20,18 @@ function lens([x, y, z, tx, ty, tz, fov]: View, w: number, h: number) {
 }
 
 export function drawFlat(canvas: HTMLCanvasElement): Picture {
-  const g = canvas.getContext('2d')!, sheet = document.createElement('canvas');
+  // The strips are painted once on a sheet of their own. While orders come in, only the new ones are added to it.
+  const front = canvas.getContext('2d')!, room = document.createElement('canvas'), g = room.getContext('2d', { alpha: false })!, sheet = document.createElement('canvas');
+  let painted = { key: '', wall: null as Wall | null, lost: null as Uint32Array | null, tried: 0 }, printed = '';
   let want: Showing | null = null, wall: Wall | null = null, hung: Hung | null = null, deep: number[] = [], w = 4, h = 4, due = 0;
   const view = () => VIEWS[shapeOf(w, h)][want!.shot];
   const draw = () => {
     due = 0;
     if (!want) return;
-    const dpr = Math.min(2, devicePixelRatio), ground = want.night ? NIGHT : DAY;
-    canvas.width = w * dpr; canvas.height = h * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.fillStyle = mix(ground, ground, 0); g.fillRect(0, 0, w, h);
+    const dpr = Math.min(1.5, devicePixelRatio), ground = want.night ? NIGHT : DAY;
+    const key = [w, h, dpr, want.night, want.shot, want.stray].join(), more = painted.key === key && painted.wall === wall && painted.lost === want.lost && painted.tried <= want.tried, from = more ? painted.tried : 0;
+    if (!more) { room.width = w * dpr; room.height = h * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = mix(ground, ground, 0); g.fillRect(0, 0, w, h); }
+    painted = { key, wall, lost: want.lost, tried: want.tried };
     const at = lens(view(), w, h), k = h / 2 / Math.tan((view()[6] * Math.PI) / 360);
     const strip = (x: number, z: number, seed: number, share: number) => {
       const [sx, sy, away] = at(x, TOP, z), fair = fairLength(seed), extra = extraLength(share);
@@ -41,18 +44,20 @@ export function drawFlat(canvas: HTMLCanvasElement): Picture {
       piece(0, fair, white);
       if (extra) piece(fair, fair + extra, want!.night ? [235, 70 * shine, 45 * shine] : [140 + 95 * shine, 22 + 30 * shine, 20 + 22 * shine]);
     };
-    if (hung && want.lost) for (const i of deep) { const o = hung.order[i]!; if (o < want.tried) strip(hung.spots[i]!.x, hung.spots[i]!.z, hung.spots[i]!.seed, want.lost[o]! / hung.top); }
-    if (hung && want.stray) strip(-1.7, 5.6, 71.3, Math.min(1.12, want.stray / hung.top));
+    if (hung && want.lost) for (const i of deep) { const o = hung.order[i]!; if (o >= from && o < want.tried) strip(hung.spots[i]!.x, hung.spots[i]!.z, hung.spots[i]!.seed, want.lost[o]! / hung.top); }
+    if (hung && want.stray && !more) strip(-1.7, 5.6, 71.3, Math.min(1.12, want.stray / hung.top));
+    if (canvas.width !== room.width || canvas.height !== room.height) { canvas.width = room.width; canvas.height = room.height; }
+    front.setTransform(1, 0, 0, 1, 0, 0); front.drawImage(room, 0, 0); front.setTransform(dpr, 0, 0, dpr, 0, 0);
     (want.tapes ?? []).filter((t) => t.state === 'up').reverse().forEach((t, i, all) => {
       // The oldest first, so the newest is in front. Each keeps a row of its own, so all of them can be read.
       const back = all.length - 1 - i, [x0, base0, d0] = at(-15, 0.95, 6.2), [x1, base1] = at(15, 0.95, 6.2), high = Math.min((0.46 * k) / d0, h * 0.075), mid = h * (shapeOf(w, h) === 'wide' ? 0.36 : 0.4) - back * high * 1.14, tilt = (base1 - base0) / 2, y0 = mid - tilt, y1 = mid + tilt;
-      g.save(); g.translate(x0, y0); g.rotate(Math.atan2(y1 - y0, x1 - x0)); g.fillStyle = want!.night ? '#d9ac1e' : '#ffd02b'; g.fillRect(-60, -high / 2, x1 - x0 + 120, high);
-      g.fillStyle = '#1b1600'; g.font = `720 ${high * 0.62}px Archivo, Arial, sans-serif`; g.textBaseline = 'middle'; for (let x = high; x < x1 - x0; x += g.measureText(t.text).width + high * 1.5) g.fillText(t.text, x, high * 0.04); g.restore();
+      front.save(); front.translate(x0, y0); front.rotate(Math.atan2(y1 - y0, x1 - x0)); front.fillStyle = want!.night ? '#d9ac1e' : '#ffd02b'; front.fillRect(-60, -high / 2, x1 - x0 + 120, high);
+      front.fillStyle = '#1b1600'; front.font = `720 ${high * 0.62}px Archivo, Arial, sans-serif`; front.textBaseline = 'middle'; for (let x = high; x < x1 - x0; x += front.measureText(t.text).width + high * 1.5) front.fillText(t.text, x, high * 0.04); front.restore();
     });
     if (want.slip) {
-      print(want.slip, sheet);
+      const now = `${want.slip.id} ${want.slip.step}`; if (now !== printed) { print(want.slip, sheet); printed = now; }
       const shape = shapeOf(w, h), at = placeFor(shape, want.shot, h), [px, low] = at, long = sheet.height / sheet.width, across = paperWidth(shape, want.shot, at, long, w, h), high = across * long;
-      g.save(); g.shadowColor = 'rgb(10 20 30 / .35)'; g.shadowBlur = 40; g.shadowOffsetY = 18; g.transform(1, -0.035, 0, 1, px * w - across / 2, low * h - high + 8); g.drawImage(sheet, 0, 0, across, high); g.restore();
+      front.save(); front.shadowColor = 'rgb(10 20 30 / .35)'; front.shadowBlur = 40; front.shadowOffsetY = 18; front.transform(1, -0.035, 0, 1, px * w - across / 2, low * h - high + 8); front.drawImage(sheet, 0, 0, across, high); front.restore();
     }
   };
   const soon = () => { if (!due) due = requestAnimationFrame(draw); };

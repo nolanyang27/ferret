@@ -87,9 +87,9 @@ export function RuleDialog({ open, store, textError, onClose, onAddRule, onRuleT
   );
 
   return (
-    <Dialog open={open} title="Add a rule. We’ll try to rob it." onClose={onClose}>
+    <Dialog open={open} title="Add a rule" onClose={onClose}>
       <div className="modes" role="group" aria-label="How to add it">
-        <button type="button" aria-pressed={mode === 'blanks'} onClick={() => setMode('blanks')}>Fill in the ticket</button>
+        <button type="button" aria-pressed={mode === 'blanks'} onClick={() => setMode('blanks')}>Fill in the blanks</button>
         <button type="button" aria-pressed={mode === 'text'} onClick={() => setMode('text')}>Type it</button>
       </div>
       <form onSubmit={submit}>
@@ -117,7 +117,7 @@ export function RuleDialog({ open, store, textError, onClose, onAddRule, onRuleT
             <p id="rule-err" className="field-error" role="alert">{textError ? `Line ${textError.line}: ${textError.message}` : ''}</p>
           </>
         )}
-        <div className="actions"><button type="submit" className="press">Add it and try to rob the store</button></div>
+        <div className="actions"><button type="submit" className="press">Add it and watch Ferret try to rob it</button></div>
       </form>
     </Dialog>
   );
@@ -253,13 +253,13 @@ export function IntentDialog({ open, intent, store, canRead, reading, readError,
   const put = (type: Promise_['type'], next: Promise_ | null) =>
     onIntent({ words: '', promises: [...intent.promises.filter((p) => p.type !== type), ...(next ? [next] : [])] });
   return (
-    <Dialog open={open} title="What do you want to be true?" onClose={onClose}>
-      <p className="lede">A leak is only a leak if you didn’t mean it. Some stores are happy to let a free gift go.</p>
+    <Dialog open={open} title="The owner’s limits" onClose={onClose}>
+      <p className="lede">Ferret only counts an order as a theft if it breaks one of these.</p>
       {canRead && (
         <form onSubmit={(e) => { e.preventDefault(); if (words.trim()) onReadWords(words); }}>
           <label className="typed">In your own words<textarea rows={2} value={words} onChange={(e) => setWords(e.target.value)} maxLength={400} /></label>
           {readError && <p className="field-error" role="alert">{readError}</p>}
-          <button type="submit" className="quiet" disabled={reading}>{reading ? 'Reading it' : 'Read it into the switches'}</button>
+          <button type="submit" className="quiet" disabled={reading}>{reading ? 'Reading it' : 'Set the switches from this'}</button>
         </form>
       )}
       <div className="switches">
@@ -288,7 +288,7 @@ export function IntentDialog({ open, intent, store, canRead, reading, readError,
               }} />
           ) : '60'}% off what they keep.</span></label>
       </div>
-      <div className="actions"><button type="button" className="press" onClick={onClose} disabled={blocked !== null}>{blocked ?? 'Use these'}</button></div>
+      <div className="actions"><button type="button" className="press" onClick={onClose} disabled={blocked !== null}>{blocked ?? 'Use these limits'}</button></div>
     </Dialog>
   );
 }

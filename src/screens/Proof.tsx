@@ -15,10 +15,10 @@ export function Proof({ rules, proof }: { rules: string[]; proof: Smallest }) {
   return (
     <section className="proof" aria-labelledby="proof-h">
       <div className="split">
-        <h2 id="proof-h">{word(all.length)} {all.length === 1 ? 'rule' : 'rules'}. {all.length === 1 ? 'Doing nothing won’t hold.' : proof.complete ? 'Fewer won’t hold.' : 'Each one is needed.'}</h2>
+        <h2 id="proof-h">{all.length === 1 ? 'Why this rule is needed.' : proof.complete ? `Why ${word(all.length).toLowerCase()} rules? Fewer don’t work.` : 'Why each rule is needed.'}</h2>
         <p className="lede">{proof.complete
-          ? <>{n(proof.choices)} possible rules touch these tricks. {proof.smaller === 1 ? 'The one smaller set doesn’t work: it' : `None of the ${n(proof.smaller)} smaller sets works. Each one`} lets {proof.tricks === 1 ? 'the theft it has to stop' : `at least one of ${n(proof.tricks)} test thefts`} through, or raises the price of at least one of the {n(proof.orders)} normal orders.</>
-          : <>Take any of them down and a trick comes back. Ferret has not ruled out every smaller set.</>}</p>
+          ? <>{n(proof.choices)} possible rules could help against these tricks. {proof.smaller === 1 ? 'The one smaller set doesn’t work: it' : `None of the ${n(proof.smaller)} smaller sets works. Each one`} lets {proof.tricks === 1 ? 'the theft it has to stop' : `at least one of ${n(proof.tricks)} test thefts`} through, or makes at least one of the {n(proof.orders)} normal orders cost more.</>
+          : <>Switch any of them off and a trick works again. Ferret has not ruled out every smaller set.</>}</p>
       </div>
       <ul className="sets">
         {proof.needs.map((e) => {
@@ -27,7 +27,7 @@ export function Proof({ rules, proof }: { rules: string[]; proof: Smallest }) {
             <li key={gone}>
               <span className="hooks" aria-hidden="true">{all.map((r) => <i key={r} className={r === gone ? undefined : 'is-hung'} />)}</span>
               <p>Without: <b>{gone}</b></p>
-              <p className="set-fails"><b>{e.loses > 0 ? `${money(e.loses)} gets out.` : 'A trick gets out.'}</b> {tidy(e.trick)}</p>
+              <p className="set-fails"><b>{e.loses > 0 ? `The store loses ${money(e.loses)}.` : 'A trick works again.'}</b> {tidy(e.trick)}</p>
             </li>
           );
         })}

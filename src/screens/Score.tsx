@@ -3,9 +3,8 @@ import type { Cents } from './core-types';
 import { Price } from './money';
 import { useReducedMotion } from './usePlayback';
 
-/** Counts to its value, so the leak is seen falling to zero. */
 /** Counts down as rules close leaks. A new loss is never shown smaller than it is, so it goes up at once. */
-function useCount(value: number, ms = 1100): number {
+function useCount(value: number, ms = 700): number {
   const still = useReducedMotion();
   const [shown, set] = useState(value);
   const from = useRef(value);
@@ -47,13 +46,13 @@ export function Score({ worst, normal, proposed, trying, soFar, noChange }: Prop
   return (
     <dl className="score">
       <div className={worst ? 'is-bad' : ''}>
-        <dt>{proposed ? soFar ? 'With the fixes so far, a shopper can walk out with' : 'With the fix, a shopper can walk out with' : 'A shopper can walk out with'}</dt>
+        <dt>{proposed ? soFar ? 'With the rules so far, a shopper can take' : 'With the new rules, a shopper can take' : 'A shopper can take'}</dt>
         <dd>{worst === undefined ? <span className="unknown">Not tested yet</span> : <Price cents={shown} />}</dd>
       </div>
       <div className={normal && normal.more > 0 ? 'is-bad' : ''}>
-        <dt>Normal orders that cost the same{proposed || (trying && normal) ? soFar ? ', with this rule' : ', with the fix' : ''}</dt>
+        <dt>Normal orders that cost the same{proposed || (trying && normal) ? soFar ? ', with this rule' : ', with the new rules' : ''}</dt>
         <dd>{normal ? <>{normal.same}<small> of {normal.orders + normal.overLimit}</small>
-          {normal.overLimit > 0 && <span className="why">{normal.overLimit} {normal.overLimit === 1 ? 'was' : 'were'} already past your limit, so {normal.overLimit === 1 ? 'it costs' : 'they cost'} more now</span>}</> : <span className="unknown">{noChange ? 'All of them, nothing changed' : 'Not tested yet'}</span>}</dd>
+          {normal.overLimit > 0 && <span className="why">{normal.overLimit} {normal.overLimit === 1 ? 'was' : 'were'} already over the owner’s discount limit, so {normal.overLimit === 1 ? 'it costs' : 'they cost'} more now</span>}</> : <span className="unknown">{noChange ? 'All of them, nothing changed' : 'Not tested yet'}</span>}</dd>
       </div>
     </dl>
   );

@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import type { Wall } from '../wall-types';
-import { CONTEXT, DAY, filmPass, HASH, mustBeQuick, NIGHT, nightBloom, pace, SHADOW } from './film';
+import { CONTEXT, DAY, filmPass, HASH, isDue, mustBeQuick, NIGHT, nightBloom, pace, SHADOW, sharpness } from './film';
 import { hang, paperWidth, placeFor, shapeOf, TOP, VIEWS, type Hung, type Place, type Shot, type View } from './layout';
 import { print, type Slip } from './slip';
 
@@ -42,6 +42,8 @@ export interface Picture {
 }
 
 const MOST = 20_001;
+/** Each step down is lighter to draw: pixels, how often the shadows are drawn again (while things move, and while they don't), folds in the paper. */
+const LEVELS = [{ dots: 1, busy: 2, quiet: 4, folds: 10 }, { dots: 0.78, busy: 3, quiet: 8, folds: 7 }, { dots: 0.62, busy: 6, quiet: 16, folds: 5 }] as const;
 
 const STRIP = `
 attribute vec4 spot;      // x, z, seed, how far from its peak (0 to 1)
@@ -82,7 +84,7 @@ const ease = (x: number) => x * x * (3 - 2 * x);
 export function draw3d(canvas: HTMLCanvasElement, { small, still, onSlow }: { small: boolean; still: boolean; onSlow: () => void }): Picture {
   const renderer = new THREE.WebGLRenderer({ canvas, ...CONTEXT }), keepUp = pace();
   mustBeQuick(renderer);
-  let ratio = Math.min(devicePixelRatio, small ? 1.75 : 2);
+  let level = 0;
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // the last pass turns it into screen colors
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(42, 1, 0.1, 80);
   const side = small ? 1024 : 2048;
@@ -95,11 +97,12 @@ export function draw3d(canvas: HTMLCanvasElement, { small, still, onSlow }: { sm
     light: { value: light }, shade: { value: shade.texture }, texel: { value: 1 / side }, eye: { value: new THREE.Vector3() },
     sun: { value: new THREE.Matrix4().multiplyMatrices(sun.projectionMatrix, sun.matrixWorldInverse) },
   };
-  const shadow = SHADOW(small ? 5 : 11) + PANES;
+  const shadow = SHADOW(small ? 5 : 7) + PANES;
 
   // ---------------------------------------------------------------- the strips
-  const geo = new THREE.InstancedBufferGeometry(), plane = new THREE.PlaneGeometry(1, 1, 1, small ? 9 : 14);
-  geo.index = plane.index; geo.setAttribute('position', plane.getAttribute('position'));
+  const geo = new THREE.InstancedBufferGeometry(), sheets = LEVELS.map((l) => new THREE.PlaneGeometry(1, 1, 1, l.folds));
+  const fold = () => { const plane = sheets[level]!; geo.index = plane.index; geo.setAttribute('position', plane.getAttribute('position')); };
+  fold();
   const spot = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 4), 4), cash = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 3), 3);
   geo.setAttribute('spot', spot); geo.setAttribute('money', cash); geo.instanceCount = 0;
   const paper = new THREE.ShaderMaterial({
@@ -200,9 +203,9 @@ export function draw3d(canvas: HTMLCanvasElement, { small, still, onSlow }: { sm
       const k = held.length - 1 - i, z = 6.2 - k * 0.7, far = (eye[2] - z) / (eye[2] - 6.2), to = [k % 2 ? 0.7 : -0.4, eye[1] + (low - eye[1] + k * (low < 0 ? 0.5 : 0.57)) * far, z] as const, a = t.own.at.value;
       if (!a.z) a.set(...to);
       const nx = [near(a.x, to[0], dt, 3), near(a.y, to[1], dt, 3), near(a.z, to[2], dt, 3)] as const; if (Math.abs(nx[2] - to[2]) > 0.004) moving = true; a.set(...nx);
-      t.own.pull.value = near(t.own.pull.value, 1, dt, 3.2); if (t.own.pull.value < 0.997) moving = true; else t.own.pull.value = 1;
+      t.own.pull.value = near(t.own.pull.value, 1, dt, 5); if (t.own.pull.value < 0.997) moving = true; else t.own.pull.value = 1;
     });
-    for (let i = tapes.length - 1; i >= 0; i--) { const t = tapes[i]!; if (!t.going) continue; if (t.away && !still) { moving = true; t.own.pull.value = near(t.own.pull.value, 0, dt, 5); if (t.own.pull.value > 0.03) continue; t.own.fall.value = 2; } t.own.fall.value += dt / 1.1; moving = true; if (still || t.own.fall.value > 1.25) { scene.remove(t.mesh); t.face.dispose(); t.depth.dispose(); t.map.dispose(); tapes.splice(i, 1); } }
+    for (let i = tapes.length - 1; i >= 0; i--) { const t = tapes[i]!; if (!t.going) continue; if (t.away && !still) { moving = true; t.own.pull.value = near(t.own.pull.value, 0, dt, 8); if (t.own.pull.value > 0.03) continue; t.own.fall.value = 2; } t.own.fall.value += dt / 0.75; moving = true; if (still || t.own.fall.value > 1.25) { scene.remove(t.mesh); t.face.dispose(); t.depth.dispose(); t.map.dispose(); tapes.splice(i, 1); } }
     return moving;
   };
 
@@ -234,15 +237,15 @@ export function draw3d(canvas: HTMLCanvasElement, { small, still, onSlow }: { sm
   const slip = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 16, 90), slipFace); slip.frustumCulled = false; slip.visible = false; scene.add(slip);
 
   // ---------------------------------------------------------------- light and film
-  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: small ? 2 : 4 }));
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: small || devicePixelRatio > 1.4 ? 2 : 4 }));
   composer.addPass(new RenderPass(scene, camera));
   const bloom = nightBloom(), spread = bloom.highPassUniforms as Record<string, THREE.IUniform>, film = filmPass();
   composer.addPass(bloom);
   composer.addPass(film);
 
   // ---------------------------------------------------------------- what is showing
-  let want: Showing | null = null, hung: Hung | null = null, wall: Wall | null = null, goal: Uint32Array | null = null, stray = 0;
-  let dirty = true, w = 4, h = 4, frame = 0, resting = false, closed = false, then = 0, fresh = true, ticks = 0;
+  let want: Showing | null = null, hung: Hung | null = null, slot = new Uint32Array(0), wall: Wall | null = null, goal: Uint32Array | null = null, stray = 0;
+  let dirty = true, w = 4, h = 4, frame = 0, resting = false, closed = false, then = 0, fresh = true, painted = 0;
   const now = { view: null as View | null, place: null as Place | null, drop: 0, sweep: 99, key: '', printed: 1, feed: 0, count: 0 };
   const lean = { x: 0, y: 0, toX: 0, toY: 0 };
   let slipKey = '', leaving = false;
@@ -250,7 +253,7 @@ export function draw3d(canvas: HTMLCanvasElement, { small, still, onSlow }: { sm
   const fill = (from: Uint32Array | null, to: Uint32Array) => {
     if (!hung) return;
     const n = hung.order.length;
-    hung.order.forEach((o, k) => { cash.setXYZ(k, (from ? from[o]! : 0) / hung!.top, to[o]! / hung!.top, o / n); });
+    hung.order.forEach((o, k) => { cash.setXYZ(slot[k]!, (from ? from[o]! : 0) / hung!.top, to[o]! / hung!.top, o / n); });
     const one = Math.min(1.12, (want?.stray ?? 0) / hung.top);
     spot.setXYZW(n, -1.7, 5.6, 71.3, 0); cash.setXYZ(n, Math.min(1.12, stray / hung.top), one, one || stray ? -1 : 3); stray = want?.stray ?? 0;
     geo.instanceCount = n + 1; cash.needsUpdate = spot.needsUpdate = true;
@@ -262,13 +265,13 @@ export function draw3d(canvas: HTMLCanvasElement, { small, still, onSlow }: { sm
     const shape = shapeOf(w, h), to = VIEWS[shape][want.shot], at = placeFor(shape, want.shot, h);
     let moving = moveTapes(dt);
     const slide = (a: number[], b: readonly number[], speed: number) => b.map((v, i) => { const x = near(a[i]!, v, dt, speed); if (Math.abs(x - v) > 0.002) moving = true; return x; });
-    now.view = now.view && !fresh ? slide(now.view, to, 2) as View : [...to];
-    now.place = now.place && !fresh ? slide(now.place, at, 3) as Place : [...at];
-    u.night.value = near(u.night.value, want.night ? 1 : 0, dt, 2.6); if (Math.abs(u.night.value - (want.night ? 1 : 0)) > 0.004) moving = true; else u.night.value = want.night ? 1 : 0;
-    if (u.turn.value < 1) { u.turn.value = still ? 1 : Math.min(1, u.turn.value + dt / 1.15); moving = true; }
+    now.view = now.view && !fresh ? slide(now.view, to, 3) as View : [...to];
+    now.place = now.place && !fresh ? slide(now.place, at, 4.5) as Place : [...at];
+    u.night.value = near(u.night.value, want.night ? 1 : 0, dt, 4); if (Math.abs(u.night.value - (want.night ? 1 : 0)) > 0.004) moving = true; else u.night.value = want.night ? 1 : 0;
+    if (u.turn.value < 1) { u.turn.value = still ? 1 : Math.min(1, u.turn.value + dt / 0.8); moving = true; }
     const share = wall ? want.tried / Math.max(1, wall.lost.length) : 0;
-    u.tried.value = near(u.tried.value, share, dt, share < u.tried.value ? 5 : 4); if (Math.abs(share - u.tried.value) > 0.0005) moving = true; else u.tried.value = share;
-    if (now.sweep < 26) { now.sweep += dt * 17; moving = true; } u.sweep.value = now.sweep;
+    u.tried.value = near(u.tried.value, share, dt, share < u.tried.value ? 7 : 6); if (Math.abs(share - u.tried.value) > 0.0005) moving = true; else u.tried.value = share;
+    if (now.sweep < 26) { now.sweep += dt * 27; moving = true; } u.sweep.value = now.sweep;
     const [x, y, z, tx, ty, tz, fov] = now.view;
     const t = u.time.value, drift = still ? 0 : 1;
     lean.x = near(lean.x, lean.toX, dt, 2.5); lean.y = near(lean.y, lean.toY, dt, 2.5);
@@ -276,7 +279,7 @@ export function draw3d(canvas: HTMLCanvasElement, { small, still, onSlow }: { sm
     u.eye.value.copy(camera.position);
     // The receipt comes down from above and goes back up the same way.
     const goalDrop = want.slip && !leaving ? 1 : 0;
-    now.drop = near(now.drop, goalDrop, dt, goalDrop ? 3.2 : 5); if (Math.abs(now.drop - goalDrop) > 0.002) moving = true;
+    now.drop = near(now.drop, goalDrop, dt, goalDrop ? 5 : 8); if (Math.abs(now.drop - goalDrop) > 0.002) moving = true;
     if (leaving && now.drop < 0.03) { leaving = false; reprint(); }
     slip.visible = now.drop > 0.01 && sheet.width > 0 && Boolean(slipKey);
     if (slip.visible) {
@@ -285,14 +288,14 @@ export function draw3d(canvas: HTMLCanvasElement, { small, still, onSlow }: { sm
       // The paper always has the same width on screen. A long one runs off the top, and feeds up as it prints.
       const ratioOf = sheet.height / sheet.width, wideAt = paperWidth(shape, want.shot, now.place, ratioOf, w, h), highPx = Math.min(wideAt * ratioOf, h * 1.75), share = highPx / h;
       const over = Math.max(0, share - low + 0.04), feed = Math.min(over, Math.max(0, (1 - now.printed) * share - (low < 0.75 ? 0.12 : 0.2)));
-      now.feed = near(now.feed, feed, dt, 4); if (Math.abs(now.feed - feed) > 0.002) moving = true;
+      now.feed = near(now.feed, feed, dt, 6); if (Math.abs(now.feed - feed) > 0.002) moving = true;
       const lowNow = low + now.feed - (1 - ease(Math.min(1, now.drop))) * (share + 0.3);
       const bottom = ray(px, lowNow), top = ray(px, lowNow - share), high = top.y - bottom.y;
       su.high.value = high; su.across.value = high / ratioOf; slip.position.set(bottom.x, bottom.y + high * 0.985, bottom.z); slip.rotation.y = face;
     }
     u.calm.value = near(u.calm.value, goal && !redOf(goal) ? 1 : 0, dt, 1.6);
     glow.value = near(glow.value, goal && redOf(goal) ? 1 : 0, dt);
-    bloom.strength = 0.03 + u.night.value * 0.2; bloom.threshold = 1.1; spread.night!.value = u.night.value; film.uniforms.night!.value = u.night.value;
+    bloom.enabled = u.night.value > 0.02; bloom.strength = u.night.value * 0.13; bloom.threshold = 1.1; spread.night!.value = u.night.value; film.uniforms.night!.value = u.night.value;
     fresh = false;
     return moving;
   };
@@ -303,8 +306,8 @@ export function draw3d(canvas: HTMLCanvasElement, { small, still, onSlow }: { sm
   const paint = (busy: boolean) => {
     renderer.setClearColor(new THREE.Color(0.845, 0.875, 0.895).lerp(new THREE.Color(0.01, 0.014, 0.02), u.night.value), 1);
     const back = renderer.getClearColor(new THREE.Color()).clone();
-    // The shadows of paper that only sways can wait a few frames.
-    if (busy || shades++ % (small ? 4 : 2) === 0) {
+    // Shadows are soft, so they can be a frame or two behind.
+    if (dirty || shades++ % LEVELS[level]![busy ? 'busy' : 'quiet'] === 0) {
     floor.visible = false; strips.material = depth; slip.material = slipDepth; for (const t of tapes) t.mesh.material = t.depth;
     renderer.setRenderTarget(shade); renderer.setClearColor(0xffffff, 1); renderer.clear(); renderer.render(scene, camera);
     floor.visible = true; strips.material = paper; slip.material = slipFace; for (const t of tapes) t.mesh.material = t.face;
@@ -324,21 +327,22 @@ export function draw3d(canvas: HTMLCanvasElement, { small, still, onSlow }: { sm
   const loop = (t: number) => {
     if (closed || resting) { frame = 0; return; }
     const gap = then ? t - then : 16, dt = Math.min(0.05, gap / 1000); then = t;
-    // The sway is slow, so a quiet room needs half the frames.
     const busy = step(dt); if (!still) u.time.value += dt;
-    if (busy || dirty || ++ticks % 2 === 0) { paint(busy || dirty); dirty = false; }
-    // A device that can't keep up gets fewer pixels, and in the end the flat drawing.
-    const can = keepUp(gap, busy, ratio > 0.9);
+    const leaning = Math.abs(lean.x - lean.toX) + Math.abs(lean.y - lean.toY) > 0.02;
+    if (dirty || isDue(t, painted, busy || leaning)) { paint(busy); dirty = false; painted = t; }
+    // A device that can't keep up gets a lighter picture, and in the end the flat drawing.
+    const can = keepUp(gap, level < LEVELS.length - 1);
     if (can === 'stop') { closed = true; frame = 0; onSlow(); return; }
-    if (can === 'less') { ratio = Math.max(0.8, ratio * 0.75); size(w, h); }
+    if (can === 'less' || can === 'back') { level += can === 'less' ? 1 : -1; fold(); size(w, h); }
     frame = still && !busy ? 0 : requestAnimationFrame(loop);
   };
   const wake = () => { dirty = true; if (!frame && !closed && !resting) { then = 0; frame = requestAnimationFrame(loop); } };
   function size(nw: number, nh: number) {
     w = Math.max(4, nw); h = Math.max(4, nh);
+    const ratio = Math.max(0.75, sharpness(w, h, small) * LEVELS[level]!.dots);
     renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); composer.setPixelRatio(ratio); composer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); wake();
     // A new size wipes the picture, so it is drawn again before anyone can see the gap.
-    if (want && !closed) { step(0); paint(true); }
+    if (want && !closed) { step(0); paint(true); dirty = false; }
   }
 
   return {
@@ -346,7 +350,9 @@ export function draw3d(canvas: HTMLCanvasElement, { small, still, onSlow }: { sm
       const before = want; want = s;
       if (s.wall !== wall) {
         wall = s.wall; hung = wall ? hang(wall) : null; goal = null; geo.instanceCount = 0; u.tried.value = 0;
-        hung?.spots.forEach((p, k) => spot.setXYZW(k, p.x, p.z, p.seed, p.far));
+        // The nearest paper is drawn first, so what it hides costs nothing.
+        slot = new Uint32Array(hung?.spots.length ?? 0); [...slot.keys()].sort((a, b) => hung!.spots[b]!.z - hung!.spots[a]!.z).forEach((k, i) => { slot[k] = i; });
+        hung?.spots.forEach((p, k) => spot.setXYZW(slot[k]!, p.x, p.z, p.seed, p.far));
       }
       if (hung && s.lost && (s.lost !== goal || s.stray !== before?.stray)) { fill(goal, s.lost); u.turn.value = goal && !still ? 0 : 1; if (!goal && !still) u.turn.value = 0; goal = s.lost; }
       setTapes(s.tapes ?? []);
@@ -371,6 +377,6 @@ export function draw3d(canvas: HTMLCanvasElement, { small, still, onSlow }: { sm
     },
     lean(x, y) { lean.toX = x * 1.7; lean.toY = y * 0.7; },
     rest(on) { resting = on; if (!on) wake(); },
-    close() { closed = true; cancelAnimationFrame(frame); geo.dispose(); shade.dispose(); map.dispose(); composer.dispose(); renderer.dispose(); },
+    close() { closed = true; cancelAnimationFrame(frame); geo.dispose(); sheets.forEach((g) => g.dispose()); shade.dispose(); map.dispose(); composer.dispose(); renderer.dispose(); },
   };
 }

@@ -209,7 +209,7 @@ function Plan({ story, step, steps, width }: { story: PlanStory; step: number; s
       </dl>
       <ul className="nose-place">
         <li><b>{nth(story.place.network)}</b> of {n(story.place.of)} for the network. {last ? 'This was the last step.' : story.went ? 'It went on.' : 'It was dropped.'}</li>
-        <li><b>{nth(story.place.plain)}</b> for the plain rule.{!last && (story.place.plain > width ? ' It would have been dropped.' : ' It would have gone on.')}</li>
+        <li><b>{nth(story.place.plain)}</b> for the simple formula.{!last && (story.place.plain > width ? ' It would have been dropped.' : ' It would have gone on.')}</li>
       </ul>
       <div className="nose-bill">
         <ol>{story.steps.map((s, i) => <li key={i}><span>{tidy(s.text)}</span><b>{cashText(s.cash, s.text)}</b></li>)}</ol>
@@ -279,17 +279,17 @@ export function Nose({ source, steps, loss, onClose }: Props) {
   const says = failed ? failed
     : !end ? (layers.length ? `Step ${layers.length} of ${steps} is done. ${n(layers.at(-1)!.tried)} plans tried.` : 'Trying the first step.')
     : by === 'network' ? `${n(end.tried)} plans tried in ${(end.ms / 1000).toFixed(1)} seconds on this device, just now. The red line is the theft that took ${money(end.loss)}.`
-    : turn >= 0 ? `The plain rule puts this theft ${nth(plainPlace[turn]!)} at step ${turn + 1}. Only ${width} go on, so it would have been lost there. Hollow dots mark where the rule drops it.`
-    : 'The plain rule would have followed this theft too.';
+    : turn >= 0 ? `The simple formula puts this theft ${nth(plainPlace[turn]!)} at step ${turn + 1}. Only ${width} go on, so it would have been lost there. Hollow dots mark where the formula drops it.`
+    : 'The simple formula would have followed this theft too.';
   return (
     <Room title={`How Ferret found ${money(loss)}`} onClose={onClose}>
       <div className="nose">
         <div className="nose-main">
-          <p className="lede">Each dot is a half-finished theft. The higher it hangs, the more money {by === 'network' ? 'Ferret’s network thinks it can take by the end' : 'the plain rule gives it: money taken so far, plus half the gift cards and points in hand'}. After each step, only the best {width} go on. Red labels show the money already taken.</p>
+          <p className="lede">Each dot is a half-finished theft. The higher the dot, the more money {by === 'network' ? 'Ferret’s network thinks it can take by the end' : 'the simple formula gives it: money taken so far, plus half the gift cards and points in hand'}. After each step, only the best {width} go on. Red labels show the money already taken.</p>
           <div className="nose-bar">
             <div className="tabs" role="group" aria-label="Who picks">
               <button type="button" aria-pressed={by === 'network'} onClick={() => setBy('network')}>Ferret’s network picks</button>
-              <button type="button" aria-pressed={by === 'plain'} disabled={!end} onClick={() => setBy('plain')}>A plain rule picks</button>
+              <button type="button" aria-pressed={by === 'plain'} disabled={!end} onClick={() => setBy('plain')}>A simple formula picks</button>
             </div>
             <p role="status">{says}</p>
           </div>
@@ -301,14 +301,14 @@ export function Nose({ source, steps, loss, onClose }: Props) {
                 {path.map((i, s) => <button key={s} type="button" aria-label={`Step ${s + 1}`} aria-pressed={picked?.step === s + 1 && picked.i === i} onClick={() => show({ step: s + 1, i })}>{s + 1}</button>)}
               </div>
               <button type="button" className="quiet" onClick={thrownAway}>Show one it dropped</button>
-              {race && <p className="small">With the same number of tries, the network’s search takes {money(end.loss)} here and the plain rule’s takes {money(race.loss)}.</p>}
+              {race && <p className="small">With the same number of tries, the network’s search takes {money(end.loss)} here and the simple formula’s takes {money(race.loss)}.</p>}
             </div>
           )}
         </div>
         <aside className="nose-side" tabIndex={0} aria-label="The plan you picked">
           {story ? <Plan story={story.plan} step={story.at.step} steps={steps} width={width} />
             : <div className="nose-wait"><h3>The search is running again.</h3><p>This is the real one, not a recording. When it’s done, tap any dot to see its receipt and what the network was looking at.</p></div>}
-          {end && <p className="small nose-note">The network has {n(end.weights)} weights and was trained for Ferret on made-up stores. It only says where to look next. The store’s own engine decides what is a theft.</p>}
+          {end && <p className="small nose-note">Ferret’s small neural network has {n(end.weights)} weights and was trained on made-up stores. It only says where to look next. The checkout engine decides what counts as a theft.</p>}
         </aside>
       </div>
     </Room>

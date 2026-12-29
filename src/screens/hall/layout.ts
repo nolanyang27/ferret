@@ -54,19 +54,21 @@ function peaks(sizes: number[], worst: number[]): [number, number][] {
 
 /** Gives every place on the ceiling to one mix of deals, so that each mix gets exactly as many as it has orders. */
 function share(cells: [number, number][], at: [number, number][], sizes: number[]): number[][] {
-  const weight = sizes.map(() => 0), far = cells.map(([x, z]) => at.map(([a, b]) => (x - a) ** 2 + (z - b) ** 2));
-  let got: number[][] = [];
+  const n = cells.length, m = at.length, weight = new Float64Array(m), far = new Float64Array(n * m), home = new Uint8Array(n);
+  cells.forEach(([x, z], c) => at.forEach(([a, b], r) => { far[c * m + r] = (x - a) ** 2 + (z - b) ** 2; }));
   for (let turn = 0; turn < 60; turn++) {
-    got = sizes.map(() => []);
-    far.forEach((d, c) => {
+    const count = new Uint32Array(m);
+    for (let c = 0; c < n; c++) {
       let best = 0;
-      for (let r = 1; r < d.length; r++) if (d[r]! - weight[r]! < d[best]! - weight[best]!) best = r;
-      got[best]!.push(c);
-    });
-    sizes.forEach((s, r) => { weight[r]! += ((s - got[r]!.length) / cells.length) * WIDE * DEEP * 0.22; });
+      for (let r = 1; r < m; r++) if (far[c * m + r]! - weight[r]! < far[c * m + best]! - weight[best]!) best = r;
+      home[c] = best; count[best]!++;
+    }
+    sizes.forEach((s, r) => { weight[r]! += ((s - count[r]!) / n) * WIDE * DEEP * 0.22; });
   }
+  const got = sizes.map(() => [] as number[]);
+  home.forEach((r, c) => got[r]!.push(c));
   // The last few go wherever there is still room.
-  const spare = got.flatMap((g, r) => (g.length > sizes[r]! ? g.sort((a, b) => far[a]![r]! - far[b]![r]!).splice(sizes[r]!) : []));
+  const spare = got.flatMap((g, r) => (g.length > sizes[r]! ? g.sort((a, b) => far[a * m + r]! - far[b * m + r]!).splice(sizes[r]!) : []));
   got.forEach((g, r) => { while (g.length < sizes[r]!) g.push(spare.pop()!); });
   return got;
 }

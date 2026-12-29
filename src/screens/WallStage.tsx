@@ -65,15 +65,15 @@ export function useOrders({ source, wall, view, events, offered }: Given): Order
 
   const count = n(lost.length);
   const proof = view.phase === 'proving' ? view.proofs.at(-1) : undefined;
-  const says = view.phase === 'hunting' ? <>Each strip is one order the Shopper tried. <b className="red">Red is money the store lost.</b></>
-    : waiting && done ? <>Ringing up all {count} orders again with these rules.</>
-    : proof ? proof.ok ? <><b>Every strip here was tried. The prover goes by size instead</b>{proof.orders ? `: all ${n(proof.orders)} ways an order can end, up to a set size` : ''}.</> : !proof.leaks.length ? <><b className="red">No proof yet.</b> The prover needs a rule that holds for the whole store, not only for these orders.</>
-      : red ? <><b className="red">The prover found an order that still gets out.</b> It goes through every order up to a set size, not only the ones here.</>
-      : <><b className="red">None of these {count} orders gets out, but the prover found one that does.</b> It goes through every order up to a set size, not only the ones the Shopper picked.</>
-    : view.phase === 'auditing' ? <><b>{n(view.audit.tried)} new attacks from the Auditor.</b> {view.audit.leaking ? <b className="red">{n(view.audit.leaking)} got out.</b> : 'Nothing has got out.'}</>
-    : dearer.length ? <><b className="red">{n(dearer.length)} honest {dearer.length === 1 ? 'customer' : 'customers'} would pay more.</b> {red ? `${n(red)} of ${count} orders still walk out with money.` : 'No order takes money now, and that still isn’t good enough.'}</>
-    : red ? <><b className="red">{n(red)} of {count} orders {moves.length ? 'still ' : ''}walk out with money.</b>{seen ? ' That is the store with this rule up.' : ''}</>
-    : <><b>None of the {count} orders walks out with money.</b>{done ? ' Each strip is one of them. Tap one to read it.' : ''}</>;
+  const says = view.phase === 'hunting' ? <>Each strip is one order Ferret tried. <b className="red">Red is money the store lost.</b></>
+    : waiting && done ? <>Trying all {count} orders again with these rules.</>
+    : proof ? proof.ok ? <><b>The strips are only the orders Ferret tried. The proof goes further</b>{proof.orders ? `: all ${n(proof.orders)} ways an order can end, up to a set size` : ''}.</> : !proof.leaks.length ? <><b className="red">No proof yet.</b> It needs a rule that holds for the whole store, not only for these orders.</>
+      : red ? <><b className="red">The proof found an order that still costs the store money.</b> It goes through every order up to a set size, not only the ones here.</>
+      : <><b className="red">None of these {count} orders costs the store money, but the proof found one that does.</b> It goes through every order up to a set size, not only the ones here.</>
+    : view.phase === 'auditing' ? <><b>{n(view.audit.tried)} new attacks by the Auditor agent.</b> {view.audit.leaking ? <b className="red">{n(view.audit.leaking)} worked.</b> : 'None has worked.'}</>
+    : dearer.length ? <><b className="red">{n(dearer.length)} honest {dearer.length === 1 ? 'customer' : 'customers'} would pay more.</b> {red ? `${n(red)} of ${count} orders still cost the store money.` : 'The trick is stopped, but that isn’t good enough.'}</>
+    : red ? <><b className="red">{n(red)} of {count} orders {moves.length ? 'still ' : ''}cost the store money.</b>{seen ? ' That is the store with this rule on.' : ''}</>
+    : <><b>None of the {count} test orders costs the store money now.</b>{done ? ' Tap a strip to read its receipt.' : ''}</>;
 
   return { lost, tried, red, guards, dearer, rungUp, moves, rings, says, look, onLook: setLook, current: shown?.id ?? (done ? look ?? 'end' : 'start') };
 }
@@ -97,10 +97,10 @@ export function WallStage({ source, wall, view, events, night, products, pastLim
   const done = view.phase === 'done';
   return (
     <div className="under">
-      <div className="wall-head"><p className="wall-says">{says}</p>{done && (source.glances || onHow) && <span className="wall-more">{source.glances && <button type="button" className="quiet" onClick={() => setClose(true)}>Look closer</button>}{onHow && <button type="button" className="quiet" onClick={onHow}>See how Ferret searches</button>}</span>}</div>
+      <div className="wall-head"><p className="wall-says">{says}</p>{done && (source.glances || onHow) && <span className="wall-more">{source.glances && <button type="button" className="quiet" onClick={() => setClose(true)}>Look at them up close</button>}{onHow && <button type="button" className="quiet" onClick={onHow}>See how Ferret searches</button>}</span>}</div>
       {close && source.glances && <WallRoom source={source as DeepSource} wall={wall} events={events} products={products} onClose={() => setClose(false)} />}
       {view.phase !== 'hunting' && <div className="tags-line">
-        <p>{!rungUp ? <>{n(wall.normal)} normal orders<small>None may cost more</small></> : dearer.length ? <><b className="red">{n(dearer.length)} cost more</b><small>of {n(wall.normal)} normal orders</small></> : <>{n(wall.normal)} normal orders<small>{pastLimit ? 'Within your limit, all cost the same' : 'All cost the same'}</small></>}</p>
+        <p>{!rungUp ? <>{n(wall.normal)} normal orders<small>None of them may cost more</small></> : dearer.length ? <><b className="red">{n(dearer.length)} cost more</b><small>of {n(wall.normal)} normal orders</small></> : <>{n(wall.normal)} normal orders<small>{pastLimit ? 'All within the limit cost the same' : 'All cost the same'}</small></>}</p>
         <TagStrip total={wall.normal} dearer={dearer} night={night} waiting={!rungUp} />
       </div>}
       {moves.length > 0 && <Moves start={redIn(wall.lost)} moves={moves} rings={rings} current={current} onLook={done ? (id) => onLook(id === look ? null : id) : undefined} checking={(m) => !view.fixes.find((f) => f.fix.id === m.id)?.checks.some((c) => c.check === 'normal_same')} />}
@@ -118,12 +118,12 @@ function Moves({ start, moves, rings, current, onLook, checking }: { start: numb
   const now = cols.find((c) => c.id === current);
   return (
     <div className="moves">
-      <p>{now && now.state !== 'start' ? <><b>Rule {now.label}, {now.state === 'passed' ? 'kept' : now.state === 'rejected' ? 'turned down' : 'on trial'}</b><span>{now.text}</span></>
-        : <><b>{moves.length ? 'Every rule the Fixer tried' : 'The Fixer’s turn comes next'}</b><span>{moves.length ? `Bars show the orders still red.${onLook ? ' Tap one to see it.' : ''}` : 'It has to close every leak without charging a normal customer more.'}</span></>}</p>
+      <p>{now && now.state !== 'start' ? <><b>Rule {now.label}, {now.state === 'passed' ? 'kept' : now.state === 'rejected' ? 'rejected' : 'being tested'}</b><span>{now.text}</span></>
+        : <><b>{moves.length ? 'Every rule Ferret tried' : 'Next, the Fixer agent writes a rule'}</b><span>{moves.length ? `Each bar: how many orders still cost the store money.${onLook ? ' Tap one to see it.' : ''}` : 'It has to stop every trick without making a normal customer pay more.'}</span></>}</p>
       <ol>
         {cols.map((c) => {
           const inside = <><span className="bar"><i style={{ height: `${start && c.red !== null ? Math.max(c.red ? 4 : 0, (c.red / start) * 100) : 0}%` }} /></span>
-            <span className="sr">{c.state === 'start' ? 'At the start' : `Rule ${c.label}, ${c.state === 'passed' ? 'kept' : c.state === 'rejected' ? 'turned down' : 'on trial'}`}: {c.red === null ? c.state === 'start' ? 'not tried yet' : 'being rung up' : `${n(c.red)} red`}{c.hurt ? `, ${n(c.hurt)} normal orders cost more` : ''}</span>
+            <span className="sr">{c.state === 'start' ? 'At the start' : `Rule ${c.label}, ${c.state === 'passed' ? 'kept' : c.state === 'rejected' ? 'rejected' : 'being tested'}`}: {c.red === null ? c.state === 'start' ? 'not tried yet' : 'being tested' : `${n(c.red)} orders still cost the store money`}{c.hurt ? `, ${n(c.hurt)} normal orders cost more` : ''}</span>
             <em aria-hidden="true">{c.red === null ? '' : n(c.red)}</em>{c.hurt > 0 && <strong aria-hidden="true">{cols.length < 6 ? `${n(c.hurt)} pay more` : `+${n(c.hurt)}`}</strong>}</>;
           return (
             <li key={c.id} className={`is-${c.state} ${c.id === current ? 'is-now' : ''}`}>

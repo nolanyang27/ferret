@@ -25,25 +25,25 @@ export function Setup({ store, intent, approved, model, workers, onShowApproved,
     <section className="setup" aria-labelledby="setup-h">
       <div className="setup-head">
         <h2 id="setup-h">The rules at {store.name}</h2>
-        <p className="lede">Each one looks fair by itself. Ferret looks for the mix that isn’t.</p>
+        <p className="lede">Each one looks fair by itself. Ferret looks for ways to combine them that cost the store money.</p>
       </div>
       <RuleRail store={store} approved={approved} onShowApproved={onShowApproved} onAdd={onAdd} onRemove={onRemove} />
       <div className="setup-more">
         <div className="intent">
-          <h3>What this owner wants</h3>
+          <h3>The owner’s limits</h3>
           {intent.words ? <blockquote>“{intent.words}”</blockquote> : <ul>{intentLines(intent).map((t) => <li key={t}>{t}</li>)}</ul>}
-          <button type="button" className="link" onClick={onEditIntent}>Change this</button>
+          <button type="button" className="link" onClick={onEditIntent}>Change the limits</button>
         </div>
         <div className="intent">
-          <h3>Who does the looking</h3>
+          <h3>Who looks for tricks</h3>
           <p>{workers}</p>
           {model}
         </div>
         {(onEditStore || onReset) && <div className="intent">
           <h3>Your own store</h3>
-          <p>Type in products, prices and rules, and Ferret attacks those instead.</p>
+          <p>Type in your products, prices and rules, and Ferret tries to rob that store instead.</p>
           {onEditStore && <button type="button" className="link" onClick={onEditStore}>Use your own store</button>}
-          {onReset && <button type="button" className="link" onClick={onReset}>Start this store over</button>}
+          {onReset && <button type="button" className="link" onClick={onReset}>Reset this store</button>}
         </div>}
       </div>
     </section>

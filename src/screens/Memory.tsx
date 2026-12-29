@@ -14,11 +14,11 @@ export function Memory({ entries, replaying, result, onReplay }: Props) {
   return (
     <section className="memory" aria-labelledby="mem-h">
       <div>
-        <h2 id="mem-h">Every trick it finds, it remembers.</h2>
+        <h2 id="mem-h">Ferret remembers every trick it finds.</h2>
         <p className="lede">{entries.length
-          ? 'Each one is replayed after each change to the rules, so an old leak can’t quietly come back.'
-          : 'Nothing is remembered yet. The first leak you find will be kept here and replayed after every change.'}</p>
-        {entries.length > 0 && <button type="button" className="quiet" onClick={onReplay} disabled={replaying}>{replaying ? 'Replaying' : entries.length === 1 ? 'Replay it now' : 'Replay them all now'}</button>}
+          ? 'It tries each one again after every change to the rules, so an old trick can’t quietly come back.'
+          : 'Nothing is remembered yet. The first trick Ferret finds is kept here and tried again after every change.'}</p>
+        {entries.length > 0 && <button type="button" className="quiet" onClick={onReplay} disabled={replaying}>{replaying ? 'Trying them' : entries.length === 1 ? 'Try it again now' : 'Try them all again now'}</button>}
         {result && !replaying && <p role="status"><b>{replayed(result)}</b></p>}
       </div>
       {entries.length > 0 && (
@@ -26,7 +26,7 @@ export function Memory({ entries, replaying, result, onReplay }: Props) {
           {entries.map((m) => (
             <li key={m.id} className={m.closedBy ? '' : 'is-open'}>
               <strong>{tidy(m.headline)}</strong><b>{money(m.amount)}</b>
-              <span>{m.closedBy ? `Blocked by: ${m.closedBy.map(tidy).join('. ')}` : 'Not closed yet: no rule is switched on for it'}</span>
+              <span>{m.closedBy ? `Stopped by: ${m.closedBy.map(tidy).join('. ')}` : 'Still works: no rule is switched on for it'}</span>
             </li>
           ))}
         </ul>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { drawFlat } from './hall/flat';
 import type { Picture, Showing } from './hall/scene';
+import { useNear } from './useNear';
 import { useReducedMotion } from './usePlayback';
 
 interface Props {
@@ -8,19 +9,22 @@ interface Props {
   /** What the picture shows, in words. */
   label: string;
   onPick?: (order: number) => void;
+  /** Further down the page: nothing is made until someone is close to it. */
+  later?: boolean;
 }
 
 /** The room where every order hangs. The 3D part loads after the words, and a device without 3D graphics gets the same room drawn flat. */
-export function Hall({ showing, label, onPick }: Props) {
+export function Hall({ showing, label, onPick, later }: Props) {
   const box = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), picture = useRef<Picture | null>(null);
   const live = useRef(showing);
   const still = useReducedMotion();
   const [flat, setFlat] = useState(false);
   live.current = showing;
+  const near = useNear(box, !later);
 
   useEffect(() => {
     const el = box.current, c = canvas.current;
-    if (!el || !c) return;
+    if (!el || !c || !near) return;
     let on = true, made: Picture | null = null;
     const watch = new ResizeObserver(() => made?.size(el.clientWidth, el.clientHeight));
     let seen = true;
@@ -38,7 +42,7 @@ export function Hall({ showing, label, onPick }: Props) {
       watch.observe(el); view.observe(el); document.addEventListener('visibilitychange', rest);
     });
     return () => { on = false; watch.disconnect(); view.disconnect(); document.removeEventListener('visibilitychange', rest); made?.close(); picture.current = null; };
-  }, [flat, still]);
+  }, [flat, still, near]);
 
   const { wall, lost, tried, night, shot, slip, stray, proven, tapes } = showing;
   const hung = tapes?.map((t) => t.text + t.state).join();

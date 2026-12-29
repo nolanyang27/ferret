@@ -23,14 +23,14 @@ You make the last decision, and you sign it. No agent has a tool that can turn a
 
 ## Try it in 30 seconds
 
-1. Open [the live app](https://ferret-store.vercel.app), pick **Moss Gate Garden** and press **Try to rob this store**. The lights go out. Every strip of paper hanging in the room is an order the Shopper tried, and the red end is money it took.
-2. Press **Write a fix**. Each new rule goes up as a yellow tape, and all of those orders are rung up again. The small squares below are normal customers, and a rule that charges one of them more is turned down.
+1. Open [the live app](https://ferret-store.vercel.app), pick **Moss Gate Garden** and press **Watch Ferret try to rob it**. The lights go out. Every strip of paper hanging in the room is an order the Shopper tried, and the red end is money it took.
+2. Press **Watch Ferret fix it**. Each new rule goes up as a yellow tape, and all of those orders are rung up again. The small squares below are normal customers, and a rule that charges one of them more is turned down.
 3. Watch the end. The attack comes up empty, and then the proof catches a $29.70 theft that it missed: buy 10 clay pots and 66 seed packets, and send 1 pot back. The Fixer answers, and the next proof passes. This sample store was built to show that moment.
-4. Scroll down to **Proven, not just tested**. Each red stack is a basket that could take money before the fix. Press **Before the fix**, then **With the rules**, and watch them go flat.
+4. Scroll down to **Proven, not just tested**. Each red stack is a basket that could take money before the fix. Press **Before the rules**, then **With the rules**, and watch them go flat.
 
 For exactly this run, switch off **Language model** first, under "Who does the looking". With it on, the model's ideas can change the order of events.
 
-**Then try your own.** Press **Paste a written policy** to see a language model turn a page of prose into rules, each beside the owner's own words. When no model is available, the example shows a real answer saved earlier and labels it "Recorded answer". **Use your own store** takes up to 40 products and 25 rules, and it stays in your browser unless a language model is connected.
+**Then try your own.** Press **Try your own store policy** to see a language model turn a page of prose into rules, each beside the owner's own words. When no model is available, the example shows a real answer saved earlier and labels it "Recorded answer". **Use your own store** takes up to 40 products and 25 rules, and it stays in your browser unless a language model is connected.
 
 **For a longer con,** pick **Night Owl Coffee**, where the biggest theft Ferret finds takes 8 steps and 3 accounts. **For a store that holds,** pick **Plainfield Goods**. Then add `sale "Boots bring socks": buy 1 Work Boots, get 1 Thermal Socks free` and run it again.
 
