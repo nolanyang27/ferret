@@ -202,9 +202,10 @@ Each decision carries the hash of the one before. The record can be downloaded, 
 | Problem | What happens |
 |---|---|
 | No language model key | The app says so and runs on search, Ferret's own network and the built-in Fixer |
-| Language model call fails or takes over 25 seconds | One retry, then the rest of the run goes on without it |
+| Language model call fails | One retry, then the rest of the run goes on without it |
 | The model's free allowance runs out | The server leaves the model alone for a minute, and the page runs Ferret in the visitor's own browser without it |
 | Language model keeps asking | Each run has a fixed number of calls, set in `.env.example` |
+| Language model is slow | A run waits at most 12 seconds in all for its answers. Then the page says so, and Ferret's own search and Fixer carry on |
 | Model sends a plan the store can't play | A plain sentence back, such as "the store does not sell...", so it can correct itself |
 | Model misreads a policy | Code refuses a rule whose quote or numbers aren't in the text. The owner sees every rule beside its quote before using it |
 | Model proposes an unreadable rule | The parser's message goes back to it |
