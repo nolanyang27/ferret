@@ -202,6 +202,13 @@ describe('free limits', () => {
       expect(sent.length).toBe(before);
     }
   });
+  test('a slow model holds a run up only so long, all its answers together, and the run says so', async () => {
+    replies = Array.from({ length: 12 }, () => ({ ...calls('nothing', {}), wait: 550 }));
+    const all = await events(await makeApi(readSettings({ ...env, FERRET_MODEL_SECONDS: '1' })).run(...post('/api/run', job())));
+    expect(sent.length).toBe(2);
+    expect(all.filter((e) => e.type === 'model.problem').map((e) => e.text)).toEqual([expect.stringMatching(/^The model is slow right now\. The rest of this run/)]);
+    expect(all.at(-1)).toMatchObject({ type: 'run.finished', report: { status: 'fixed', model: { calls: 2 } } });
+  });
   test('the usual daily limits fit inside a free key’s 500 calls a day', () => {
     const s = readSettings(env);
     expect(s.runsPerDay * s.modelCalls + s.policiesPerDay * 5 + s.wishesPerDay * 3).toBeLessThanOrEqual(500);

@@ -19,7 +19,7 @@ const REST_MS = 60_000;
 /** What a visitor can still do when the AI can't read a policy. */
 const TYPE_THEM = 'Try the example, or type the rules yourself under “Use your own store”.';
 
-export interface Settings { model: ModelSettings | null; modelCalls: number; runs: number; runsPerDay: number; policiesPerDay: number; wishesPerDay: number; words: number }
+export interface Settings { model: ModelSettings | null; modelCalls: number; modelSeconds: number; runs: number; runsPerDay: number; policiesPerDay: number; wishesPerDay: number; words: number }
 
 /** Every setting comes from the environment. No key means no model, and everything else still works. */
 export function readSettings(env: Record<string, string | undefined>): Settings {
@@ -28,12 +28,32 @@ export function readSettings(env: Record<string, string | undefined>): Settings 
   return {
     model: key ? { key, name: env.FERRET_MODEL?.trim() || 'gemini-3.5-flash-lite', url: env.FERRET_MODEL_URL?.trim() || 'https://generativelanguage.googleapis.com/v1beta/openai', effort: env.FERRET_MODEL_EFFORT?.trim() || (env.FERRET_MODEL ? undefined : 'medium') } : null,
     modelCalls: number('FERRET_MODEL_CALLS', 6),
+    modelSeconds: number('FERRET_MODEL_SECONDS', 12),
     runs: number('FERRET_RUNS_PER_10_MINUTES', 20),
     // At 6 calls a run, 5 a policy and 3 a wish, these stay inside the 500 calls a day of a free Google key.
     runsPerDay: number('FERRET_RUNS_PER_DAY', 40),
     policiesPerDay: number('FERRET_POLICIES_PER_DAY', 40),
     wishesPerDay: number('FERRET_WISHES_PER_DAY', 10),
     words: 10,
+  };
+}
+
+/** A visitor is watching the run, so it waits for the model only so long, all its answers together. Then Ferret's own search and Fixer carry on. */
+function patient(model: Model, ms: number): Model {
+  let left = ms;
+  return {
+    name: model.name,
+    ask: async (messages, tools, signal) => {
+      const limit = AbortSignal.timeout(Math.max(0, Math.round(left)));
+      const began = performance.now();
+      try {
+        return await model.ask(messages, tools, signal ? AbortSignal.any([signal, limit]) : limit);
+      } catch (e) {
+        throw limit.aborted ? new ModelBusy('The model is slow right now.') : e;
+      } finally {
+        left -= performance.now() - began;
+      }
+    },
   };
 }
 
@@ -79,7 +99,7 @@ export function makeApi(settings: Settings) {
       mayRunToday();
       const stop = new AbortController();
       const signal = AbortSignal.any([req.signal, stop.signal, AbortSignal.timeout(RUN_LIMIT_MS)]);
-      const events = runFerret({ store, intent, memory, seed: Number.isInteger(job.seed) ? Number(job.seed) : 1, signal, model, modelCalls: settings.modelCalls });
+      const events = runFerret({ store, intent, memory, seed: Number.isInteger(job.seed) ? Number(job.seed) : 1, signal, model: model && patient(model, settings.modelSeconds * 1000), modelCalls: settings.modelCalls });
       const lines = new TextEncoder();
       return new Response(new ReadableStream({
         async pull(to) {

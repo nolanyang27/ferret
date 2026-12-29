@@ -121,6 +121,7 @@ Gemini 3.5 Flash-Lite, on Google's free tier. A model can answer differently eac
 - **Reading what an owner wants** (`npm run bench:model -- 0 unseen`): 20 of 20 new sentences.
 - **Finding tricks** (`npm run bench:model -- 12`, 72 calls): it adds almost nothing. All 12 practice stores were fixed with 36 rules, with or without the model. It found one trick that Ferret's own search had not.
 - **Writing rules:** at the app's 6 calls a run the model wrote none in that test, because it had spent them looking for tricks. The built-in Fixer wrote every rule. In an earlier test with up to 12 calls, before the prover was added, the model did write rules and the stores ended up the same.
+- **On the live app** a run also waits at most 12 seconds in all for the model, so on a slow day it makes fewer calls than in this test, which had no such limit.
 
 ## The sample stores in the app
 
@@ -179,4 +180,4 @@ A set of test stores is fair once. Whenever something was corrected, new stores 
 
 ## Tests
 
-`npm test`: 245 of 245 pass.
+`npm test`: 246 of 246 pass.

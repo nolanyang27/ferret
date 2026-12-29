@@ -43,7 +43,7 @@
 .is-theft .receipt.is-long li.is-printed { padding-block: 5px; }
 .receipt.is-long .r-note { grid-column: 1; font-size: .875rem; }
 
-@media (min-width: 901px) and (max-height: 780px) { .receipt.is-long ol { max-height: max(150px, calc(100svh - 515px)); } }
+@media (min-width: 901px) and (max-height: 840px) { .receipt.is-long ol { max-height: max(150px, calc(100svh - 515px)); } }
 @media (max-width: 900px) {
   .receipt.is-long ol { max-height: none; }
   .seal { white-space: nowrap; }

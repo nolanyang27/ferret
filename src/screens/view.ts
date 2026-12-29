@@ -42,6 +42,8 @@ export function viewOf(events: RunEvent[]): RunView {
   for (const e of events) {
     v.round = e.round;
     const fixView = (id: string) => v.fixes.find((f) => f.fix.id === id);
+    // Anything after a retry means the retry is over.
+    if (v.problems.at(-1)?.endsWith('Trying once more.')) v.problems = v.problems.slice(0, -1);
     switch (e.type) {
       case 'run.started': v.phase = 'hunting'; v.model = e.model; v.note = e.note; break;
       case 'memory.replayed': v.memory = { total: e.total, stillWork: e.stillWork }; break;

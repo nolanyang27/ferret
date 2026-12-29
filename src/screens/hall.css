@@ -88,7 +88,7 @@
 .intent blockquote, .intent ul { line-height: 1.4; }
 .model { display: flex; align-items: center; gap: 10px; min-height: 44px; }
 
-@media (min-width: 901px) and (max-height: 780px) {
+@media (min-width: 901px) and (max-height: 840px) {
   :root { --t-hero: clamp(2.9rem, 1.2rem + 5vw, 5.75rem); --t-title: clamp(2rem, 1.3rem + 1.5vw, 2.8rem); }
   .bench:not(.is-front) { min-height: max(560px, calc(100svh - 84px)); }
   .score > div { min-height: 84px; padding-block: 8px 9px; gap: 0; }
