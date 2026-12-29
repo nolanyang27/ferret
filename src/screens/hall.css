@@ -52,7 +52,7 @@
   .is-work .panel { padding-right: 20px; justify-content: flex-start; padding-top: clamp(24px, 6vh, 64px); }
   .is-work .panel .actions { margin-top: auto; }
   .is-work .hall { left: 26%; }
-  .is-work .hall::after { opacity: 1; background: linear-gradient(90deg, var(--wall) 4%, transparent 26%), linear-gradient(0deg, var(--wall) 24%, transparent 46%); }
+  .is-work .hall::after { opacity: 1; background: linear-gradient(90deg, var(--wall) calc(max(400px, 34vw) - 26vw - 12px), transparent calc(max(400px, 34vw) - 26vw + 150px)), linear-gradient(0deg, var(--wall) 24%, transparent 46%); }
   .is-work .stage { padding: 18px var(--gutter) 24px 24px; }
 }
 .stage { position: relative; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
@@ -69,6 +69,7 @@
 /* the two numbers */
 .score { display: grid; grid-template-columns: 34fr 66fr; background: #14191e; color: #fff; }
 .score > div { padding: 14px var(--gutter) 16px; display: grid; gap: 2px; align-content: center; min-height: 118px; transition: background-color .6s; }
+.score > div:first-child { padding-right: 8px; }
 .score > div + div { padding-left: 24px; }
 .score dt { font-size: var(--t-small); }
 .score dd { font-size: 3.6rem; line-height: 1; letter-spacing: -.03em; font-stretch: var(--narrow); font-weight: 780; font-variant-numeric: tabular-nums; min-height: 56px; display: flex; align-items: center; }
@@ -103,7 +104,6 @@
   .moves ol { height: 74px; }
   .panel-body { gap: 8px; }
   .is-work .panel h1 { font-size: 2.1rem; }
-  .is-work .hall::after { background: linear-gradient(90deg, var(--wall) 9%, transparent 28%), linear-gradient(0deg, var(--wall) 24%, transparent 46%); }
   .is-work .checks li { padding-block: 6px; }
   .is-work .ticket { padding-block: 9px; }
 }

@@ -7,7 +7,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import type { Wall } from '../wall-types';
 import { CONTEXT, DAY, filmPass, HASH, isDue, mustBeQuick, NIGHT, nightBloom, pace, SHADOW, sharpness } from './film';
-import { hang, paperWidth, placeFor, shapeOf, TOP, VIEWS, type Hung, type Place, type Shot, type View } from './layout';
+import { hang, paperWidth, placeFor, shapeOf, STRAY, strayShare, TOP, VIEWS, type Hung, type Place, type Shot, type View } from './layout';
 import { print, type Slip } from './slip';
 
 /** A rule as it stands in the room: holding, on trial, or turned down and falling. */
@@ -254,8 +254,8 @@ export function draw3d(canvas: HTMLCanvasElement, { small, still, onSlow }: { sm
     if (!hung) return;
     const n = hung.order.length;
     hung.order.forEach((o, k) => { cash.setXYZ(slot[k]!, (from ? from[o]! : 0) / hung!.top, to[o]! / hung!.top, o / n); });
-    const one = Math.min(1.12, (want?.stray ?? 0) / hung.top);
-    spot.setXYZW(n, -1.7, 5.6, 71.3, 0); cash.setXYZ(n, Math.min(1.12, stray / hung.top), one, one || stray ? -1 : 3); stray = want?.stray ?? 0;
+    const one = strayShare((want?.stray ?? 0) / hung.top);
+    spot.setXYZW(n, ...STRAY, 0); cash.setXYZ(n, strayShare(stray / hung.top), one, one || stray ? -1 : 3); stray = want?.stray ?? 0;
     geo.instanceCount = n + 1; cash.needsUpdate = spot.needsUpdate = true;
   };
   const near = (a: number, b: number, dt: number, speed = 3.4) => (still ? b : a + (b - a) * (1 - Math.exp(-dt * speed)));

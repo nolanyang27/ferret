@@ -1,6 +1,6 @@
 /** The same room without 3D graphics: same places, same camera, drawn once per change with a plain canvas. */
 import type { Picture, Showing } from './scene';
-import { extraLength, fairLength, hang, paperWidth, placeFor, shapeOf, TOP, VIEWS, type Hung, type View } from './layout';
+import { extraLength, fairLength, hang, paperWidth, placeFor, shapeOf, STRAY, strayShare, TOP, VIEWS, type Hung, type View } from './layout';
 import { print } from './slip';
 import type { Wall } from '../wall-types';
 
@@ -45,7 +45,7 @@ export function drawFlat(canvas: HTMLCanvasElement): Picture {
       if (extra) piece(fair, fair + extra, want!.night ? [235, 70 * shine, 45 * shine] : [140 + 95 * shine, 22 + 30 * shine, 20 + 22 * shine]);
     };
     if (hung && want.lost) for (const i of deep) { const o = hung.order[i]!; if (o >= from && o < want.tried) strip(hung.spots[i]!.x, hung.spots[i]!.z, hung.spots[i]!.seed, want.lost[o]! / hung.top); }
-    if (hung && want.stray && !more) strip(-1.7, 5.6, 71.3, Math.min(1.12, want.stray / hung.top));
+    if (hung && want.stray && !more) strip(...STRAY, strayShare(want.stray / hung.top));
     if (canvas.width !== room.width || canvas.height !== room.height) { canvas.width = room.width; canvas.height = room.height; }
     front.setTransform(1, 0, 0, 1, 0, 0); front.drawImage(room, 0, 0); front.setTransform(dpr, 0, 0, dpr, 0, 0);
     (want.tapes ?? []).filter((t) => t.state === 'up').reverse().forEach((t, i, all) => {

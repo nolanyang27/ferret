@@ -100,3 +100,7 @@ export function paperWidth(shape: 'wide' | 'tall', shot: Shot, [, low, tall]: Pl
   if (shape === 'wide') return (tall * 0.98 * h) / 2;
   return shot === 'front' ? Math.min(w * 0.56, 420, (low * h - 68) / long) : Math.min(w * 0.78, tall * h * 0.6);
 }
+
+/** The one order only the proof found hangs alone: x, z and seed. It ends above the words under the room, however much it takes. */
+export const STRAY: [number, number, number] = [-1.7, 1, 71.3];
+export const strayShare = (share: number) => Math.min(0.88, share);
